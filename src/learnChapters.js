@@ -119,12 +119,13 @@ export const CH = [
       ja:{e:"08 · スケール", h:"これを<em>数十億</em>規模で", p:"この小さなネットワークは、実際には<b>数十億個のパラメータ</b>です。だからこそ VRAM が重要になります。お使いのモデルは GPU に収まりますか？"} } },
 ];
 
-// The page's other words, by language: learn.html marks where each goes with
-// data-i18n="<key>"; the attention chapter's hint and the last card's link are
-// placed by learn.js.
+// The page's other words, by language: learn.html marks plain-text slots with
+// data-i18n="<key>" and formatted HTML slots (h1) with data-i18n-html="<key>";
+// the attention chapter's hint and the last card's link are placed by learn.js.
 export const UI = {
   en: {
     kicker: "// A LANGUAGE MODEL, AS A CONSTELLATION",
+    h1: 'A MACHINE<br />READS YOUR <span class="p">WORDS</span>',
     sub: "A sentence becomes a constellation of nodes. Drag, touch, fire — then scroll inside.",
     hint: "⊹ DRAG · HOVER · CLICK · SCROLL",
     scrollHint: "SCROLL ↓",
@@ -133,6 +134,7 @@ export const UI = {
   },
   tr: {
     kicker: "// BİR DİL MODELİ, TAKIMYILDIZ OLARAK",
+    h1: 'BİR MAKİNE<br /><span class="p">KELİMELERİNİ</span> OKUR',
     sub: "Bir cümle, düğümlerden oluşan bir takımyıldıza dönüşür. Sürükle, dokun, ateşle — sonra kaydırıp içine gir.",
     hint: "⊹ SÜRÜKLE · ÜZERİNE GEL · TIKLA · KAYDIR",
     scrollHint: "KAYDIR ↓",
@@ -141,6 +143,7 @@ export const UI = {
   },
   es: {
     kicker: "// UN MODELO DE LENGUAJE, COMO UNA CONSTELACIÓN",
+    h1: 'UNA MÁQUINA<br />LEE TUS <span class="p">PALABRAS</span>',
     sub: "Una frase se convierte en una constelación de nodos. Arrastra, toca, dispara — y luego desplázate para entrar.",
     hint: "⊹ ARRASTRA · SEÑALA · PULSA · DESPLAZA",
     scrollHint: "DESPLAZA ↓",
@@ -149,6 +152,7 @@ export const UI = {
   },
   hi: {
     kicker: "// एक भाषा मॉडल, तारामंडल के रूप में",
+    h1: 'एक मशीन<br />आपके <span class="p">शब्द</span> पढ़ती है',
     sub: "एक वाक्य नोडों का तारामंडल बन जाता है। खींचें, छुएं, फ़ायर करें — फिर स्क्रॉल करके भीतर जाएं।",
     hint: "⊹ खींचें · होवर · क्लिक · स्क्रॉल",
     scrollHint: "स्क्रॉल करें ↓",
@@ -157,6 +161,7 @@ export const UI = {
   },
   zh: {
     kicker: "// 一个语言模型，化作星座",
+    h1: '一台机器<br />阅读你的<span class="p">文字</span>',
     sub: "一句话变成由节点组成的星座。拖动、触碰、激发，然后滚动深入其中。",
     hint: "⊹ 拖动 · 悬停 · 点击 · 滚动",
     scrollHint: "滚动 ↓",
@@ -165,6 +170,7 @@ export const UI = {
   },
   fr: {
     kicker: "// UN MODÈLE DE LANGAGE, EN CONSTELLATION",
+    h1: 'UNE MACHINE<br />LIT VOS <span class="p">MOTS</span>',
     sub: "Une phrase devient une constellation de nœuds. Faites glisser, touchez, déclenchez — puis faites défiler pour y entrer.",
     hint: "⊹ GLISSER · SURVOLER · CLIQUER · DÉFILER",
     scrollHint: "DÉFILER ↓",
@@ -173,6 +179,7 @@ export const UI = {
   },
   pt: {
     kicker: "// UM MODELO DE LINGUAGEM, COMO UMA CONSTELAÇÃO",
+    h1: 'UMA MÁQUINA<br />LÊ SUAS <span class="p">PALAVRAS</span>',
     sub: "Uma frase vira uma constelação de nós. Arraste, toque, dispare — depois role para entrar.",
     hint: "⊹ ARRASTE · PASSE O MOUSE · CLIQUE · ROLE",
     scrollHint: "ROLE ↓",
@@ -181,6 +188,7 @@ export const UI = {
   },
   id: {
     kicker: "// MODEL BAHASA, SEBAGAI KONSTELASI",
+    h1: 'SEBUAH MESIN<br />MEMBACA <span class="p">KATA-KATA</span> ANDA',
     sub: "Sebuah kalimat menjadi konstelasi simpul. Seret, sentuh, picu — lalu gulir untuk masuk ke dalamnya.",
     hint: "⊹ SERET · ARAHKAN KURSOR · KLIK · GULIR",
     scrollHint: "GULIR ↓",
@@ -189,6 +197,7 @@ export const UI = {
   },
   bn: {
     kicker: "// একটি ভাষা মডেল, নক্ষত্রমণ্ডল হিসেবে",
+    h1: 'একটি মেশিন<br />আপনার <span class="p">শব্দ</span> পড়ে',
     sub: "একটি বাক্য নোডের এক নক্ষত্রমণ্ডলে পরিণত হয়। টেনে আনুন, স্পর্শ করুন, ফায়ার করুন — তারপর স্ক্রল করে ভেতরে যান।",
     hint: "⊹ টানুন · হোভার · ক্লিক · স্ক্রল",
     scrollHint: "স্ক্রল করুন ↓",
@@ -197,6 +206,7 @@ export const UI = {
   },
   ru: {
     kicker: "// ЯЗЫКОВАЯ МОДЕЛЬ В ВИДЕ СОЗВЕЗДИЯ",
+    h1: 'МАШИНА<br />ЧИТАЕТ ВАШИ <span class="p">СЛОВА</span>',
     sub: "Предложение превращается в созвездие узлов. Перетаскивайте, касайтесь, запускайте импульсы — а затем прокрутите страницу, чтобы попасть внутрь.",
     hint: "⊹ ПЕРЕТАЩИТЬ · НАВЕСТИ · НАЖАТЬ · ПРОКРУТИТЬ",
     scrollHint: "ПРОКРУТИТЕ ↓",
@@ -205,6 +215,7 @@ export const UI = {
   },
   de: {
     kicker: "// EIN SPRACHMODELL ALS KONSTELLATION",
+    h1: 'EINE MASCHINE<br />LIEST IHRE <span class="p">WORTE</span>',
     sub: "Ein Satz wird zu einer Konstellation aus Knoten. Ziehen, tippen, auslösen – dann hineinscrollen.",
     hint: "⊹ ZIEHEN · ZEIGEN · KLICKEN · SCROLLEN",
     scrollHint: "SCROLLEN ↓",
@@ -213,6 +224,7 @@ export const UI = {
   },
   ja: {
     kicker: "// 星座として描く言語モデル",
+    h1: '機械が<br />あなたの<span class="p">言葉</span>を読む',
     sub: "1 つの文が、ノードでできた星座になります。ドラッグ、タッチ、発火を試してから、スクロールして中へ進みましょう。",
     hint: "⊹ ドラッグ · ホバー · クリック · スクロール",
     scrollHint: "スクロール ↓",

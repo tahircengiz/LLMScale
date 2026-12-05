@@ -141,6 +141,27 @@ export default function App() {
                 safety net — a wider system font drops Share whole onto the next
                 line rather than pushing the row off-screen. */}
             <div className="flex flex-wrap items-center gap-2 max-[360px]:gap-1.5">
+              <a
+                href={`${base}llmscale-dev/`}
+                onClick={() => {
+                  try {
+                    localStorage.setItem("llmscale-dev-lang", lang);
+                  } catch {
+                    /* localStorage unavailable */
+                  }
+                }}
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-brand-600/15 px-2.5 py-1.5 text-xs font-medium text-brand-400 no-underline ring-1 ring-inset ring-brand-500/55 transition hover:bg-brand-600/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                  className="h-3.5 w-3.5 shrink-0"
+                >
+                  <path d="M8 1.5l1.45 4.05L13.5 7l-4.05 1.45L8 12.5 6.55 8.45 2.5 7l4.05-1.45L8 1.5z" />
+                </svg>
+                {t("header.newUi")}
+              </a>
               <Segmented<Theme>
                 value={theme}
                 onChange={applyTheme}
@@ -207,11 +228,12 @@ export default function App() {
           {!isFit && <About page={page} />}
           {!isFit && <Footer githubUrl={GITHUB_URL} linkedinUrl={LINKEDIN_URL} />}
         </div>
-        {/* Anatomy fills the first screen as a dashboard, so its explainer sits
-            below the fold instead of squeezing the panels. */}
+        {/* Anatomy fills the first screen as a dashboard, so its explainer and
+            footer sit below the fold instead of squeezing the panels. */}
         {isFit && (
           <div className="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
             <About page={page} />
+            <Footer githubUrl={GITHUB_URL} linkedinUrl={LINKEDIN_URL} />
           </div>
         )}
       </main>

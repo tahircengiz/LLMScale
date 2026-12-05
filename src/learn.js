@@ -189,7 +189,7 @@ const sections = CH.map((ch, i) => {
       const hint = document.createElement("div"); hint.className = "hint"; hint.dataset.role = "attnhint";
       card.appendChild(hint);
     }
-    if (ch.cta) { const a = document.createElement("a"); a.className = "cta"; a.href = "index.html"; a.dataset.role = "cta"; card.appendChild(a); }
+    if (ch.cta) { const a = document.createElement("a"); a.className = "cta"; a.href = "./"; a.dataset.role = "cta"; card.appendChild(a); }
     if (!prerendered) sec.appendChild(card);
   }
   if (!prerendered) scrollEl.appendChild(sec);
@@ -206,6 +206,7 @@ barsEl.innerHTML = PRED.map(([w,pct],i) => `<div class="brow ${i===0?"win":""}">
 const nextLang = ENABLED_LANGS[(ENABLED_LANGS.indexOf(lang) + 1) % ENABLED_LANGS.length];
 function applyLang() {
   document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = ui[el.dataset.i18n]);
+  document.querySelectorAll("[data-i18n-html]").forEach(el => el.innerHTML = ui[el.dataset.i18nHtml]);
   CH.forEach((ch, i) => {
     if (!ch.text) return;
     const c = sections[i].querySelector(".card"); const t = ch.text[lang];

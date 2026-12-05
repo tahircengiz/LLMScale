@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="tr" class="glass">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <title>LLMScale — Liquid Glass Lab</title>
+    <script>
+      try {
+        var m = localStorage.getItem("llmscale-dev-theme");
+        if (m !== "glass" && m !== "dark" && m !== "light") m = "glass";
+        document.documentElement.classList.remove("glass", "light");
+        if (m !== "dark") document.documentElement.classList.add(m);
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/dev/main.tsx"></script>
+  </body>
+</html>

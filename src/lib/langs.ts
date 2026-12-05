@@ -64,5 +64,13 @@ export const LANG_META: Record<LangCode, LangMeta> = {
 /** Whether a string names a language this build writes. */
 export const isLang = (s: unknown): s is Lang => (ENABLED_LANGS as readonly unknown[]).includes(s);
 
+/** Whether a language has its own news feed pages (docs/i18n-plan.md §3.7, D3). */
+export const isFeedLang = (s: unknown): s is FeedLang => (FEED_LANGS as readonly unknown[]).includes(s);
+
+/** The language a link to the news feed should target: this language if it has
+ *  a feed, otherwise the default language (so non-feed languages never link to
+ *  a missing /<lang>/feed/ 404). */
+export const feedLangFor = (lang: Lang): FeedLang => (isFeedLang(lang) ? lang : DEFAULT_LANG);
+
 /** `<html lang dir>` for a page in `lang`. */
 export const htmlLangAttrs = (lang: LangCode) => `lang="${LANG_META[lang].hreflang}" dir="${LANG_META[lang].dir}"`;

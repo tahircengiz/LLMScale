@@ -11,6 +11,7 @@ const hi = {
   "header.share": "यह अनुमान शेयर करें",
   "header.shareShort": "शेयर करें",
   "header.shareCopied": "लिंक कॉपी हो गया ✓",
+  "header.newUi": "नया इंटरफ़ेस",
   "results.empty": "VRAM का ब्योरा देखने के लिए एक मॉडल चुनें।",
   "results.placeholder": "प्लेसहोल्डर आँकड़े: LLMScale इस मॉडल का आर्किटेक्चर नहीं पढ़ सका, इसलिए ये उसी आकार के एक सामान्य 32-लेयर मॉडल के हैं, इस मॉडल के नहीं।",
   "results.emptyHint":

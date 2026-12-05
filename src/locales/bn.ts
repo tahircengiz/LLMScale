@@ -11,6 +11,7 @@ const bn = {
   "header.share": "এই হিসাবটি শেয়ার করুন",
   "header.shareShort": "শেয়ার করুন",
   "header.shareCopied": "লিংক কপি হয়েছে ✓",
+  "header.newUi": "নতুন ডিজাইন",
   "results.empty": "VRAM-এর বিভাজন দেখতে একটি মডেল বেছে নিন।",
   "results.placeholder": "প্লেসহোল্ডার সংখ্যা: LLMScale এই মডেলের আর্কিটেকচার পড়তে পারেনি, তাই এগুলো একই আকারের একটি সাধারণ 32-লেয়ার মডেলের, এই মডেলের নয়।",
   "results.emptyHint":

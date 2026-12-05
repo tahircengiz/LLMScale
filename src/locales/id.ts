@@ -11,6 +11,7 @@ const id = {
   "header.share": "Bagikan estimasi ini",
   "header.shareShort": "Bagikan",
   "header.shareCopied": "Tautan disalin ✓",
+  "header.newUi": "Tampilan baru",
   "results.empty": "Pilih model untuk melihat rincian VRAM.",
   "results.placeholder": "Angka generik: LLMScale tidak dapat membaca arsitektur model ini, jadi angka ini untuk model generik 32 lapisan dengan ukuran yang sama, bukan untuk model ini.",
   "results.emptyHint":

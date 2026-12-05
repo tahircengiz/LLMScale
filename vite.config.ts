@@ -52,6 +52,9 @@ export default defineConfig({
         serving: fileURLToPath(new URL("./serving.html", import.meta.url)),
         plan: fileURLToPath(new URL("./plan.html", import.meta.url)),
         gpucompare: fileURLToPath(new URL("./gpu-compare.html", import.meta.url)),
+        // Hidden experimental Liquid Glass workspace (/LLMScale/llmscale-dev/).
+        // Deliberately not a root entry so prerender/sitemap/invariants leave production untouched.
+        llmscaleDev: fileURLToPath(new URL("llmscale-dev/index.html", import.meta.url)),
       },
       // Each language's dictionary is a chunk of its own (src/lib/dict.ts), named
       // dict-<lang>-… so scripts/prerender.ts can preload the page's one.

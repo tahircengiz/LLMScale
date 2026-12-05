@@ -126,6 +126,13 @@
       @keyframes bob { 0%,100% { transform: translate(-50%,0); opacity: .55; } 50% { transform: translate(-50%,6px); opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { #scrollhint { animation: none; } }
       @media (max-width: 620px) { .card { margin: 0 12px; } #bars { display: none; } }
+      @media (scripting: none) {
+        #c, #chrome, #scrollhint, #bars { display: none; }
+        #hero { position: relative; min-height: auto; padding: 64px 32px 24px; pointer-events: auto; }
+        #hero .stack { position: static; }
+        section { min-height: auto; padding: 14px 0; }
+        .card { opacity: 1; transform: none; }
+      }
     </style>
   </head>
   <body>
@@ -133,18 +140,20 @@
     <div class="grain"></div>
     <div class="vign"></div>
 
-    <a id="brand" href="index.html">← <b>LLMScale</b></a>
+    <a id="brand" href="./">← <b>LLMScale</b></a>
     <div id="chrome"><button id="lang">EN</button></div>
 
+    <main>
     <div id="hero"><div class="stack">
       <div class="kicker" data-i18n="kicker"></div>
-      <h1>A MACHINE<br />READS YOUR <span class="p">WORDS</span></h1>
+      <h1 data-i18n-html="h1">A MACHINE<br />READS YOUR <span class="p">WORDS</span></h1>
       <p class="sub" data-i18n="sub"></p>
       <div class="hint2" data-i18n="hint"></div>
     </div></div>
 
     <div id="scroll"></div>
     <div id="bars"></div>
+    </main>
     <div id="scrollhint" data-i18n="scrollHint"></div>
 
     <script type="module" src="/src/learn.js"></script>

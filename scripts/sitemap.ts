@@ -12,7 +12,7 @@
 // URL's <lastmod> is read off the page too: its structured data's dateModified
 // (see lastModified.ts); a page without one goes without.
 
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const outDir = process.argv[2] ?? "dist";
@@ -25,10 +25,11 @@ function* htmlFiles(dir: string): Generator<string> {
   }
 }
 
-type Page = { rel: string; canonical: string; alternates: Record<string, string>; modified?: string };
+type Page = { rel: string; canonical: string; alternates: Record<string, string>; modified?: string; hrefs: string[] };
 const pages: Page[] = [];
 for (const path of htmlFiles(outDir)) {
   const html = readFileSync(path, "utf8");
+  if (/<meta\s+name="robots"\s+content="[^"]*noindex/i.test(html)) continue;
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   const alternates = Object.fromEntries(
     [...html.matchAll(/<link rel="alternate" hreflang="([A-Za-z-]+)" href="([^"]+)"/g)].map((m) => [m[1], m[2]])
@@ -41,7 +42,9 @@ for (const path of htmlFiles(outDir)) {
     throw new Error(`${path}: its canonical ${canonical} is not its own ${own} version ${alternates[own]}`);
   }
   const modified = html.match(/"dateModified":"([^"]+)"/)?.[1];
-  pages.push({ rel: relative(outDir, path).replaceAll("\\", "/"), canonical, alternates, modified });
+  const markup = html.replace(/<script[\s\S]*?<\/script>/gi, "");
+  const hrefs = [...markup.matchAll(/<a\b[^>]*\bhref="([^"]+)"/gi)].map((m) => m[1]);
+  pages.push({ rel: relative(outDir, path).replaceAll("\\", "/"), canonical, alternates, modified, hrefs });
 }
 
 const byUrl = new Map(pages.map((p) => [p.canonical, p]));
@@ -61,6 +64,28 @@ for (const p of pages) {
 // hub first).
 const home = pages.find((p) => p.rel === "index.html")?.canonical;
 if (!home) throw new Error(`${outDir}/index.html: no home page to list first`);
+
+// Every internal <a href> must lead to a file that was actually built, and never
+// to a non-canonical index.html path (use ./ or the directory URL instead).
+const homeUrl = new URL(home);
+for (const p of pages) {
+  for (const rawHref of p.hrefs) {
+    if (!rawHref || /^(?:#|mailto:|javascript:|tel:)/i.test(rawHref)) continue;
+    const target = new URL(rawHref.replaceAll("&amp;", "&"), p.canonical);
+    if (target.origin !== homeUrl.origin) continue;
+    if (!target.pathname.startsWith(homeUrl.pathname)) {
+      throw new Error(`${p.rel}: internal link "${rawHref}" escapes ${home}`);
+    }
+    const sub = decodeURIComponent(target.pathname.slice(homeUrl.pathname.length));
+    if (sub === "index.html" || sub.endsWith("/index.html")) {
+      throw new Error(`${p.rel}: internal link "${rawHref}" uses index.html instead of the canonical directory URL`);
+    }
+    const file = sub === "" || sub.endsWith("/") ? `${sub}index.html` : sub;
+    if (!existsSync(join(outDir, file))) {
+      throw new Error(`${p.rel}: broken internal link "${rawHref}" (${file} was not built)`);
+    }
+  }
+}
 pages.sort((a, b) =>
   a.canonical === home ? -1 : b.canonical === home ? 1 : a.alternates["x-default"].localeCompare(b.alternates["x-default"]) || a.canonical.localeCompare(b.canonical)
 );

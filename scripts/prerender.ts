@@ -112,7 +112,7 @@ function translateHead(html: string, file: string, lang: Exclude<Lang, typeof DE
   html = setMeta(html, file, "name", "twitter:description", m.ogDescription);
   html = replaceOnce(html, file, /<link rel="canonical" href="[^"]+"/, `<link rel="canonical" href="${langUrl}"`);
   // One folder down, the favicon is the only relative reference an entry has.
-  // (learn.html's link to index.html is relative on purpose: it stays in the language.)
+  // (learn.html's link to ./ is relative on purpose: it stays in the language.)
   html = html.replaceAll('href="favicon.svg"', 'href="../favicon.svg"');
   // index.html's hand-written WebApplication describes the page in English; the
   // other languages get a generated one instead.
@@ -137,6 +137,11 @@ function prerenderLearn(html: string, file: string, lang: Lang): { html: string;
   html = html.replace(fill, (_m, open: string, _tag: string, key: string, close: string) => {
     if (!(key in ui)) throw new Error(`${file}: no ${lang} text for data-i18n="${key}"`);
     return open + escText(ui[key]) + close;
+  });
+  const fillHtml = /(<(\w+)\b[^>]*\sdata-i18n-html="([\w.]+)"[^>]*>)[\s\S]*?(<\/\2>)/g;
+  html = html.replace(fillHtml, (_m, open: string, _tag: string, key: string, close: string) => {
+    if (!(key in ui)) throw new Error(`${file}: no ${lang} html for data-i18n-html="${key}"`);
+    return open + ui[key] + close;
   });
   html = html.replace(SCROLL_MOUNT, () => `<div id="scroll">${sections}</div>`);
   const text = html.slice(html.indexOf("<body")).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "");

@@ -11,6 +11,7 @@ const en = {
   "header.share": "Share this estimate",
   "header.shareShort": "Share",
   "header.shareCopied": "Link copied ✓",
+  "header.newUi": "Try New UI",
   "results.empty": "Pick a model to see the VRAM breakdown.",
   "results.placeholder": "Placeholder figures: LLMScale could not read this model's architecture, so these are for a generic 32-layer model of the same size, not for it.",
   "results.emptyHint":

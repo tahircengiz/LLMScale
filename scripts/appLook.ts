@@ -9,8 +9,9 @@
 // through --bg, --card, --line and friends.
 
 import { DICTS } from "../src/locales/index.ts";
-import { LANG_META, type Lang } from "../src/lib/langs.ts";
+import { feedLangFor, LANG_META, type Lang } from "../src/lib/langs.ts";
 import { fixUrl } from "../src/lib/langPath.ts";
+import { FEED_HUB } from "../src/lib/feed.ts";
 import { CONCEPTS_HUB, GPUS_HUB, MODELS_HUB } from "../src/lib/staticPages.ts";
 import { menuOf, NAV_HOME, navMenus, navPages, type NavItem } from "../src/lib/nav.ts";
 
@@ -201,7 +202,10 @@ export function appHeader({ lang, langs, file, href, base, feed }: FrameCtx, cur
   // guide hub by its file.
   const on = (i: NavItem) => (i.page !== undefined && i.page === current) || (i.file !== "" && (file === i.file || file === `${i.file}index.html`));
   const cur = (i: NavItem) => (on(i) ? ' aria-current="page"' : "");
-  const tab = (i: NavItem) => `<a class="tab" href="${href(lang, i.file)}"${cur(i)}>${esc(d[i.label])}</a>`;
+  const itemLang = (i: NavItem) => (i.feedOnly ? feedLangFor(lang) : lang);
+  const itemHref = (i: NavItem) => href(itemLang(i), i.file);
+  const itemHreflang = (i: NavItem) => (itemLang(i) !== lang ? ` hreflang="${LANG_META[itemLang(i)].hreflang}"` : "");
+  const tab = (i: NavItem) => `<a class="tab" href="${itemHref(i)}"${itemHreflang(i)}${cur(i)}>${esc(d[i.label])}</a>`;
   const desktop = `<div class="menus">${tab(NAV_HOME)}<span class="sep" aria-hidden="true"></span>${menus
     .map((m) => {
       const label = m === here && hereItem
@@ -211,7 +215,7 @@ export function appHeader({ lang, langs, file, href, base, feed }: FrameCtx, cur
       const first = items.find(on) ?? items[0];
       const sections = m.sections
         .map((sec) => `<div class="sec">${sec.title ? `<p class="cap">${esc(d[sec.title])}</p>` : ""}${sec.items
-          .map((i) => `<a href="${href(lang, i.file)}"${cur(i)}${i.more ? ` data-more="${esc(d[i.more])}"` : ""}><b>${esc(d[i.label])}</b>${i.desc ? `<span>${esc(d[i.desc])}</span>` : ""}</a>`)
+          .map((i) => `<a href="${itemHref(i)}"${itemHreflang(i)}${cur(i)}${i.more ? ` data-more="${esc(d[i.more])}"` : ""}><b>${esc(d[i.label])}</b>${i.desc ? `<span>${esc(d[i.desc])}</span>` : ""}</a>`)
           .join("")}</div>`)
         .join("");
       const peek = first?.more ? `<div class="peek"><p class="cap">${esc(d["nav.peek"])}</p><strong>${esc(d[first.label])}</strong><p class="t">${esc(d[first.more])}</p></div>` : "";
@@ -243,7 +247,7 @@ ${phone}
 </div></header>`;
 }
 
-export function appFooter({ lang, langs, file, href }: FrameCtx): string {
+export function appFooter({ lang, langs, file, href, feed }: FrameCtx): string {
   const d = DICTS[lang];
   // This page in its other languages, as plain links: the versions link to each
   // other in the HTML itself, not only through hreflang.
@@ -251,9 +255,13 @@ export function appFooter({ lang, langs, file, href }: FrameCtx): string {
     .filter((l) => l !== lang)
     .map((l) => `<a href="${href(l, file)}" hreflang="${LANG_META[l].hreflang}" lang="${LANG_META[l].hreflang}" data-lang="${l}">${esc(LANG_META[l].name)}</a>`)
     .join("");
+  const feedTo = feedLangFor(lang);
+  const feedLink = feed
+    ? `<a href="${href(feedTo, FEED_HUB)}"${feedTo !== lang ? ` hreflang="${LANG_META[feedTo].hreflang}"` : ""}>${esc(d["footer.feed"])}</a>`
+    : "";
   return `<footer class="ffoot">
 <div class="links"><a href="https://github.com/tahircengiz/LLMScale" rel="noreferrer">github.com/tahircengiz/LLMScale</a><a href="https://tr.linkedin.com/in/tahircengiz" rel="noreferrer">linkedin.com/tahircengiz</a>${others}</div>
-<nav aria-label="${esc(d["footer.guides"])}"><a href="${href(lang, MODELS_HUB)}">${esc(d["footer.models"])}</a><a href="${href(lang, GPUS_HUB)}">${esc(d["footer.gpus"])}</a><a href="${href(lang, CONCEPTS_HUB)}">${esc(d["footer.concepts"])}</a></nav>
+<nav aria-label="${esc(d["footer.guides"])}"><a href="${href(lang, MODELS_HUB)}">${esc(d["footer.models"])}</a><a href="${href(lang, GPUS_HUB)}">${esc(d["footer.gpus"])}</a><a href="${href(lang, CONCEPTS_HUB)}">${esc(d["footer.concepts"])}</a>${feedLink}</nav>
 <p>${esc(d["footer.privacy"])}</p>
 </footer>`;
 }

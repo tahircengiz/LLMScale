@@ -11,6 +11,7 @@ const pt = {
   "header.share": "Compartilhar esta estimativa",
   "header.shareShort": "Compartilhar",
   "header.shareCopied": "Link copiado ✓",
+  "header.newUi": "Novo visual",
   "results.empty": "Escolha um modelo para ver o detalhamento da VRAM.",
   "results.placeholder": "Valores genéricos: o LLMScale não conseguiu ler a arquitetura deste modelo, então eles valem para um modelo genérico de 32 camadas do mesmo tamanho, não para ele.",
   "results.emptyHint":

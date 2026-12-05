@@ -315,9 +315,39 @@ const longTitles = [
   ...ENABLED_LANGS.filter((l) => l !== DEFAULT_LANG).flatMap((l) => Object.entries(PAGE_META[l]).map(([f, m]) => [`${LANG_META[l].prefix}${f}`, m.title])),
 ].filter(([, title]) => [...title].length > 60);
 check("every title fits in 60 characters", longTitles.length === 0, longTitles.map(([f, t]) => `${f} (${[...t].length})`).join(", "));
-// Links inside a page stay in its language; a /tr/ page linking to English pages
-// would hand search engines the wrong version from the Turkish one.
-check("the header links stay in the page's language", read("src/components/SiteNav.tsx").includes("const href = (i: NavItem) => `${home}${i.file}`"));
+// Links inside a page stay in its language; feed links fall back to the default
+// language on pages whose language has no feed (docs/i18n-plan.md §3.7, D3).
+const siteNavSrc = read("src/components/SiteNav.tsx");
+check(
+  "the header links stay in the page's language and route feed links via feedLangFor",
+  siteNavSrc.includes("const targetLang = (i: NavItem) => (i.feedOnly ? feedLangFor(lang) : lang)") &&
+    siteNavSrc.includes("const href = (i: NavItem) => `${langHome(base, targetLang(i))}${i.file}`")
+);
+check(
+  "StaticPageLink routes feed links via feedLangFor",
+  read("src/components/StaticPageLink.tsx").includes("file.startsWith(FEED_HUB) ? feedLangFor(lang) : lang")
+);
+check(
+  "the static pages' header and footer route feed links via feedLangFor",
+  read("scripts/appLook.ts").includes("i.feedOnly ? feedLangFor(lang) : lang") &&
+    read("scripts/appLook.ts").includes("const feedTo = feedLangFor(lang)")
+);
+check(
+  "every app layout (including anatomy) renders the footer",
+  (read("src/App.tsx").match(/<Footer\b/g) ?? []).length >= 2
+);
+check(
+  "learn.html localizes its h1 and links to ./ instead of index.html",
+  read("learn.html").includes('data-i18n-html="h1"') &&
+    !read("learn.html").includes('href="index.html"') &&
+    !read("src/learn.js").includes('"index.html"')
+);
+if (existsSync(new URL(".github/workflows/deploy.yml", root))) {
+  check(
+    "deploy.yml checks out full git history for dateModified and compareReplay",
+    read(".github/workflows/deploy.yml").includes("fetch-depth: 0")
+  );
+}
 // DESIGN.md: the nav folds, it never scrolls. A sideways-scrolling pill clipped
 // links mid-word at both edges of a phone.
 const navMarkup = read("src/components/SiteNav.tsx").match(/<nav[\s\S]*?<\/nav>/)?.[0] ?? "";

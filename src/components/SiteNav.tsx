@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "../lib/i18n";
 import { langHome } from "../lib/langPath";
+import { feedLangFor, LANG_META } from "../lib/langs";
 import { menuOf, NAV_HOME, navMenus, navPages, type NavItem, type NavMenu } from "../lib/nav";
 
 const MENUS = navMenus(__HAS_FEED__);
@@ -39,7 +40,7 @@ function Chevron({ open }: { open: boolean }) {
  *  render, so the prerendered page carries the whole site map. */
 export function SiteNav({ page }: { page: string }) {
   const { t, lang } = useLang();
-  const home = langHome(import.meta.env.BASE_URL, lang);
+  const base = import.meta.env.BASE_URL;
   const [open, setOpen] = useState<NavMenu["id"] | null>(null);
   // The entry the pointer or focus is on, which the panel's side describes.
   const [peek, setPeek] = useState<string | null>(null);
@@ -85,7 +86,14 @@ export function SiteNav({ page }: { page: string }) {
     };
   }, []);
 
-  const href = (i: NavItem) => `${home}${i.file}`;
+  // Links stay in the page's language; feed items fall back to the default
+  // language when this language has no feed pages (docs/i18n-plan.md §3.7, D3).
+  const targetLang = (i: NavItem) => (i.feedOnly ? feedLangFor(lang) : lang);
+  const href = (i: NavItem) => `${langHome(base, targetLang(i))}${i.file}`;
+  const hrefLang = (i: NavItem) => {
+    const to = targetLang(i);
+    return to !== lang ? LANG_META[to].hreflang : undefined;
+  };
 
   return (
     <nav
@@ -183,6 +191,7 @@ export function SiteNav({ page }: { page: string }) {
                               <a
                                 key={i.file || "home"}
                                 href={href(i)}
+                                hrefLang={hrefLang(i)}
                                 aria-current={on ? "page" : undefined}
                                 onPointerEnter={() => setPeek(i.file)}
                                 onFocus={() => setPeek(i.file)}
@@ -240,7 +249,7 @@ export function SiteNav({ page }: { page: string }) {
               <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">{t(m.label)}</p>
               <div className="flex flex-wrap gap-1">
                 {m.sections.flatMap((s) => s.items).map((i) => (
-                  <a key={i.file || "home"} href={href(i)} aria-current={i.page === page ? "page" : undefined} className={tabCls(i.page === page)}>
+                  <a key={i.file || "home"} href={href(i)} hrefLang={hrefLang(i)} aria-current={i.page === page ? "page" : undefined} className={tabCls(i.page === page)}>
                     {t(i.label)}
                   </a>
                 ))}

@@ -10,6 +10,7 @@ const tr = {
   "header.share": "Bu tahmini paylaş",
   "header.shareShort": "Paylaş",
   "header.shareCopied": "Link kopyalandı ✓",
+  "header.newUi": "Yeni görünüm",
   "results.empty": "VRAM kırılımını görmek için bir model seç.",
   "results.placeholder": "Yer tutucu rakamlar: LLMScale bu modelin mimarisini okuyamadı; bunlar aynı boyutta genel bir 32 katmanlı model için, bu model için değil.",
   "results.emptyHint":

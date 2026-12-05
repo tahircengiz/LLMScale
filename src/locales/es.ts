@@ -11,6 +11,7 @@ const es = {
   "header.share": "Compartir esta estimación",
   "header.shareShort": "Compartir",
   "header.shareCopied": "Enlace copiado ✓",
+  "header.newUi": "Nueva interfaz",
   "results.empty": "Elige un modelo para ver el desglose de VRAM.",
   "results.placeholder": "Cifras genéricas: LLMScale no pudo leer la arquitectura de este modelo, así que corresponden a un modelo genérico de 32 capas del mismo tamaño, no a este.",
   "results.emptyHint":

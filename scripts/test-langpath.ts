@@ -7,7 +7,7 @@
 // a page in the wrong language at an address search engines index as the other.
 // matchLang() decides which version to offer a visitor; the static pages carry
 // the same rule as browser code, which has to give the same answers.
-import { ENABLED_LANGS, LANG_META, type Lang } from "../src/lib/langs.ts";
+import { DEFAULT_LANG, ENABLED_LANGS, FEED_LANGS, feedLangFor, LANG_META, type Lang } from "../src/lib/langs.ts";
 import { langHome, langOfPath, matchLang, pathFor } from "../src/lib/langPath.ts";
 import { MATCH_LANG_JS } from "./shell.ts";
 
@@ -53,6 +53,10 @@ for (const base of ["/LLMScale/", "/"]) {
   }
 }
 check("the default language lives at the root", LANG_META[ENABLED_LANGS[0]].prefix === "");
+for (const l of ENABLED_LANGS) {
+  const want = (FEED_LANGS as readonly string[]).includes(l) ? l : DEFAULT_LANG;
+  check(`feedLangFor(${l}) → ${want}`, feedLangFor(l) === want, feedLangFor(l));
+}
 
 // [preferred languages, the languages a page is in, the one to offer]
 const zhOn = ["en", "tr", "zh"];

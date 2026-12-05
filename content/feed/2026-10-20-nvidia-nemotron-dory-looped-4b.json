@@ -1,14 +1,15 @@
 {
   "id": "2026-10-20-nvidia-nemotron-dory-looped-4b",
   "published": "2026-10-20T05:39:10Z",
+  "updated": "2026-10-20T05:39:30Z",
   "category": "model",
   "en": {
     "title": "NVIDIA releases Nemotron-Labs-Dory1.0-4B, a looped model with 256K context",
-    "body": "NVIDIA released Nemotron-Labs-Dory1.0-4B, an open 4B looped model. A shared 20-layer block sits between 8-layer input and output blocks and runs repeatedly. It mixes sliding-window and full attention and supports up to 256K context.\n\nPer-loop caching grows the KV cache with each loop; last-loop mode keeps it at one-loop size. LLMScale estimates 11.12 GiB in BF16 and 8.05 GiB in FP8 for one user at 8K context. vLLM support is still an open PR."
+    "body": "NVIDIA released Nemotron-Labs-Dory1.0-4B, an open 4B looped model. A shared 20-layer block sits between 8-layer input and output blocks and repeats at inference; SWE-bench Verified rises from 50.3 at 1 loop to 61.8 at 4. It mixes sliding-window and full attention up to 256K context.\n\nPer-loop caching grows the KV cache with each loop, while last-loop mode keeps it at one-loop size. LLMScale estimates 11.12 GiB in BF16, 8.05 GiB in FP8 and 6.60 GiB in INT4 for one user at 8K context. vLLM support is still an open PR."
   },
   "tr": {
     "title": "NVIDIA, 256K context'li looped model Nemotron-Labs-Dory1.0-4B'yi yayımladı",
-    "body": "NVIDIA, açık 4B'lik looped model Nemotron-Labs-Dory1.0-4B'yi yayımladı. Paylaşılan 20 katmanlı bir blok, 8 katmanlı giriş ve çıkış blokları arasında tekrar tekrar çalışıyor. Sliding-window ve full attention katmanlarını birlikte kullanıyor; context 256K'ya kadar çıkıyor.\n\nPer-loop modda KV cache her döngüyle büyüyor; last-loop modu onu tek döngü boyutunda tutuyor. LLMScale tahmini, 8K context'te tek kullanıcı için BF16'da 11,12 GiB, FP8'de 8,05 GiB. vLLM desteği henüz açık bir PR'da."
+    "body": "NVIDIA, açık 4B'lik looped model Nemotron-Labs-Dory1.0-4B'yi yayımladı. Paylaşılan 20 katmanlı blok, 8 katmanlı giriş ve çıkış blokları arasında çıkarım sırasında tekrarlanır; SWE-bench Verified 1 döngüde 50,3'ten 4 döngüde 61,8'e çıkar. Sliding-window ve full attention katmanlarıyla 256K context sunar.\n\nPer-loop modda KV cache her döngüyle büyür; last-loop modu onu tek döngü boyutunda tutar. LLMScale tahmini 8K context'te tek kullanıcı için BF16'da 11,12 GiB, FP8'de 8,05 GiB, INT4'te 6,60 GiB. vLLM desteği henüz açık bir PR'da."
   },
   "refs": [
     {
@@ -31,7 +32,8 @@
     "looped-models",
     "kv-cache",
     "long-context",
-    "vllm"
+    "vllm",
+    "nvidia"
   ],
   "hf": "nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-BF16",
   "arch": {

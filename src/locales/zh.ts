@@ -11,6 +11,7 @@ const zh = {
   "header.share": "分享此估算",
   "header.shareShort": "分享",
   "header.shareCopied": "链接已复制 ✓",
+  "header.newUi": "体验新界面",
   "results.empty": "选择一个模型，查看 VRAM 明细。",
   "results.placeholder": "占位数值：LLMScale 无法读取此模型的架构，因此这些数值针对的是同等规模的通用 32 层模型，而不是此模型。",
   "results.emptyHint":

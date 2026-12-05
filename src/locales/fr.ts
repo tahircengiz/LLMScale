@@ -11,6 +11,7 @@ const fr = {
   "header.share": "Partager cette estimation",
   "header.shareShort": "Partager",
   "header.shareCopied": "Lien copié ✓",
+  "header.newUi": "Nouvelle interface",
   "results.empty": "Choisissez un modèle pour voir la répartition de la VRAM.",
   "results.placeholder": "Chiffres de substitution : LLMScale n'a pas pu lire l'architecture de ce modèle ; ils correspondent donc à un modèle générique de 32 couches de même taille, pas à celui-ci.",
   "results.emptyHint":

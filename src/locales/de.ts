@@ -13,6 +13,7 @@ const de = {
   "header.share": "Diese Schätzung teilen",
   "header.shareShort": "Teilen",
   "header.shareCopied": "Link kopiert ✓",
+  "header.newUi": "Neues Design",
   "results.empty": "Wählen Sie ein Modell, um die Aufteilung des VRAM zu sehen.",
   "results.placeholder": "Platzhalterwerte: LLMScale konnte die Architektur dieses Modells nicht lesen. Die Werte gelten daher für ein generisches Modell gleicher Größe mit 32 Schichten, nicht für dieses Modell.",
   "results.emptyHint":

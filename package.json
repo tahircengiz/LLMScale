@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "Estimate the VRAM an LLM needs \u2014 weights, KV cache, context window, concurrent users \u2014 and find the right GPU.",
+  "description": "Estimate the VRAM an LLM needs — weights, KV cache, context window, concurrent users — and find the right GPU.",
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr --emptyOutDir && node scripts/prerender.ts dist dist-ssr && node scripts/genPages.ts dist && node scripts/genFeed.ts dist && node scripts/sitemap.ts dist && node scripts/llmsTxt.ts dist",
@@ -44,6 +44,7 @@
     "test:all": "for f in scripts/test-*.ts; do echo \"== $f\"; node \"$f\" > /dev/null || { node \"$f\" | grep FAIL; exit 1; }; done && echo \"ALL SUITES PASS\""
   },
   "dependencies": {
+    "motion": "^15.0.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "three": "^0.171.0"

@@ -11,6 +11,7 @@ const ja = {
   "header.share": "この見積もりを共有",
   "header.shareShort": "共有",
   "header.shareCopied": "リンクをコピーしました ✓",
+  "header.newUi": "新しいUI",
   "results.empty": "モデルを選ぶと VRAM の内訳が表示されます。",
   "results.placeholder": "仮の数値です。LLMScale はこのモデルのアーキテクチャを読み取れなかったため、これは同じサイズの汎用 32 層モデルの数値であり、このモデル自体の数値ではありません。",
   "results.emptyHint":
