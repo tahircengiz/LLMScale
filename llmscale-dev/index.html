@@ -1,25 +1,24 @@
 <!doctype html>
-<html lang="tr" class="glass">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <title>LLMScale — Liquid Glass Lab</title>
+    <title>LLMScale — Redirecting…</title>
     <script>
       try {
-        var m = localStorage.getItem("llmscale-dev-theme");
-        if (m !== "glass" && m !== "dark" && m !== "light") m = "glass";
-        document.documentElement.classList.remove("glass", "light");
-        if (m !== "dark") document.documentElement.classList.add(m);
+        localStorage.setItem("llmscale-ui", "glass");
+        var devTheme = localStorage.getItem("llmscale-dev-theme");
+        if ((devTheme === "glass" || devTheme === "dark" || devTheme === "light") && !localStorage.getItem("theme")) {
+          localStorage.setItem("theme", devTheme);
+        }
       } catch (e) {}
+      location.replace("../" + location.search + location.hash);
     </script>
-    <script type="module" crossorigin src="/LLMScale/assets/llmscaleDev-DOIaLd7R.js"></script>
-    <link rel="modulepreload" crossorigin href="/LLMScale/assets/langPath-DVdA8Iq6.js">
-    <link rel="modulepreload" crossorigin href="/LLMScale/assets/About-ClJDdURo.js">
-    <link rel="stylesheet" crossorigin href="/LLMScale/assets/llmscaleDev-B7vAXqzo.css">
+    <meta http-equiv="refresh" content="0; url=../" />
   </head>
   <body>
-    <div id="root"></div>
+    <p><a href="../">Continue to LLMScale</a></p>
   </body>
 </html>
