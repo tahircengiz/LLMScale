@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kebutuhan VRAM DeepSeek V3 | LLMScale</title>
-<meta name="description" content="DeepSeek V3 membutuhkan 1279,1 GiB memori GPU pada BF16 dan 345,2 GiB pada INT4 untuk satu pengguna dengan konteks 8k. Memori menurut presisi dan konteks, GPU yang dapat menampungnya, pengguna bersamaan, dan memori fine-tuning.">
+<meta name="description" content="DeepSeek V3 membutuhkan 1258,6 GiB memori GPU pada BF16 dan 339,8 GiB pada INT4 untuk satu pengguna dengan konteks 8k. Memori menurut presisi dan konteks, GPU yang dapat menampungnya, pengguna bersamaan, dan memori fine-tuning.">
 <link rel="canonical" href="https://tahircengiz.github.io/LLMScale/id/models/deepseek-v3.html">
 <link rel="alternate" hreflang="en" href="https://tahircengiz.github.io/LLMScale/models/deepseek-v3.html">
 <link rel="alternate" hreflang="tr" href="https://tahircengiz.github.io/LLMScale/tr/models/deepseek-v3.html">
@@ -24,7 +24,7 @@
 <link rel="icon" type="image/svg+xml" href="/LLMScale/favicon.svg">
 <meta property="og:type" content="article">
 <meta property="og:title" content="DeepSeek V3: berapa banyak VRAM yang dibutuhkan?">
-<meta property="og:description" content="DeepSeek V3 membutuhkan 1279,1 GiB memori GPU pada BF16 dan 345,2 GiB pada INT4 untuk satu pengguna dengan konteks 8k. Memori menurut presisi dan konteks, GPU yang dapat menampungnya, pengguna bersamaan, dan memori fine-tuning.">
+<meta property="og:description" content="DeepSeek V3 membutuhkan 1258,6 GiB memori GPU pada BF16 dan 339,8 GiB pada INT4 untuk satu pengguna dengan konteks 8k. Memori menurut presisi dan konteks, GPU yang dapat menampungnya, pengguna bersamaan, dan memori fine-tuning.">
 <meta property="og:url" content="https://tahircengiz.github.io/LLMScale/id/models/deepseek-v3.html">
 <meta property="og:site_name" content="LLMScale">
 <meta property="og:image" content="https://tahircengiz.github.io/LLMScale/og.png">
@@ -42,7 +42,7 @@
 <meta property="og:locale:alternate" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="DeepSeek V3: berapa banyak VRAM yang dibutuhkan?">
-<meta name="twitter:description" content="DeepSeek V3 membutuhkan 1279,1 GiB memori GPU pada BF16 dan 345,2 GiB pada INT4 untuk satu pengguna dengan konteks 8k. Memori menurut presisi dan konteks, GPU yang dapat menampungnya, pengguna bersamaan, dan memori fine-tuning.">
+<meta name="twitter:description" content="DeepSeek V3 membutuhkan 1258,6 GiB memori GPU pada BF16 dan 339,8 GiB pada INT4 untuk satu pengguna dengan konteks 8k. Memori menurut presisi dan konteks, GPU yang dapat menampungnya, pengguna bersamaan, dan memori fine-tuning.">
 <meta name="twitter:image" content="https://tahircengiz.github.io/LLMScale/og.png">
 <script>try{var m=localStorage.getItem("theme");if(m!=="dark"&&m!=="light"&&m!=="glass")m=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"glass";if(m!=="dark")document.documentElement.classList.add(m)}catch(e){}try{if(localStorage.getItem("ainote")==="off")document.documentElement.classList.add("ainote-off")}catch(e){}</script>
 <script defer src="https://stats.delix.dev/u.js" data-website-id="22ee565e-f235-43fe-bd5e-3b693cbf86ca" data-domains="tahircengiz.github.io"></script>
@@ -208,28 +208,28 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="guide card">
 <nav class="crumbs" aria-label="Jalur navigasi"><a href="/LLMScale/id/">LLMScale</a> › <a href="/LLMScale/id/models/">Model</a> › DeepSeek V3</nav>
 <h1>DeepSeek V3: berapa banyak VRAM yang dibutuhkan?</h1>
-<p class="lede">DeepSeek V3 memiliki 684,53B parameter dalam 61 lapisan. Model ini menggunakan multi-head latent attention (MLA): setiap lapisan meng-cache satu vektor laten terkompresi berdimensi 576 per token, bukan kunci dan nilai untuk setiap head, sehingga cache KV-nya 24,9× lebih kecil daripada hasil rumus biasa. Ini adalah model mixture of experts (MoE) dengan sekitar 37,00B dari 684,53B parameternya aktif per token: memori harus menampung semuanya, sementara setiap token hanya melewati bagian yang aktif. Model ini menerima konteks hingga 163.840 token; satu pengguna pada panjang itu membutuhkan 10,72 GiB cache KV pada FP16, di luar bobotnya.</p>
+<p class="lede">DeepSeek V3 memiliki 684,53B parameter dalam 61 lapisan. Model ini menggunakan multi-head latent attention (MLA): setiap lapisan meng-cache satu vektor laten terkompresi berdimensi 576 per token, bukan kunci dan nilai untuk setiap head, sehingga cache KV-nya 71,1× lebih kecil daripada hasil rumus biasa. Ini adalah model mixture of experts (MoE) dengan sekitar 37,00B dari 684,53B parameternya aktif per token: memori harus menampung semuanya, sementara setiap token hanya melewati bagian yang aktif. Model ini menerima konteks hingga 163.840 token; satu pengguna pada panjang itu membutuhkan 10,72 GiB cache KV pada FP16, di luar bobotnya.</p>
 <div class="answer">
   <div class="cap">BF16 · konteks 8k · satu pengguna</div>
-  <div class="big">1279,1 GiB</div>
-  <p>1275,0 GiB untuk bobot, 549 MiB untuk cache KV, dan 3,49 GiB untuk overhead vLLM. Pada INT4, beban kerja yang sama membutuhkan 345,2 GiB.</p>
-  <ul class="spec"><li>61 lapisan</li><li>hidden 7168</li><li>128/128 head</li><li>head_dim 56</li><li>160k konteks maks.</li><li>MoE</li><li>MLA</li></ul>
+  <div class="big">1258,6 GiB</div>
+  <p>1254,5 GiB untuk bobot, 549 MiB untuk cache KV, dan 3,49 GiB untuk overhead vLLM. Pada INT4, beban kerja yang sama membutuhkan 339,8 GiB.</p>
+  <ul class="spec"><li>61 lapisan</li><li>hidden 7168</li><li>128/128 head</li><li>head_dim 192</li><li>160k konteks maks.</li><li>MoE</li><li>MLA</li></ul>
 </div>
 <h2>Memori DeepSeek V3 menurut presisi dan konteks</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Presisi</th><th scope="col">konteks 8k</th><th scope="col">konteks 32k</th><th scope="col">konteks 128k</th><th scope="col">konteks 160k</th></tr></thead>
-<tbody><tr><th scope="row">BF16</th><td>1279,1 GiB<small>cache KV 549 MiB</small></td><td>1280,7 GiB<small>cache KV 2,14 GiB</small></td><td>1287,1 GiB<small>cache KV 8,58 GiB</small></td><td>1289,3 GiB<small>cache KV 10,72 GiB</small></td></tr><tr><th scope="row">FP8</th><td>643,3 GiB<small>cache KV 549 MiB</small></td><td>644,9 GiB<small>cache KV 2,14 GiB</small></td><td>651,3 GiB<small>cache KV 8,58 GiB</small></td><td>653,5 GiB<small>cache KV 10,72 GiB</small></td></tr><tr><th scope="row">INT4</th><td>345,2 GiB<small>cache KV 549 MiB</small></td><td>346,9 GiB<small>cache KV 2,14 GiB</small></td><td>353,3 GiB<small>cache KV 8,58 GiB</small></td><td>355,4 GiB<small>cache KV 10,72 GiB</small></td></tr></tbody>
+<tbody><tr><th scope="row">BF16</th><td>1258,6 GiB<small>cache KV 549 MiB</small></td><td>1260,2 GiB<small>cache KV 2,14 GiB</small></td><td>1266,6 GiB<small>cache KV 8,58 GiB</small></td><td>1268,7 GiB<small>cache KV 10,72 GiB</small></td></tr><tr><th scope="row">FP8</th><td>633,0 GiB<small>cache KV 549 MiB</small></td><td>634,6 GiB<small>cache KV 2,14 GiB</small></td><td>641,1 GiB<small>cache KV 8,58 GiB</small></td><td>643,2 GiB<small>cache KV 10,72 GiB</small></td></tr><tr><th scope="row">INT4</th><td>339,8 GiB<small>cache KV 549 MiB</small></td><td>341,4 GiB<small>cache KV 2,14 GiB</small></td><td>347,8 GiB<small>cache KV 8,58 GiB</small></td><td>350,0 GiB<small>cache KV 10,72 GiB</small></td></tr></tbody>
 </table></div>
 <p class="note">Satu pengguna, cache KV FP16, dan overhead vLLM pada satu GPU dengan nilai default-nya untuk kartu di bawah 70 GB. Kuantisasi memperkecil bobot, bukan cache KV, sehingga penghematannya menyusut seiring bertambahnya konteks.</p>
 <h2>GPU tunggal mana yang dapat menampungnya</h2>
-<ul class="plain"><li><strong>BF16</strong> (1279,1 GiB): tidak ada GPU tunggal yang dapat menampungnya — jumlah GPU paling sedikit untuk menyajikannya, sebagaimana disusun oleh kalkulator: 20× <a href="/LLMScale/id/gpus/h100-80.html">H100 SXM 80GB</a>, 12× <a href="/LLMScale/id/gpus/h200-141.html">H200 141GB</a>, 9× <a href="/LLMScale/id/gpus/b200-192.html">B200 180GB</a>.</li><li><strong>FP8</strong> (643,3 GiB): tidak ada GPU tunggal yang dapat menampungnya — jumlah GPU paling sedikit untuk menyajikannya, sebagaimana disusun oleh kalkulator: 10× <a href="/LLMScale/id/gpus/h100-80.html">H100 SXM 80GB</a>, 6× <a href="/LLMScale/id/gpus/h200-141.html">H200 141GB</a>, 5× <a href="/LLMScale/id/gpus/b200-192.html">B200 180GB</a>.</li><li><strong>INT4</strong> (345,2 GiB): <a href="/LLMScale/id/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></li></ul>
+<ul class="plain"><li><strong>BF16</strong> (1258,6 GiB): tidak ada GPU tunggal yang dapat menampungnya — jumlah GPU paling sedikit untuk menyajikannya, sebagaimana disusun oleh kalkulator: 20× <a href="/LLMScale/id/gpus/h100-80.html">H100 SXM 80GB</a>, 12× <a href="/LLMScale/id/gpus/h200-141.html">H200 141GB</a>, 8× <a href="/LLMScale/id/gpus/b200-192.html">B200 180GB</a>.</li><li><strong>FP8</strong> (633,0 GiB): tidak ada GPU tunggal yang dapat menampungnya — jumlah GPU paling sedikit untuk menyajikannya, sebagaimana disusun oleh kalkulator: 10× <a href="/LLMScale/id/gpus/h100-80.html">H100 SXM 80GB</a>, 6× <a href="/LLMScale/id/gpus/h200-141.html">H200 141GB</a>, 4× <a href="/LLMScale/id/gpus/b200-192.html">B200 180GB</a>.</li><li><strong>INT4</strong> (339,8 GiB): <a href="/LLMScale/id/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></li></ul>
 <p class="note">Pada konteks 8k untuk satu pengguna, kartu terkecil lebih dulu. Kartu diskrit dianggarkan pada 92% memorinya (default vLLM), perangkat memori terpadu pada porsi yang dapat dialamatkan GPU-nya, dan masing-masing membawa overhead vLLM dengan nilai default-nya sendiri.</p>
 <h2>Berapa pengguna yang muat</h2>
 <p>Tidak ada satu kartu pun di sini yang dapat menampungnya pada presisi apa pun; menyajikannya berarti membaginya ke beberapa GPU dengan paralelisme tensor.</p>
 <h2>Fine-tuning DeepSeek V3</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Metode</th><th scope="col">Memori</th><th scope="col">GPU terkecil</th></tr></thead>
-<tbody><tr><th scope="row">Fine-tuning penuh</th><td>10203,0 GiB</td><td>beberapa GPU, di-shard</td></tr><tr><th scope="row">LoRA (peringkat 16, perhatian)</th><td>1278,4 GiB</td><td>beberapa GPU, di-shard</td></tr><tr><th scope="row">QLoRA (peringkat 16, perhatian)</th><td>332,4 GiB</td><td><a href="/LLMScale/id/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></td></tr></tbody>
+<tbody><tr><th scope="row">Fine-tuning penuh</th><td>10203,0 GiB</td><td>beberapa GPU, di-shard</td></tr><tr><th scope="row">LoRA (peringkat 16, perhatian)</th><td>1278,9 GiB</td><td>beberapa GPU, di-shard</td></tr><tr><th scope="row">QLoRA (peringkat 16, perhatian)</th><td>332,8 GiB</td><td><a href="/LLMScale/id/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></td></tr></tbody>
 </table></div>
 <p class="note">Panjang urutan 2.048, ukuran batch 1, checkpointing gradien aktif, Adam. Fine-tuning penuh menyimpan 16 byte per parameter sebelum aktivasi; QLoRA menyimpan model dasar yang dibekukan dalam NF4 4-bit.</p>
 <h2>Dari mana angka-angka ini berasal</h2>

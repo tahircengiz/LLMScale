@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DeepSeek V3: требования к VRAM | LLMScale</title>
-<meta name="description" content="Модели DeepSeek V3 нужно 1279,1 GiB памяти GPU в BF16 и 345,2 GiB в INT4 (один пользователь, контекст 8k). Память по точности и контексту, GPU, которые ее вмещают, одновременные пользователи и память для дообучения.">
+<meta name="description" content="Модели DeepSeek V3 нужно 1258,6 GiB памяти GPU в BF16 и 339,8 GiB в INT4 (один пользователь, контекст 8k). Память по точности и контексту, GPU, которые ее вмещают, одновременные пользователи и память для дообучения.">
 <link rel="canonical" href="https://tahircengiz.github.io/LLMScale/ru/models/deepseek-v3.html">
 <link rel="alternate" hreflang="en" href="https://tahircengiz.github.io/LLMScale/models/deepseek-v3.html">
 <link rel="alternate" hreflang="tr" href="https://tahircengiz.github.io/LLMScale/tr/models/deepseek-v3.html">
@@ -24,7 +24,7 @@
 <link rel="icon" type="image/svg+xml" href="/LLMScale/favicon.svg">
 <meta property="og:type" content="article">
 <meta property="og:title" content="DeepSeek V3: сколько VRAM нужно?">
-<meta property="og:description" content="Модели DeepSeek V3 нужно 1279,1 GiB памяти GPU в BF16 и 345,2 GiB в INT4 (один пользователь, контекст 8k). Память по точности и контексту, GPU, которые ее вмещают, одновременные пользователи и память для дообучения.">
+<meta property="og:description" content="Модели DeepSeek V3 нужно 1258,6 GiB памяти GPU в BF16 и 339,8 GiB в INT4 (один пользователь, контекст 8k). Память по точности и контексту, GPU, которые ее вмещают, одновременные пользователи и память для дообучения.">
 <meta property="og:url" content="https://tahircengiz.github.io/LLMScale/ru/models/deepseek-v3.html">
 <meta property="og:site_name" content="LLMScale">
 <meta property="og:image" content="https://tahircengiz.github.io/LLMScale/og.png">
@@ -42,7 +42,7 @@
 <meta property="og:locale:alternate" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="DeepSeek V3: сколько VRAM нужно?">
-<meta name="twitter:description" content="Модели DeepSeek V3 нужно 1279,1 GiB памяти GPU в BF16 и 345,2 GiB в INT4 (один пользователь, контекст 8k). Память по точности и контексту, GPU, которые ее вмещают, одновременные пользователи и память для дообучения.">
+<meta name="twitter:description" content="Модели DeepSeek V3 нужно 1258,6 GiB памяти GPU в BF16 и 339,8 GiB в INT4 (один пользователь, контекст 8k). Память по точности и контексту, GPU, которые ее вмещают, одновременные пользователи и память для дообучения.">
 <meta name="twitter:image" content="https://tahircengiz.github.io/LLMScale/og.png">
 <script>try{var m=localStorage.getItem("theme");if(m!=="dark"&&m!=="light"&&m!=="glass")m=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"glass";if(m!=="dark")document.documentElement.classList.add(m)}catch(e){}try{if(localStorage.getItem("ainote")==="off")document.documentElement.classList.add("ainote-off")}catch(e){}</script>
 <script defer src="https://stats.delix.dev/u.js" data-website-id="22ee565e-f235-43fe-bd5e-3b693cbf86ca" data-domains="tahircengiz.github.io"></script>
@@ -208,28 +208,28 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="guide card">
 <nav class="crumbs" aria-label="Навигационная цепочка"><a href="/LLMScale/ru/">LLMScale</a> › <a href="/LLMScale/ru/models/">Модели</a> › DeepSeek V3</nav>
 <h1>DeepSeek V3: сколько VRAM нужно?</h1>
-<p class="lede">Модель DeepSeek V3 содержит 684,53B параметров в 61 слое. В модели используется multi-head latent attention (MLA): вместо ключей и значений для каждой головы каждый слой кэширует на токен один сжатый латентный вектор размерности 576, поэтому KV-кэш в 24,9× меньше, чем дала бы обычная формула. Это MoE-модель (Mixture-of-Experts), у которой на каждый токен активно около 37,00B из 684,53B параметров: в памяти должны находиться все параметры, а каждый токен проходит только через активную часть. Максимальная длина контекста в токенах — 163 840; одному пользователю при такой длине нужно 10,72 GiB KV-кэша в FP16 сверх весов.</p>
+<p class="lede">Модель DeepSeek V3 содержит 684,53B параметров в 61 слое. В модели используется multi-head latent attention (MLA): вместо ключей и значений для каждой головы каждый слой кэширует на токен один сжатый латентный вектор размерности 576, поэтому KV-кэш в 71,1× меньше, чем дала бы обычная формула. Это MoE-модель (Mixture-of-Experts), у которой на каждый токен активно около 37,00B из 684,53B параметров: в памяти должны находиться все параметры, а каждый токен проходит только через активную часть. Максимальная длина контекста в токенах — 163 840; одному пользователю при такой длине нужно 10,72 GiB KV-кэша в FP16 сверх весов.</p>
 <div class="answer">
   <div class="cap">BF16 · контекст 8k · один пользователь</div>
-  <div class="big">1279,1 GiB</div>
-  <p>Веса — 1275,0 GiB, KV-кэш — 549 MiB, накладные расходы vLLM — 3,49 GiB. В INT4 той же нагрузке нужно 345,2 GiB.</p>
-  <ul class="spec"><li>61 слой</li><li>hidden 7168</li><li>128/128 голов</li><li>head_dim 56</li><li>макс. контекст 160k</li><li>MoE</li><li>MLA</li></ul>
+  <div class="big">1258,6 GiB</div>
+  <p>Веса — 1254,5 GiB, KV-кэш — 549 MiB, накладные расходы vLLM — 3,49 GiB. В INT4 той же нагрузке нужно 339,8 GiB.</p>
+  <ul class="spec"><li>61 слой</li><li>hidden 7168</li><li>128/128 голов</li><li>head_dim 192</li><li>макс. контекст 160k</li><li>MoE</li><li>MLA</li></ul>
 </div>
 <h2>Память для DeepSeek V3 по точности и контексту</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Точность</th><th scope="col">контекст 8k</th><th scope="col">контекст 32k</th><th scope="col">контекст 128k</th><th scope="col">контекст 160k</th></tr></thead>
-<tbody><tr><th scope="row">BF16</th><td>1279,1 GiB<small>KV-кэш 549 MiB</small></td><td>1280,7 GiB<small>KV-кэш 2,14 GiB</small></td><td>1287,1 GiB<small>KV-кэш 8,58 GiB</small></td><td>1289,3 GiB<small>KV-кэш 10,72 GiB</small></td></tr><tr><th scope="row">FP8</th><td>643,3 GiB<small>KV-кэш 549 MiB</small></td><td>644,9 GiB<small>KV-кэш 2,14 GiB</small></td><td>651,3 GiB<small>KV-кэш 8,58 GiB</small></td><td>653,5 GiB<small>KV-кэш 10,72 GiB</small></td></tr><tr><th scope="row">INT4</th><td>345,2 GiB<small>KV-кэш 549 MiB</small></td><td>346,9 GiB<small>KV-кэш 2,14 GiB</small></td><td>353,3 GiB<small>KV-кэш 8,58 GiB</small></td><td>355,4 GiB<small>KV-кэш 10,72 GiB</small></td></tr></tbody>
+<tbody><tr><th scope="row">BF16</th><td>1258,6 GiB<small>KV-кэш 549 MiB</small></td><td>1260,2 GiB<small>KV-кэш 2,14 GiB</small></td><td>1266,6 GiB<small>KV-кэш 8,58 GiB</small></td><td>1268,7 GiB<small>KV-кэш 10,72 GiB</small></td></tr><tr><th scope="row">FP8</th><td>633,0 GiB<small>KV-кэш 549 MiB</small></td><td>634,6 GiB<small>KV-кэш 2,14 GiB</small></td><td>641,1 GiB<small>KV-кэш 8,58 GiB</small></td><td>643,2 GiB<small>KV-кэш 10,72 GiB</small></td></tr><tr><th scope="row">INT4</th><td>339,8 GiB<small>KV-кэш 549 MiB</small></td><td>341,4 GiB<small>KV-кэш 2,14 GiB</small></td><td>347,8 GiB<small>KV-кэш 8,58 GiB</small></td><td>350,0 GiB<small>KV-кэш 10,72 GiB</small></td></tr></tbody>
 </table></div>
 <p class="note">Один пользователь, KV-кэш в FP16 и накладные расходы vLLM на одном GPU с настройками по умолчанию для видеокарты до 70 GB. Квантование уменьшает веса, но не KV-кэш, поэтому выигрыш сокращается по мере роста контекста.</p>
 <h2>Какие GPU вмещают модель в одиночку</h2>
-<ul class="plain"><li><strong>BF16</strong> (1279,1 GiB): ни один GPU не вмещает ее в одиночку; минимальное число GPU для обслуживания, как их распределяет калькулятор: 20× <a href="/LLMScale/ru/gpus/h100-80.html">H100 SXM 80GB</a>, 12× <a href="/LLMScale/ru/gpus/h200-141.html">H200 141GB</a>, 9× <a href="/LLMScale/ru/gpus/b200-192.html">B200 180GB</a>.</li><li><strong>FP8</strong> (643,3 GiB): ни один GPU не вмещает ее в одиночку; минимальное число GPU для обслуживания, как их распределяет калькулятор: 10× <a href="/LLMScale/ru/gpus/h100-80.html">H100 SXM 80GB</a>, 6× <a href="/LLMScale/ru/gpus/h200-141.html">H200 141GB</a>, 5× <a href="/LLMScale/ru/gpus/b200-192.html">B200 180GB</a>.</li><li><strong>INT4</strong> (345,2 GiB): <a href="/LLMScale/ru/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></li></ul>
+<ul class="plain"><li><strong>BF16</strong> (1258,6 GiB): ни один GPU не вмещает ее в одиночку; минимальное число GPU для обслуживания, как их распределяет калькулятор: 20× <a href="/LLMScale/ru/gpus/h100-80.html">H100 SXM 80GB</a>, 12× <a href="/LLMScale/ru/gpus/h200-141.html">H200 141GB</a>, 8× <a href="/LLMScale/ru/gpus/b200-192.html">B200 180GB</a>.</li><li><strong>FP8</strong> (633,0 GiB): ни один GPU не вмещает ее в одиночку; минимальное число GPU для обслуживания, как их распределяет калькулятор: 10× <a href="/LLMScale/ru/gpus/h100-80.html">H100 SXM 80GB</a>, 6× <a href="/LLMScale/ru/gpus/h200-141.html">H200 141GB</a>, 4× <a href="/LLMScale/ru/gpus/b200-192.html">B200 180GB</a>.</li><li><strong>INT4</strong> (339,8 GiB): <a href="/LLMScale/ru/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></li></ul>
 <p class="note">Контекст 8k, один пользователь; сначала самые маленькие видеокарты. Для дискретной видеокарты закладывается 92 % ее памяти (значение vLLM по умолчанию), для устройства с унифицированной памятью — доля, которую может адресовать его GPU; к каждому добавляются накладные расходы vLLM с его собственными настройками по умолчанию.</p>
 <h2>Сколько пользователей поместится</h2>
 <p>Ни одна видеокарта из этого списка не вмещает модель в одиночку ни при какой точности; чтобы ее обслуживать, модель придется разделить между несколькими GPU с помощью тензорного параллелизма.</p>
 <h2>Дообучение DeepSeek V3</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Метод</th><th scope="col">Память</th><th scope="col">Наименьший GPU</th></tr></thead>
-<tbody><tr><th scope="row">Полное дообучение</th><td>10203,0 GiB</td><td>несколько GPU, с шардированием</td></tr><tr><th scope="row">LoRA (ранг 16, внимание)</th><td>1278,4 GiB</td><td>несколько GPU, с шардированием</td></tr><tr><th scope="row">QLoRA (ранг 16, внимание)</th><td>332,4 GiB</td><td><a href="/LLMScale/ru/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></td></tr></tbody>
+<tbody><tr><th scope="row">Полное дообучение</th><td>10203,0 GiB</td><td>несколько GPU, с шардированием</td></tr><tr><th scope="row">LoRA (ранг 16, внимание)</th><td>1278,9 GiB</td><td>несколько GPU, с шардированием</td></tr><tr><th scope="row">QLoRA (ранг 16, внимание)</th><td>332,8 GiB</td><td><a href="/LLMScale/ru/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></td></tr></tbody>
 </table></div>
 <p class="note">Длина последовательности 2048, размер батча 1, gradient checkpointing включен, Adam. Полное дообучение хранит 16 байт на параметр без учета активаций; QLoRA хранит замороженную базовую модель в 4-битном NF4.</p>
 <h2>Откуда берутся цифры</h2>

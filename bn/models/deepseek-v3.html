@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DeepSeek V3-এর VRAM প্রয়োজনীয়তা | LLMScale</title>
-<meta name="description" content="8k কনটেক্সটে একজন ব্যবহারকারীর জন্য DeepSeek V3-এর BF16-এ 1279.1 GiB এবং INT4-এ 345.2 GiB GPU মেমরি লাগে। প্রিসিশন ও কনটেক্সট অনুযায়ী মেমরি, যেসব GPU এটি ধরে রাখতে পারে, একযোগে ব্যবহারকারী এবং ফাইন-টিউনিং মেমরি।">
+<meta name="description" content="8k কনটেক্সটে একজন ব্যবহারকারীর জন্য DeepSeek V3-এর BF16-এ 1258.6 GiB এবং INT4-এ 339.8 GiB GPU মেমরি লাগে। প্রিসিশন ও কনটেক্সট অনুযায়ী মেমরি, যেসব GPU এটি ধরে রাখতে পারে, একযোগে ব্যবহারকারী এবং ফাইন-টিউনিং মেমরি।">
 <link rel="canonical" href="https://tahircengiz.github.io/LLMScale/bn/models/deepseek-v3.html">
 <link rel="alternate" hreflang="en" href="https://tahircengiz.github.io/LLMScale/models/deepseek-v3.html">
 <link rel="alternate" hreflang="tr" href="https://tahircengiz.github.io/LLMScale/tr/models/deepseek-v3.html">
@@ -24,7 +24,7 @@
 <link rel="icon" type="image/svg+xml" href="/LLMScale/favicon.svg">
 <meta property="og:type" content="article">
 <meta property="og:title" content="DeepSeek V3: কত VRAM লাগে?">
-<meta property="og:description" content="8k কনটেক্সটে একজন ব্যবহারকারীর জন্য DeepSeek V3-এর BF16-এ 1279.1 GiB এবং INT4-এ 345.2 GiB GPU মেমরি লাগে। প্রিসিশন ও কনটেক্সট অনুযায়ী মেমরি, যেসব GPU এটি ধরে রাখতে পারে, একযোগে ব্যবহারকারী এবং ফাইন-টিউনিং মেমরি।">
+<meta property="og:description" content="8k কনটেক্সটে একজন ব্যবহারকারীর জন্য DeepSeek V3-এর BF16-এ 1258.6 GiB এবং INT4-এ 339.8 GiB GPU মেমরি লাগে। প্রিসিশন ও কনটেক্সট অনুযায়ী মেমরি, যেসব GPU এটি ধরে রাখতে পারে, একযোগে ব্যবহারকারী এবং ফাইন-টিউনিং মেমরি।">
 <meta property="og:url" content="https://tahircengiz.github.io/LLMScale/bn/models/deepseek-v3.html">
 <meta property="og:site_name" content="LLMScale">
 <meta property="og:image" content="https://tahircengiz.github.io/LLMScale/og.png">
@@ -42,7 +42,7 @@
 <meta property="og:locale:alternate" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="DeepSeek V3: কত VRAM লাগে?">
-<meta name="twitter:description" content="8k কনটেক্সটে একজন ব্যবহারকারীর জন্য DeepSeek V3-এর BF16-এ 1279.1 GiB এবং INT4-এ 345.2 GiB GPU মেমরি লাগে। প্রিসিশন ও কনটেক্সট অনুযায়ী মেমরি, যেসব GPU এটি ধরে রাখতে পারে, একযোগে ব্যবহারকারী এবং ফাইন-টিউনিং মেমরি।">
+<meta name="twitter:description" content="8k কনটেক্সটে একজন ব্যবহারকারীর জন্য DeepSeek V3-এর BF16-এ 1258.6 GiB এবং INT4-এ 339.8 GiB GPU মেমরি লাগে। প্রিসিশন ও কনটেক্সট অনুযায়ী মেমরি, যেসব GPU এটি ধরে রাখতে পারে, একযোগে ব্যবহারকারী এবং ফাইন-টিউনিং মেমরি।">
 <meta name="twitter:image" content="https://tahircengiz.github.io/LLMScale/og.png">
 <script>try{var m=localStorage.getItem("theme");if(m!=="dark"&&m!=="light"&&m!=="glass")m=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"glass";if(m!=="dark")document.documentElement.classList.add(m)}catch(e){}try{if(localStorage.getItem("ainote")==="off")document.documentElement.classList.add("ainote-off")}catch(e){}</script>
 <script defer src="https://stats.delix.dev/u.js" data-website-id="22ee565e-f235-43fe-bd5e-3b693cbf86ca" data-domains="tahircengiz.github.io"></script>
@@ -208,28 +208,28 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="guide card">
 <nav class="crumbs" aria-label="নেভিগেশন পথ"><a href="/LLMScale/bn/">LLMScale</a> › <a href="/LLMScale/bn/models/">মডেল</a> › DeepSeek V3</nav>
 <h1>DeepSeek V3: কত VRAM লাগে?</h1>
-<p class="lede">DeepSeek V3-এর 61টি লেয়ারে 684.53B প্যারামিটার আছে। এটি multi-head latent attention (MLA) ব্যবহার করে: প্রতিটি লেয়ার প্রতিটি হেডের key ও value-এর বদলে প্রতি টোকেনে একটি সংকুচিত 576-মাত্রিক latent ক্যাশ করে, ফলে এর KV ক্যাশ সাধারণ সূত্রে যা আসত তার চেয়ে 24.9× ছোট হয়। এটি একটি বিশেষজ্ঞদের মিশ্রণ (MoE) মডেল, যার 684.53B প্যারামিটারের মধ্যে প্রতি টোকেনে প্রায় 37.00B সক্রিয় থাকে: মেমরিকে সবগুলোই ধরে রাখতে হয়, যদিও প্রতিটি টোকেন কেবল সক্রিয় অংশের মধ্য দিয়ে যায়। এটি সর্বোচ্চ 1,63,840 টোকেন কনটেক্সট নেয়; ওই দৈর্ঘ্যে একজন ব্যবহারকারীর ওজনের ওপরে FP16-এ 10.72 GiB KV ক্যাশ লাগে।</p>
+<p class="lede">DeepSeek V3-এর 61টি লেয়ারে 684.53B প্যারামিটার আছে। এটি multi-head latent attention (MLA) ব্যবহার করে: প্রতিটি লেয়ার প্রতিটি হেডের key ও value-এর বদলে প্রতি টোকেনে একটি সংকুচিত 576-মাত্রিক latent ক্যাশ করে, ফলে এর KV ক্যাশ সাধারণ সূত্রে যা আসত তার চেয়ে 71.1× ছোট হয়। এটি একটি বিশেষজ্ঞদের মিশ্রণ (MoE) মডেল, যার 684.53B প্যারামিটারের মধ্যে প্রতি টোকেনে প্রায় 37.00B সক্রিয় থাকে: মেমরিকে সবগুলোই ধরে রাখতে হয়, যদিও প্রতিটি টোকেন কেবল সক্রিয় অংশের মধ্য দিয়ে যায়। এটি সর্বোচ্চ 1,63,840 টোকেন কনটেক্সট নেয়; ওই দৈর্ঘ্যে একজন ব্যবহারকারীর ওজনের ওপরে FP16-এ 10.72 GiB KV ক্যাশ লাগে।</p>
 <div class="answer">
   <div class="cap">BF16 · 8k কনটেক্সট · একজন ব্যবহারকারী</div>
-  <div class="big">1279.1 GiB</div>
-  <p>1275.0 GiB ওজন, 549 MiB KV ক্যাশ এবং 3.49 GiB vLLM-এর ওভারহেড। INT4-এ একই ওয়ার্কলোডে 345.2 GiB লাগে।</p>
-  <ul class="spec"><li>61 লেয়ার</li><li>hidden 7168</li><li>128/128 হেড</li><li>head_dim 56</li><li>160k সর্বোচ্চ কনটেক্সট</li><li>MoE</li><li>MLA</li></ul>
+  <div class="big">1258.6 GiB</div>
+  <p>1254.5 GiB ওজন, 549 MiB KV ক্যাশ এবং 3.49 GiB vLLM-এর ওভারহেড। INT4-এ একই ওয়ার্কলোডে 339.8 GiB লাগে।</p>
+  <ul class="spec"><li>61 লেয়ার</li><li>hidden 7168</li><li>128/128 হেড</li><li>head_dim 192</li><li>160k সর্বোচ্চ কনটেক্সট</li><li>MoE</li><li>MLA</li></ul>
 </div>
 <h2>প্রিসিশন ও কনটেক্সট অনুযায়ী DeepSeek V3-এর মেমরি</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">প্রিসিশন</th><th scope="col">8k কনটেক্সট</th><th scope="col">32k কনটেক্সট</th><th scope="col">128k কনটেক্সট</th><th scope="col">160k কনটেক্সট</th></tr></thead>
-<tbody><tr><th scope="row">BF16</th><td>1279.1 GiB<small>KV ক্যাশ 549 MiB</small></td><td>1280.7 GiB<small>KV ক্যাশ 2.14 GiB</small></td><td>1287.1 GiB<small>KV ক্যাশ 8.58 GiB</small></td><td>1289.3 GiB<small>KV ক্যাশ 10.72 GiB</small></td></tr><tr><th scope="row">FP8</th><td>643.3 GiB<small>KV ক্যাশ 549 MiB</small></td><td>644.9 GiB<small>KV ক্যাশ 2.14 GiB</small></td><td>651.3 GiB<small>KV ক্যাশ 8.58 GiB</small></td><td>653.5 GiB<small>KV ক্যাশ 10.72 GiB</small></td></tr><tr><th scope="row">INT4</th><td>345.2 GiB<small>KV ক্যাশ 549 MiB</small></td><td>346.9 GiB<small>KV ক্যাশ 2.14 GiB</small></td><td>353.3 GiB<small>KV ক্যাশ 8.58 GiB</small></td><td>355.4 GiB<small>KV ক্যাশ 10.72 GiB</small></td></tr></tbody>
+<tbody><tr><th scope="row">BF16</th><td>1258.6 GiB<small>KV ক্যাশ 549 MiB</small></td><td>1260.2 GiB<small>KV ক্যাশ 2.14 GiB</small></td><td>1266.6 GiB<small>KV ক্যাশ 8.58 GiB</small></td><td>1268.7 GiB<small>KV ক্যাশ 10.72 GiB</small></td></tr><tr><th scope="row">FP8</th><td>633.0 GiB<small>KV ক্যাশ 549 MiB</small></td><td>634.6 GiB<small>KV ক্যাশ 2.14 GiB</small></td><td>641.1 GiB<small>KV ক্যাশ 8.58 GiB</small></td><td>643.2 GiB<small>KV ক্যাশ 10.72 GiB</small></td></tr><tr><th scope="row">INT4</th><td>339.8 GiB<small>KV ক্যাশ 549 MiB</small></td><td>341.4 GiB<small>KV ক্যাশ 2.14 GiB</small></td><td>347.8 GiB<small>KV ক্যাশ 8.58 GiB</small></td><td>350.0 GiB<small>KV ক্যাশ 10.72 GiB</small></td></tr></tbody>
 </table></div>
 <p class="note">একজন ব্যবহারকারী, FP16 KV ক্যাশ এবং একটি GPU-তে vLLM-এর ওভারহেড, 70 GB-এর কম মেমরির GPU-র ডিফল্ট সেটিংয়ে। কোয়ান্টাইজেশন ওজন ছোট করে, KV ক্যাশ নয়, তাই কনটেক্সট বাড়লে সাশ্রয় কমে আসে।</p>
 <h2>কোন একক GPU এটি ধরে রাখতে পারে</h2>
-<ul class="plain"><li><strong>BF16</strong> (1279.1 GiB): কোনো একক GPU এটি ধরে রাখতে পারে না — ক্যালকুলেটরের বিন্যাস অনুযায়ী এটি সার্ভ করতে সবচেয়ে কম যতগুলো লাগে: 20× <a href="/LLMScale/bn/gpus/h100-80.html">H100 SXM 80GB</a>, 12× <a href="/LLMScale/bn/gpus/h200-141.html">H200 141GB</a>, 9× <a href="/LLMScale/bn/gpus/b200-192.html">B200 180GB</a>।</li><li><strong>FP8</strong> (643.3 GiB): কোনো একক GPU এটি ধরে রাখতে পারে না — ক্যালকুলেটরের বিন্যাস অনুযায়ী এটি সার্ভ করতে সবচেয়ে কম যতগুলো লাগে: 10× <a href="/LLMScale/bn/gpus/h100-80.html">H100 SXM 80GB</a>, 6× <a href="/LLMScale/bn/gpus/h200-141.html">H200 141GB</a>, 5× <a href="/LLMScale/bn/gpus/b200-192.html">B200 180GB</a>।</li><li><strong>INT4</strong> (345.2 GiB): <a href="/LLMScale/bn/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></li></ul>
+<ul class="plain"><li><strong>BF16</strong> (1258.6 GiB): কোনো একক GPU এটি ধরে রাখতে পারে না — ক্যালকুলেটরের বিন্যাস অনুযায়ী এটি সার্ভ করতে সবচেয়ে কম যতগুলো লাগে: 20× <a href="/LLMScale/bn/gpus/h100-80.html">H100 SXM 80GB</a>, 12× <a href="/LLMScale/bn/gpus/h200-141.html">H200 141GB</a>, 8× <a href="/LLMScale/bn/gpus/b200-192.html">B200 180GB</a>।</li><li><strong>FP8</strong> (633.0 GiB): কোনো একক GPU এটি ধরে রাখতে পারে না — ক্যালকুলেটরের বিন্যাস অনুযায়ী এটি সার্ভ করতে সবচেয়ে কম যতগুলো লাগে: 10× <a href="/LLMScale/bn/gpus/h100-80.html">H100 SXM 80GB</a>, 6× <a href="/LLMScale/bn/gpus/h200-141.html">H200 141GB</a>, 4× <a href="/LLMScale/bn/gpus/b200-192.html">B200 180GB</a>।</li><li><strong>INT4</strong> (339.8 GiB): <a href="/LLMScale/bn/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></li></ul>
 <p class="note">একজন ব্যবহারকারীর জন্য 8k কনটেক্সটে, সবচেয়ে ছোট GPU আগে। ডিসক্রিট GPU-র জন্য তার মেমরির 92% (vLLM-এর ডিফল্ট) ধরা হয়, ইউনিফাইড মেমরির ডিভাইসের জন্য সেই অংশ যা তার GPU অ্যাক্সেস করতে পারে, এবং প্রতিটিতে নিজের ডিফল্ট সেটিংয়ে vLLM-এর ওভারহেড যোগ হয়।</p>
 <h2>কতজন ব্যবহারকারী ধরে</h2>
 <p>এখানকার কোনো একক GPU কোনো প্রিসিশনেই এটি ধরে রাখতে পারে না; এটি সার্ভ করতে হলে টেনসর প্যারালেলিজম দিয়ে একে কয়েকটি GPU-তে ভাগ করতে হবে।</p>
 <h2>DeepSeek V3-এর ফাইন-টিউনিং</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">পদ্ধতি</th><th scope="col">মেমরি</th><th scope="col">সবচেয়ে ছোট GPU</th></tr></thead>
-<tbody><tr><th scope="row">সম্পূর্ণ ফাইন-টিউনিং</th><td>10203.0 GiB</td><td>কয়েকটি GPU-তে ভাগ করে</td></tr><tr><th scope="row">LoRA (র‍্যাঙ্ক 16, অ্যাটেনশন)</th><td>1278.4 GiB</td><td>কয়েকটি GPU-তে ভাগ করে</td></tr><tr><th scope="row">QLoRA (র‍্যাঙ্ক 16, অ্যাটেনশন)</th><td>332.4 GiB</td><td><a href="/LLMScale/bn/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></td></tr></tbody>
+<tbody><tr><th scope="row">সম্পূর্ণ ফাইন-টিউনিং</th><td>10203.0 GiB</td><td>কয়েকটি GPU-তে ভাগ করে</td></tr><tr><th scope="row">LoRA (র‍্যাঙ্ক 16, অ্যাটেনশন)</th><td>1278.9 GiB</td><td>কয়েকটি GPU-তে ভাগ করে</td></tr><tr><th scope="row">QLoRA (র‍্যাঙ্ক 16, অ্যাটেনশন)</th><td>332.8 GiB</td><td><a href="/LLMScale/bn/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></td></tr></tbody>
 </table></div>
 <p class="note">সিকোয়েন্স দৈর্ঘ্য 2,048, ব্যাচ সাইজ 1, গ্রেডিয়েন্ট চেকপয়েন্টিং চালু, Adam। সম্পূর্ণ ফাইন-টিউনিং অ্যাক্টিভেশনের আগেই প্রতি প্যারামিটারে 16 বাইট রাখে; QLoRA ফ্রিজ করা বেস মডেলকে 4-বিট NF4-এ রাখে।</p>
 <h2>সংখ্যাগুলো কোথা থেকে আসে</h2>

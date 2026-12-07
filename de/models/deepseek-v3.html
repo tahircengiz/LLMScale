@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VRAM-Bedarf von DeepSeek V3 | LLMScale</title>
-<meta name="description" content="DeepSeek V3 braucht für einen Benutzer bei 8k Kontext 1279,1 GiB GPU-Speicher in BF16 und 345,2 GiB in INT4. Speicher nach Genauigkeit und Kontext, passende GPUs, gleichzeitige Benutzer und Speicher für die Feinabstimmung.">
+<meta name="description" content="DeepSeek V3 braucht für einen Benutzer bei 8k Kontext 1258,6 GiB GPU-Speicher in BF16 und 339,8 GiB in INT4. Speicher nach Genauigkeit und Kontext, passende GPUs, gleichzeitige Benutzer und Speicher für die Feinabstimmung.">
 <link rel="canonical" href="https://tahircengiz.github.io/LLMScale/de/models/deepseek-v3.html">
 <link rel="alternate" hreflang="en" href="https://tahircengiz.github.io/LLMScale/models/deepseek-v3.html">
 <link rel="alternate" hreflang="tr" href="https://tahircengiz.github.io/LLMScale/tr/models/deepseek-v3.html">
@@ -24,7 +24,7 @@
 <link rel="icon" type="image/svg+xml" href="/LLMScale/favicon.svg">
 <meta property="og:type" content="article">
 <meta property="og:title" content="DeepSeek V3: Wie viel VRAM wird benötigt?">
-<meta property="og:description" content="DeepSeek V3 braucht für einen Benutzer bei 8k Kontext 1279,1 GiB GPU-Speicher in BF16 und 345,2 GiB in INT4. Speicher nach Genauigkeit und Kontext, passende GPUs, gleichzeitige Benutzer und Speicher für die Feinabstimmung.">
+<meta property="og:description" content="DeepSeek V3 braucht für einen Benutzer bei 8k Kontext 1258,6 GiB GPU-Speicher in BF16 und 339,8 GiB in INT4. Speicher nach Genauigkeit und Kontext, passende GPUs, gleichzeitige Benutzer und Speicher für die Feinabstimmung.">
 <meta property="og:url" content="https://tahircengiz.github.io/LLMScale/de/models/deepseek-v3.html">
 <meta property="og:site_name" content="LLMScale">
 <meta property="og:image" content="https://tahircengiz.github.io/LLMScale/og.png">
@@ -42,7 +42,7 @@
 <meta property="og:locale:alternate" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="DeepSeek V3: Wie viel VRAM wird benötigt?">
-<meta name="twitter:description" content="DeepSeek V3 braucht für einen Benutzer bei 8k Kontext 1279,1 GiB GPU-Speicher in BF16 und 345,2 GiB in INT4. Speicher nach Genauigkeit und Kontext, passende GPUs, gleichzeitige Benutzer und Speicher für die Feinabstimmung.">
+<meta name="twitter:description" content="DeepSeek V3 braucht für einen Benutzer bei 8k Kontext 1258,6 GiB GPU-Speicher in BF16 und 339,8 GiB in INT4. Speicher nach Genauigkeit und Kontext, passende GPUs, gleichzeitige Benutzer und Speicher für die Feinabstimmung.">
 <meta name="twitter:image" content="https://tahircengiz.github.io/LLMScale/og.png">
 <script>try{var m=localStorage.getItem("theme");if(m!=="dark"&&m!=="light"&&m!=="glass")m=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"glass";if(m!=="dark")document.documentElement.classList.add(m)}catch(e){}try{if(localStorage.getItem("ainote")==="off")document.documentElement.classList.add("ainote-off")}catch(e){}</script>
 <script defer src="https://stats.delix.dev/u.js" data-website-id="22ee565e-f235-43fe-bd5e-3b693cbf86ca" data-domains="tahircengiz.github.io"></script>
@@ -208,28 +208,28 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="guide card">
 <nav class="crumbs" aria-label="Brotkrümelnavigation"><a href="/LLMScale/de/">LLMScale</a> › <a href="/LLMScale/de/models/">Modelle</a> › DeepSeek V3</nav>
 <h1>DeepSeek V3: Wie viel VRAM wird benötigt?</h1>
-<p class="lede">DeepSeek V3 hat 684,53B Parameter in 61 Schichten. Es nutzt Multi-Head Latent Attention (MLA): Jede Schicht legt pro Token nur einen komprimierten, 576-dimensionalen latenten Vektor im Cache ab statt Schlüssel und Werte für jeden Kopf; dadurch ist sein KV-Cache 24,9× kleiner, als die übliche Formel ergäbe. Es ist ein Mixture-of-Experts-Modell, bei dem pro Token etwa 37,00B seiner 684,53B Parameter aktiv sind: Der Speicher muss alle aufnehmen, während jedes Token nur den aktiven Anteil durchläuft. Es verarbeitet bis zu 163.840 Token Kontext; ein Benutzer braucht bei dieser Länge zusätzlich zu den Gewichten 10,72 GiB KV-Cache in FP16.</p>
+<p class="lede">DeepSeek V3 hat 684,53B Parameter in 61 Schichten. Es nutzt Multi-Head Latent Attention (MLA): Jede Schicht legt pro Token nur einen komprimierten, 576-dimensionalen latenten Vektor im Cache ab statt Schlüssel und Werte für jeden Kopf; dadurch ist sein KV-Cache 71,1× kleiner, als die übliche Formel ergäbe. Es ist ein Mixture-of-Experts-Modell, bei dem pro Token etwa 37,00B seiner 684,53B Parameter aktiv sind: Der Speicher muss alle aufnehmen, während jedes Token nur den aktiven Anteil durchläuft. Es verarbeitet bis zu 163.840 Token Kontext; ein Benutzer braucht bei dieser Länge zusätzlich zu den Gewichten 10,72 GiB KV-Cache in FP16.</p>
 <div class="answer">
   <div class="cap">BF16 · 8k Kontext · ein Benutzer</div>
-  <div class="big">1279,1 GiB</div>
-  <p>1275,0 GiB Gewichte, 549 MiB KV-Cache und 3,49 GiB vLLM-Overhead. In INT4 braucht dieselbe Arbeitslast 345,2 GiB.</p>
-  <ul class="spec"><li>61 Schichten</li><li>hidden 7168</li><li>128/128 Köpfe</li><li>head_dim 56</li><li>160k max. Kontext</li><li>MoE</li><li>MLA</li></ul>
+  <div class="big">1258,6 GiB</div>
+  <p>1254,5 GiB Gewichte, 549 MiB KV-Cache und 3,49 GiB vLLM-Overhead. In INT4 braucht dieselbe Arbeitslast 339,8 GiB.</p>
+  <ul class="spec"><li>61 Schichten</li><li>hidden 7168</li><li>128/128 Köpfe</li><li>head_dim 192</li><li>160k max. Kontext</li><li>MoE</li><li>MLA</li></ul>
 </div>
 <h2>Speicherbedarf von DeepSeek V3 nach Genauigkeit und Kontext</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Genauigkeit</th><th scope="col">8k Kontext</th><th scope="col">32k Kontext</th><th scope="col">128k Kontext</th><th scope="col">160k Kontext</th></tr></thead>
-<tbody><tr><th scope="row">BF16</th><td>1279,1 GiB<small>KV-Cache 549 MiB</small></td><td>1280,7 GiB<small>KV-Cache 2,14 GiB</small></td><td>1287,1 GiB<small>KV-Cache 8,58 GiB</small></td><td>1289,3 GiB<small>KV-Cache 10,72 GiB</small></td></tr><tr><th scope="row">FP8</th><td>643,3 GiB<small>KV-Cache 549 MiB</small></td><td>644,9 GiB<small>KV-Cache 2,14 GiB</small></td><td>651,3 GiB<small>KV-Cache 8,58 GiB</small></td><td>653,5 GiB<small>KV-Cache 10,72 GiB</small></td></tr><tr><th scope="row">INT4</th><td>345,2 GiB<small>KV-Cache 549 MiB</small></td><td>346,9 GiB<small>KV-Cache 2,14 GiB</small></td><td>353,3 GiB<small>KV-Cache 8,58 GiB</small></td><td>355,4 GiB<small>KV-Cache 10,72 GiB</small></td></tr></tbody>
+<tbody><tr><th scope="row">BF16</th><td>1258,6 GiB<small>KV-Cache 549 MiB</small></td><td>1260,2 GiB<small>KV-Cache 2,14 GiB</small></td><td>1266,6 GiB<small>KV-Cache 8,58 GiB</small></td><td>1268,7 GiB<small>KV-Cache 10,72 GiB</small></td></tr><tr><th scope="row">FP8</th><td>633,0 GiB<small>KV-Cache 549 MiB</small></td><td>634,6 GiB<small>KV-Cache 2,14 GiB</small></td><td>641,1 GiB<small>KV-Cache 8,58 GiB</small></td><td>643,2 GiB<small>KV-Cache 10,72 GiB</small></td></tr><tr><th scope="row">INT4</th><td>339,8 GiB<small>KV-Cache 549 MiB</small></td><td>341,4 GiB<small>KV-Cache 2,14 GiB</small></td><td>347,8 GiB<small>KV-Cache 8,58 GiB</small></td><td>350,0 GiB<small>KV-Cache 10,72 GiB</small></td></tr></tbody>
 </table></div>
 <p class="note">Ein Benutzer, KV-Cache in FP16 und vLLM-Overhead auf einer GPU, mit den vLLM-Standardwerten für eine Karte unter 70 GB. Quantisierung verkleinert die Gewichte, nicht den KV-Cache, daher schrumpft die Ersparnis mit wachsendem Kontext.</p>
 <h2>Welche GPUs es allein fassen</h2>
-<ul class="plain"><li><strong>BF16</strong> (1279,1 GiB): keine einzelne GPU fasst es – die Mindestzahl an GPUs für die Bereitstellung, so wie der Rechner sie aufteilt: 20× <a href="/LLMScale/de/gpus/h100-80.html">H100 SXM 80GB</a>, 12× <a href="/LLMScale/de/gpus/h200-141.html">H200 141GB</a>, 9× <a href="/LLMScale/de/gpus/b200-192.html">B200 180GB</a>.</li><li><strong>FP8</strong> (643,3 GiB): keine einzelne GPU fasst es – die Mindestzahl an GPUs für die Bereitstellung, so wie der Rechner sie aufteilt: 10× <a href="/LLMScale/de/gpus/h100-80.html">H100 SXM 80GB</a>, 6× <a href="/LLMScale/de/gpus/h200-141.html">H200 141GB</a>, 5× <a href="/LLMScale/de/gpus/b200-192.html">B200 180GB</a>.</li><li><strong>INT4</strong> (345,2 GiB): <a href="/LLMScale/de/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></li></ul>
+<ul class="plain"><li><strong>BF16</strong> (1258,6 GiB): keine einzelne GPU fasst es – die Mindestzahl an GPUs für die Bereitstellung, so wie der Rechner sie aufteilt: 20× <a href="/LLMScale/de/gpus/h100-80.html">H100 SXM 80GB</a>, 12× <a href="/LLMScale/de/gpus/h200-141.html">H200 141GB</a>, 8× <a href="/LLMScale/de/gpus/b200-192.html">B200 180GB</a>.</li><li><strong>FP8</strong> (633,0 GiB): keine einzelne GPU fasst es – die Mindestzahl an GPUs für die Bereitstellung, so wie der Rechner sie aufteilt: 10× <a href="/LLMScale/de/gpus/h100-80.html">H100 SXM 80GB</a>, 6× <a href="/LLMScale/de/gpus/h200-141.html">H200 141GB</a>, 4× <a href="/LLMScale/de/gpus/b200-192.html">B200 180GB</a>.</li><li><strong>INT4</strong> (339,8 GiB): <a href="/LLMScale/de/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></li></ul>
 <p class="note">Bei 8k Kontext für einen Benutzer, die kleinsten Karten zuerst. Eine dedizierte Grafikkarte wird mit 92 % ihres Speichers angesetzt (dem vLLM-Standardwert), ein Gerät mit gemeinsamem Arbeitsspeicher mit dem Anteil, den seine GPU adressieren kann; für jedes kommt der vLLM-Overhead mit seinen eigenen Standardwerten hinzu.</p>
 <h2>Wie viele Benutzer passen</h2>
 <p>Keine einzelne Karte hier fasst es, in keiner Genauigkeit; für die Bereitstellung muss es mit Tensor-Parallelität auf mehrere GPUs aufgeteilt werden.</p>
 <h2>Feinabstimmung von DeepSeek V3</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Methode</th><th scope="col">Speicher</th><th scope="col">Kleinste GPU</th></tr></thead>
-<tbody><tr><th scope="row">Vollständige Feinabstimmung</th><td>10203,0 GiB</td><td>mehrere GPUs, aufgeteilt</td></tr><tr><th scope="row">LoRA (Rang 16, Aufmerksamkeit)</th><td>1278,4 GiB</td><td>mehrere GPUs, aufgeteilt</td></tr><tr><th scope="row">QLoRA (Rang 16, Aufmerksamkeit)</th><td>332,4 GiB</td><td><a href="/LLMScale/de/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></td></tr></tbody>
+<tbody><tr><th scope="row">Vollständige Feinabstimmung</th><td>10203,0 GiB</td><td>mehrere GPUs, aufgeteilt</td></tr><tr><th scope="row">LoRA (Rang 16, Aufmerksamkeit)</th><td>1278,9 GiB</td><td>mehrere GPUs, aufgeteilt</td></tr><tr><th scope="row">QLoRA (Rang 16, Aufmerksamkeit)</th><td>332,8 GiB</td><td><a href="/LLMScale/de/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></td></tr></tbody>
 </table></div>
 <p class="note">Sequenzlänge 2.048, Batchgröße 1, Gradient Checkpointing aktiviert, Adam. Die vollständige Feinabstimmung belegt 16 Bytes pro Parameter, noch ohne Aktivierungen; QLoRA speichert das eingefrorene Basismodell in 4-Bit-NF4.</p>
 <h2>Woher die Zahlen stammen</h2>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DeepSeek V3 に必要な VRAM | LLMScale</title>
-<meta name="description" content="DeepSeek V3 に必要な GPU メモリは、8k コンテキスト・1 ユーザーで BF16 なら 1279.1 GiB、INT4 なら 345.2 GiB です。精度・コンテキスト別のメモリ、収まる GPU、同時ユーザー数、ファインチューニング時のメモリも掲載しています。">
+<meta name="description" content="DeepSeek V3 に必要な GPU メモリは、8k コンテキスト・1 ユーザーで BF16 なら 1258.6 GiB、INT4 なら 339.8 GiB です。精度・コンテキスト別のメモリ、収まる GPU、同時ユーザー数、ファインチューニング時のメモリも掲載しています。">
 <link rel="canonical" href="https://tahircengiz.github.io/LLMScale/ja/models/deepseek-v3.html">
 <link rel="alternate" hreflang="en" href="https://tahircengiz.github.io/LLMScale/models/deepseek-v3.html">
 <link rel="alternate" hreflang="tr" href="https://tahircengiz.github.io/LLMScale/tr/models/deepseek-v3.html">
@@ -24,7 +24,7 @@
 <link rel="icon" type="image/svg+xml" href="/LLMScale/favicon.svg">
 <meta property="og:type" content="article">
 <meta property="og:title" content="DeepSeek V3 に必要な VRAM はどれくらい？">
-<meta property="og:description" content="DeepSeek V3 に必要な GPU メモリは、8k コンテキスト・1 ユーザーで BF16 なら 1279.1 GiB、INT4 なら 345.2 GiB です。精度・コンテキスト別のメモリ、収まる GPU、同時ユーザー数、ファインチューニング時のメモリも掲載しています。">
+<meta property="og:description" content="DeepSeek V3 に必要な GPU メモリは、8k コンテキスト・1 ユーザーで BF16 なら 1258.6 GiB、INT4 なら 339.8 GiB です。精度・コンテキスト別のメモリ、収まる GPU、同時ユーザー数、ファインチューニング時のメモリも掲載しています。">
 <meta property="og:url" content="https://tahircengiz.github.io/LLMScale/ja/models/deepseek-v3.html">
 <meta property="og:site_name" content="LLMScale">
 <meta property="og:image" content="https://tahircengiz.github.io/LLMScale/og.png">
@@ -42,7 +42,7 @@
 <meta property="og:locale:alternate" content="de_DE">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="DeepSeek V3 に必要な VRAM はどれくらい？">
-<meta name="twitter:description" content="DeepSeek V3 に必要な GPU メモリは、8k コンテキスト・1 ユーザーで BF16 なら 1279.1 GiB、INT4 なら 345.2 GiB です。精度・コンテキスト別のメモリ、収まる GPU、同時ユーザー数、ファインチューニング時のメモリも掲載しています。">
+<meta name="twitter:description" content="DeepSeek V3 に必要な GPU メモリは、8k コンテキスト・1 ユーザーで BF16 なら 1258.6 GiB、INT4 なら 339.8 GiB です。精度・コンテキスト別のメモリ、収まる GPU、同時ユーザー数、ファインチューニング時のメモリも掲載しています。">
 <meta name="twitter:image" content="https://tahircengiz.github.io/LLMScale/og.png">
 <script>try{var m=localStorage.getItem("theme");if(m!=="dark"&&m!=="light"&&m!=="glass")m=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"glass";if(m!=="dark")document.documentElement.classList.add(m)}catch(e){}try{if(localStorage.getItem("ainote")==="off")document.documentElement.classList.add("ainote-off")}catch(e){}</script>
 <script defer src="https://stats.delix.dev/u.js" data-website-id="22ee565e-f235-43fe-bd5e-3b693cbf86ca" data-domains="tahircengiz.github.io"></script>
@@ -208,28 +208,28 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="guide card">
 <nav class="crumbs" aria-label="パンくずリスト"><a href="/LLMScale/ja/">LLMScale</a> › <a href="/LLMScale/ja/models/">モデル</a> › DeepSeek V3</nav>
 <h1>DeepSeek V3 に必要な VRAM はどれくらい？</h1>
-<p class="lede">DeepSeek V3 のパラメータ数は 684.53B、層数は 61 です。Multi-head Latent Attention（MLA）を採用しています。各層はヘッドごとにキーと値を保持する代わりに、トークンごとに圧縮した 576 次元の潜在ベクトルを 1 つだけキャッシュするため、KV キャッシュは通常の式で求めた値より 24.9× 小さくなります。Mixture of Experts（MoE）モデルで、684.53B のパラメータのうちトークンごとにアクティブになるのは約 37.00B です。メモリにはすべてのパラメータを保持する必要がありますが、各トークンが通るのはアクティブな部分だけです。コンテキスト長は最大 163,840 トークンです。その長さでは 1 ユーザーあたり、重みとは別に FP16 で 10.72 GiB の KV キャッシュが必要です。</p>
+<p class="lede">DeepSeek V3 のパラメータ数は 684.53B、層数は 61 です。Multi-head Latent Attention（MLA）を採用しています。各層はヘッドごとにキーと値を保持する代わりに、トークンごとに圧縮した 576 次元の潜在ベクトルを 1 つだけキャッシュするため、KV キャッシュは通常の式で求めた値より 71.1× 小さくなります。Mixture of Experts（MoE）モデルで、684.53B のパラメータのうちトークンごとにアクティブになるのは約 37.00B です。メモリにはすべてのパラメータを保持する必要がありますが、各トークンが通るのはアクティブな部分だけです。コンテキスト長は最大 163,840 トークンです。その長さでは 1 ユーザーあたり、重みとは別に FP16 で 10.72 GiB の KV キャッシュが必要です。</p>
 <div class="answer">
   <div class="cap">BF16 · 8k コンテキスト · 1 ユーザー</div>
-  <div class="big">1279.1 GiB</div>
-  <p>内訳は重み 1275.0 GiB、KV キャッシュ 549 MiB、vLLM のオーバーヘッド 3.49 GiB です。INT4 では同じワークロードに 345.2 GiB が必要です。</p>
-  <ul class="spec"><li>61 層</li><li>hidden 7168</li><li>128/128 ヘッド</li><li>head_dim 56</li><li>最大コンテキスト 160k</li><li>MoE</li><li>MLA</li></ul>
+  <div class="big">1258.6 GiB</div>
+  <p>内訳は重み 1254.5 GiB、KV キャッシュ 549 MiB、vLLM のオーバーヘッド 3.49 GiB です。INT4 では同じワークロードに 339.8 GiB が必要です。</p>
+  <ul class="spec"><li>61 層</li><li>hidden 7168</li><li>128/128 ヘッド</li><li>head_dim 192</li><li>最大コンテキスト 160k</li><li>MoE</li><li>MLA</li></ul>
 </div>
 <h2>DeepSeek V3 の必要メモリ（精度・コンテキスト別）</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">精度</th><th scope="col">8k コンテキスト</th><th scope="col">32k コンテキスト</th><th scope="col">128k コンテキスト</th><th scope="col">160k コンテキスト</th></tr></thead>
-<tbody><tr><th scope="row">BF16</th><td>1279.1 GiB<small>KV キャッシュ 549 MiB</small></td><td>1280.7 GiB<small>KV キャッシュ 2.14 GiB</small></td><td>1287.1 GiB<small>KV キャッシュ 8.58 GiB</small></td><td>1289.3 GiB<small>KV キャッシュ 10.72 GiB</small></td></tr><tr><th scope="row">FP8</th><td>643.3 GiB<small>KV キャッシュ 549 MiB</small></td><td>644.9 GiB<small>KV キャッシュ 2.14 GiB</small></td><td>651.3 GiB<small>KV キャッシュ 8.58 GiB</small></td><td>653.5 GiB<small>KV キャッシュ 10.72 GiB</small></td></tr><tr><th scope="row">INT4</th><td>345.2 GiB<small>KV キャッシュ 549 MiB</small></td><td>346.9 GiB<small>KV キャッシュ 2.14 GiB</small></td><td>353.3 GiB<small>KV キャッシュ 8.58 GiB</small></td><td>355.4 GiB<small>KV キャッシュ 10.72 GiB</small></td></tr></tbody>
+<tbody><tr><th scope="row">BF16</th><td>1258.6 GiB<small>KV キャッシュ 549 MiB</small></td><td>1260.2 GiB<small>KV キャッシュ 2.14 GiB</small></td><td>1266.6 GiB<small>KV キャッシュ 8.58 GiB</small></td><td>1268.7 GiB<small>KV キャッシュ 10.72 GiB</small></td></tr><tr><th scope="row">FP8</th><td>633.0 GiB<small>KV キャッシュ 549 MiB</small></td><td>634.6 GiB<small>KV キャッシュ 2.14 GiB</small></td><td>641.1 GiB<small>KV キャッシュ 8.58 GiB</small></td><td>643.2 GiB<small>KV キャッシュ 10.72 GiB</small></td></tr><tr><th scope="row">INT4</th><td>339.8 GiB<small>KV キャッシュ 549 MiB</small></td><td>341.4 GiB<small>KV キャッシュ 2.14 GiB</small></td><td>347.8 GiB<small>KV キャッシュ 8.58 GiB</small></td><td>350.0 GiB<small>KV キャッシュ 10.72 GiB</small></td></tr></tbody>
 </table></div>
 <p class="note">1 ユーザー・FP16 の KV キャッシュで、GPU 1 基での vLLM のオーバーヘッド（70 GB 未満の GPU 向けのデフォルト設定）を含めた値です。量子化で小さくなるのは重みだけで KV キャッシュは変わらないため、コンテキストが長くなるほど削減効果は小さくなります。</p>
 <h2>1 基で収まる GPU</h2>
-<ul class="plain"><li><strong>BF16</strong> (1279.1 GiB)：1 基で収まる GPU はありません。計算ツールが示す、提供に必要な最小構成：20× <a href="/LLMScale/ja/gpus/h100-80.html">H100 SXM 80GB</a>、12× <a href="/LLMScale/ja/gpus/h200-141.html">H200 141GB</a>、9× <a href="/LLMScale/ja/gpus/b200-192.html">B200 180GB</a>。</li><li><strong>FP8</strong> (643.3 GiB)：1 基で収まる GPU はありません。計算ツールが示す、提供に必要な最小構成：10× <a href="/LLMScale/ja/gpus/h100-80.html">H100 SXM 80GB</a>、6× <a href="/LLMScale/ja/gpus/h200-141.html">H200 141GB</a>、5× <a href="/LLMScale/ja/gpus/b200-192.html">B200 180GB</a>。</li><li><strong>INT4</strong> (345.2 GiB)：<a href="/LLMScale/ja/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></li></ul>
+<ul class="plain"><li><strong>BF16</strong> (1258.6 GiB)：1 基で収まる GPU はありません。計算ツールが示す、提供に必要な最小構成：20× <a href="/LLMScale/ja/gpus/h100-80.html">H100 SXM 80GB</a>、12× <a href="/LLMScale/ja/gpus/h200-141.html">H200 141GB</a>、8× <a href="/LLMScale/ja/gpus/b200-192.html">B200 180GB</a>。</li><li><strong>FP8</strong> (633.0 GiB)：1 基で収まる GPU はありません。計算ツールが示す、提供に必要な最小構成：10× <a href="/LLMScale/ja/gpus/h100-80.html">H100 SXM 80GB</a>、6× <a href="/LLMScale/ja/gpus/h200-141.html">H200 141GB</a>、4× <a href="/LLMScale/ja/gpus/b200-192.html">B200 180GB</a>。</li><li><strong>INT4</strong> (339.8 GiB)：<a href="/LLMScale/ja/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></li></ul>
 <p class="note">8k コンテキスト・1 ユーザーの場合で、メモリの小さい GPU から順に並べています。ディスクリート GPU はメモリの 92%（vLLM のデフォルト）、統合メモリのデバイスは GPU が利用できる分を使用可能とし、それぞれのデフォルト設定での vLLM のオーバーヘッドを加えています。</p>
 <h2>収まるユーザー数</h2>
 <p>ここに挙げた GPU は、どの精度でも 1 基では収まりません。提供するには、テンソル並列で複数の GPU に分割する必要があります。</p>
 <h2>DeepSeek V3 のファインチューニング</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">手法</th><th scope="col">メモリ</th><th scope="col">最小の GPU</th></tr></thead>
-<tbody><tr><th scope="row">フル ファインチューニング</th><td>10203.0 GiB</td><td>複数 GPU（シャーディング）</td></tr><tr><th scope="row">LoRA（ランク 16、アテンション）</th><td>1278.4 GiB</td><td>複数 GPU（シャーディング）</td></tr><tr><th scope="row">QLoRA（ランク 16、アテンション）</th><td>332.4 GiB</td><td><a href="/LLMScale/ja/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></td></tr></tbody>
+<tbody><tr><th scope="row">フル ファインチューニング</th><td>10203.0 GiB</td><td>複数 GPU（シャーディング）</td></tr><tr><th scope="row">LoRA（ランク 16、アテンション）</th><td>1278.9 GiB</td><td>複数 GPU（シャーディング）</td></tr><tr><th scope="row">QLoRA（ランク 16、アテンション）</th><td>332.8 GiB</td><td><a href="/LLMScale/ja/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></td></tr></tbody>
 </table></div>
 <p class="note">シーケンス長 2,048、バッチサイズ 1、gradient checkpointing 有効、Adam。フル ファインチューニングでは、アクティベーションを除いてパラメータあたり 16 バイトを保持します。QLoRA は凍結したベースモデルを 4 ビットの NF4 で格納します。</p>
 <h2>数値の根拠</h2>
