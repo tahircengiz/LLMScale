@@ -154,9 +154,13 @@ export function recommend(i: VllmInput): VllmRec {
   const wDtype = servingDtype(i.hfId, i.weightDtype);
   // A MIG slice takes the small card's defaults, as vLLM falls back to them there (gpus.ts, batchFor).
   const card = vllmBatch(i.mig ? 0 : i.gpuVramGiB, i.gpuName);
-  const preset = i.priority === "throughput" ? 512 : i.priority === "latency" ? 32 : i.priority === "memory" ? 64 : undefined;
+  // Throughput priority never drops below vLLM's own default batch limits for the card
+  // (e.g. 16384 tokens / 1024 seqs on >=160 GiB cards, 8192 / 1024 on 80 GiB H100).
+  const thrTokens = Math.max(8192, card.tokens);
+  const thrSeqs = Math.max(512, card.seqs);
+  const preset = i.priority === "throughput" ? thrSeqs : i.priority === "latency" ? 32 : i.priority === "memory" ? 64 : undefined;
   const batch: BatchShape = {
-    tokens: i.priority === "throughput" ? 8192 : i.priority === "latency" ? 2048 : card.tokens,
+    tokens: i.priority === "throughput" ? thrTokens : i.priority === "latency" ? 2048 : card.tokens,
     seqs: preset ?? card.seqs,
     graphCap: card.graphCap,
     // The card's sparse-MLA row and MXFP4 kernel, as the calculator has them.
@@ -244,8 +248,8 @@ export function recommend(i: VllmInput): VllmRec {
 
   // --- batching / scheduling ---
   if (i.priority === "throughput") {
-    flags.push({ flag: "--max-num-batched-tokens", value: "8192", reasonKey: "vllm.r.maxbatched" });
-    flags.push({ flag: "--max-num-seqs", value: seqs(512), reasonKey: "vllm.r.maxseqs" });
+    flags.push({ flag: "--max-num-batched-tokens", value: String(thrTokens), reasonKey: "vllm.r.maxbatched" });
+    flags.push({ flag: "--max-num-seqs", value: seqs(thrSeqs), reasonKey: "vllm.r.maxseqs" });
   } else if (i.priority === "latency") {
     flags.push({ flag: "--max-num-batched-tokens", value: "2048", reasonKey: "vllm.r.maxbatchedLat" });
     flags.push({ flag: "--max-num-seqs", value: seqs(32), reasonKey: "vllm.r.maxseqsLat" });

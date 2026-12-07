@@ -17,7 +17,7 @@
 //  - Full gradient checkpointing keeps only each layer's input: 2 * s * b * h
 //    bytes per layer, recomputing the rest.
 
-import { BYTES_PER_GIB, type ModelArch } from "./calc.ts";
+import { BYTES_PER_GIB, resolveHeadDim, type ModelArch } from "./calc.ts";
 
 export type TrainMode = "full" | "lora" | "qlora";
 export const TRAIN_MODES: readonly TrainMode[] = ["full", "lora", "qlora"];
@@ -42,6 +42,8 @@ const NF4_BYTES = 0.516;
 const ACT_BYTES = 34;
 /** With full recomputation only each layer's input is kept. */
 const ACT_BYTES_CHECKPOINTED = 2;
+/** Bytes per logit in standard PyTorch fp32 cross-entropy loss (batch × seq × vocab). */
+const LOGIT_FP32_BYTES = 4;
 
 export interface TrainInput {
   arch: ModelArch;
@@ -56,15 +58,25 @@ export interface TrainInput {
   loraTarget: LoraTarget;
   /** Fixed CUDA context / fragmentation allowance, in GiB. */
   overheadGiB: number;
+  /** When true (Liger / Unsloth / TRL chunked CE), skip materializing the full
+   *  fp32 [batch, seq, vocab] logits tensor. Default false (standard PyTorch). */
+  chunkedCrossEntropy?: boolean;
 }
 
 export interface TrainResult {
   /** Parameters that receive gradients. */
   trainableParams: number;
+  /** Resident model weights in GiB (includes bf16 adapter weights for LoRA/QLoRA,
+   *  and keeps embed_tokens / lm_head in bf16 under QLoRA as bitsandbytes does). */
   baseWeightsGiB: number;
+  /** Share of baseWeightsGiB held by trainable bf16 LoRA adapter matrices (0 for full). */
+  adapterWeightsGiB: number;
   gradientsGiB: number;
   optimizerGiB: number;
+  /** Activation memory in GiB (includes fp32 cross-entropy logits unless chunked). */
   activationsGiB: number;
+  /** Share of activationsGiB held by the fp32 [batch, seq, vocab] logits tensor. */
+  logitsGiB: number;
   overheadGiB: number;
   totalGiB: number;
 }
@@ -77,48 +89,86 @@ export function loraParams(arch: ModelArch, rank: number, target: LoraTarget): n
   const h = arch.hiddenSize;
   const heads = arch.numAttentionHeads;
   const kvHeads = arch.numKeyValueHeads || heads;
-  const headDim = arch.headDim ?? Math.floor(h / heads);
-  const kvDim = kvHeads * headDim;
+  const headDim = resolveHeadDim(arch);
+  const vHeadDim = arch.vHeadDim && arch.vHeadDim > 0 ? arch.vHeadDim : headDim;
+  const qDim = heads * headDim;
+  const kDim = kvHeads * headDim;
+  const vDim = kvHeads * vHeadDim;
+  const oDim = heads * vHeadDim;
 
-  // q and o are h x h; under GQA k and v are h x kvDim.
-  const attn = rank * (h + h) * 2 + rank * (h + kvDim) * 2;
-  if (target === "attn") return arch.numLayers * attn;
+  // q: h -> qDim, k: h -> kDim, v: h -> vDim, o: oDim -> h.
+  // Models like Qwen3-32B, Qwen3-30B-A3B, Gemma 2/3 and gpt-oss have qDim != h.
+  const attn = rank * ((h + qDim) + (h + kDim) + (h + vDim) + (oDim + h));
+  const attnLayers = arch.attnLayers ?? arch.numLayers;
+  if (target === "attn") return attnLayers * attn;
 
-  // Gated MLP: two h x ffn projections up and one ffn x h down. Use the real
-  // FFN width when the config gave us one — the ratio to hidden runs from ~2.7x
-  // (Llama-65B) to ~5.3x (Qwen2.5), so the 3.5x fallback is a last resort.
-  const ffn = arch.intermediateSize ?? Math.round(h * 3.5);
-  const mlp = rank * (h + ffn) * 2 + rank * (ffn + h);
-  return arch.numLayers * (attn + mlp);
+  // Gated MLP: two h x ffn projections up and one ffn x h down. On MoE models,
+  // targeting every linear attaches adapters to each routed expert's MLP.
+  const experts = arch.numExperts && arch.numExperts > 1 ? arch.numExperts : 1;
+  const ffn = (experts > 1 ? arch.moeIntermediateSize : undefined) ?? arch.intermediateSize ?? Math.round(h * 3.5);
+  const mlp = experts * rank * (h + ffn) * 3;
+  return attnLayers * attn + arch.numLayers * mlp;
 }
 
 export function estimateTraining(i: TrainInput): TrainResult {
   const p = i.arch.numParams;
   const trainable = i.mode === "full" ? p : loraParams(i.arch, i.loraRank, i.loraTarget);
 
-  // The base stays resident either way; QLoRA is the only mode that shrinks it.
-  const baseBytes = p * (i.mode === "qlora" ? NF4_BYTES : COMPUTE_BYTES);
+  // Under bitsandbytes QLoRA, embed_tokens and lm_head remain in bf16 rather than NF4.
+  const head = i.arch.vocabSize && i.arch.hiddenSize ? i.arch.vocabSize * i.arch.hiddenSize : 0;
+  const unquantized = Math.min(p, head * (i.arch.tieEmbeddings ? 1 : 2));
+  const baseBytes =
+    i.mode === "qlora"
+      ? (p - unquantized) * NF4_BYTES + unquantized * COMPUTE_BYTES
+      : p * COMPUTE_BYTES;
+  // LoRA/QLoRA also store the trainable bf16 adapter matrices beside the frozen base.
+  const adapterBytes = i.mode === "full" ? 0 : trainable * COMPUTE_BYTES;
   const gradBytes = trainable * GRAD_BYTES;
   const optBytes = trainable * ADAM_BYTES;
 
   // Activations are kept for the backward pass through the WHOLE network, so a
   // frozen base does not make them cheaper — the common surprise with LoRA.
+  // Without chunked cross-entropy (Liger/Unsloth), PyTorch also materializes the
+  // fp32 logits tensor of shape [batch, seq, vocab].
   const perUnit = i.gradientCheckpointing ? ACT_BYTES_CHECKPOINTED : ACT_BYTES;
-  const actBytes = i.arch.numLayers * i.seqLength * i.batchSize * i.arch.hiddenSize * perUnit;
+  const layerActBytes = i.arch.numLayers * i.seqLength * i.batchSize * i.arch.hiddenSize * perUnit;
+  const logitsBytes =
+    !i.chunkedCrossEntropy && i.arch.vocabSize
+      ? i.batchSize * i.seqLength * i.arch.vocabSize * LOGIT_FP32_BYTES
+      : 0;
 
   const g = (b: number) => b / BYTES_PER_GIB;
-  const baseWeightsGiB = g(baseBytes);
+  const baseWeightsGiB = g(baseBytes + adapterBytes);
+  const adapterWeightsGiB = g(adapterBytes);
   const gradientsGiB = g(gradBytes);
   const optimizerGiB = g(optBytes);
-  const activationsGiB = g(actBytes);
+  const logitsGiB = g(logitsBytes);
+  const activationsGiB = g(layerActBytes + logitsBytes);
 
   return {
     trainableParams: trainable,
     baseWeightsGiB,
+    adapterWeightsGiB,
     gradientsGiB,
     optimizerGiB,
     activationsGiB,
+    logitsGiB,
     overheadGiB: i.overheadGiB,
     totalGiB: baseWeightsGiB + gradientsGiB + optimizerGiB + activationsGiB + i.overheadGiB,
   };
+}
+
+/**
+ * Minimum GPUs to fit this training setup under ZeRO-3 / FSDP sharding.
+ * Weights, gradients and optimizer state shard across ranks; each GPU still
+ * holds its own per-device activations (for its local micro-batch) and CUDA
+ * overhead. Returns null when activations + overhead alone exceed one card's
+ * usable memory (needing a smaller micro-batch/sequence or tensor/sequence parallelism).
+ */
+export function trainingGpusNeeded(result: TrainResult, usableGiB: number): number | null {
+  if (result.totalGiB <= usableGiB) return 1;
+  const room = usableGiB - (result.activationsGiB + result.overheadGiB);
+  if (room <= 0) return null;
+  const shardable = result.baseWeightsGiB + result.gradientsGiB + result.optimizerGiB;
+  return Math.max(1, Math.ceil(shardable / room));
 }

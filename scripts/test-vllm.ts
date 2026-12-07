@@ -55,10 +55,17 @@ const seqsOf = (cmd: string) => Number(/--max-num-seqs (\d+)/.exec(cmd)?.[1] ?? 
 // vLLM's overhead at 8,192 tokens and 512 sequences, over 1 GiB a sequence.
 check("throughput → seqs clamped to the KV budget", seqsOf(thru.command) === 59, String(seqsOf(thru.command)));
 check("throughput → says why it was capped", thru.warnings.some((w) => w.key === "vllm.w.seqcap"));
-// Eight cards leave room for the whole preset, so nothing is capped.
-const roomy = recommend(base({ priority: "throughput", gpuCount: 8 }));
-check("throughput → preset kept when memory allows", seqsOf(roomy.command) === 512, String(seqsOf(roomy.command)));
-check("throughput → no cap warning when it fits", !roomy.warnings.some((w) => w.key === "vllm.w.seqcap"));
+// On A100 (small vLLM defaults: 2048/256), throughput raises the ceiling to 512
+// and keeps it when eight cards hold the cache; on non-A100 80 GB (default 1024),
+// throughput keeps vLLM's 1024 ceiling instead of halving it to 512.
+const roomyA100 = recommend(base({ priority: "throughput", gpuName: "A100 80GB", gpuCount: 8 }));
+check("throughput → preset kept when memory allows (A100: 512)", seqsOf(roomyA100.command) === 512, String(seqsOf(roomyA100.command)));
+check("throughput → no cap warning when it fits (A100)", !roomyA100.warnings.some((w) => w.key === "vllm.w.seqcap"));
+const roomyH100 = recommend(base({ priority: "throughput", gpuCount: 8, maxModelLen: 4096 }));
+check("throughput → keeps 80 GB card's 1024 default when memory allows", seqsOf(roomyH100.command) === 1024, String(seqsOf(roomyH100.command)));
+check("throughput → no cap warning when 1024 fits", !roomyH100.warnings.some((w) => w.key === "vllm.w.seqcap"));
+const clampedH100 = recommend(base({ priority: "throughput", gpuCount: 8 }));
+check("throughput → 8×80 GB at 8k exceeds 512 and clamps honestly to KV budget", seqsOf(clampedH100.command) > 512 && seqsOf(clampedH100.command) < 1024 && clampedH100.warnings.some((w) => w.key === "vllm.w.seqcap"), String(seqsOf(clampedH100.command)));
 // Regression for the reported case: a 32k context on 2x A100 cannot hold 512.
 const long = recommend(base({ priority: "throughput", maxModelLen: 32768, gpuVramGiB: 80, gpuCount: 2 }));
 check("throughput → 32k on 2x80GB is far below the preset", seqsOf(long.command) < 200, String(seqsOf(long.command)));

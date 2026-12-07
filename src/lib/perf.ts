@@ -203,11 +203,12 @@ function attnWidth(arch: ModelArch): number {
 }
 
 /**
- * FLOPs to read a prompt of `tokens`: two per active parameter per token for the
- * matrix multiplies, plus attention's two products over the causal context, which
- * a sliding layer caps at its window.
+ * FLOPs to read `tokens` new prompt tokens following `cachedPrefix` already-cached
+ * prefix tokens: two per active parameter per new token for the matrix multiplies,
+ * plus causal attention over the new tokens and full cross-attention from the new
+ * tokens to the cached prefix (capped at the window on sliding layers).
  */
-export function prefillFlops(arch: ModelArch, tokens: number): number {
+export function prefillFlops(arch: ModelArch, tokens: number, cachedPrefix = 0): number {
   // The embedding is looked up, and the output head runs for the last token only.
   const head = arch.vocabSize && arch.hiddenSize ? arch.vocabSize * arch.hiddenSize : 0;
   const tables = head * (arch.tieEmbeddings ? 1 : 2);
@@ -217,10 +218,13 @@ export function prefillFlops(arch: ModelArch, tokens: number): number {
   const sliding = arch.slidingWindow ? Math.min(arch.slidingLayers ?? 0, attn) : 0;
   const full = attn - sliding;
   const d = attnWidth(arch);
-  // Σ over t of 4·d·t for t < P is 2·d·P² per full layer.
-  const fullAttn = 2 * d * tokens * tokens * full;
-  const W = Math.min(arch.slidingWindow ?? 0, tokens);
-  const slideAttn = sliding ? 4 * d * sliding * (W * tokens - (W * W) / 2) : 0;
+  const prefix = Math.max(0, cachedPrefix);
+  // Σ over t of 4·d·t for prefix <= t < prefix + tokens is 2·d·(tokens² + 2·prefix·tokens).
+  const fullAttn = 2 * d * full * (tokens * tokens + 2 * prefix * tokens);
+  const slidePairs = (len: number, win: number) => (len <= win ? (len * len) / 2 : win * len - (win * win) / 2);
+  const slideAttn = sliding
+    ? 4 * d * sliding * (slidePairs(prefix + tokens, arch.slidingWindow!) - slidePairs(prefix, arch.slidingWindow!))
+    : 0;
   return 2 * active * tokens + (tables < all ? 2 * head : 0) + fullAttn + slideAttn;
 }
 
@@ -233,8 +237,9 @@ export interface PrefillEstimate {
 
 /** Time to first token for one request alone on `gpus` GPUs: the prompt's FLOPs
  *  at the device's share of peak (COMPUTE_EFFICIENCY unless it says otherwise),
- *  or one read of the weights the prompt touches, whichever is slower, plus the
- *  pass's fixed cost and the request's (REQUEST_MS). Without the last two a short
+ *  or one read of the weights the prompt touches (plus the cached prefix's KV
+ *  cache when reusing a shared prefix), whichever is slower, plus the pass's
+ *  fixed cost and the request's (REQUEST_MS). Without the last two a short
  *  prompt came out four times too fast: Qwen3-0.6B read 512 tokens in 11 ms where
  *  vLLM answers in 16. Queueing is not in it. */
 export function prefillTime(
@@ -243,11 +248,17 @@ export function prefillTime(
   tokens: number,
   device: { tflops: Tflops; bandwidthGBs: number; computeEfficiency?: number; layerMs?: number },
   gpus = 1,
+  cachedPrefix?: { tokens: number; kvDtype: Dtype },
 ): PrefillEstimate {
+  const n = Math.max(1, gpus);
+  const prefix = cachedPrefix && cachedPrefix.tokens > 0 ? cachedPrefix.tokens : 0;
   const eff = device.computeEfficiency ?? COMPUTE_EFFICIENCY;
-  const compute = prefillFlops(arch, tokens) / (computeTflops(device.tflops, weightDtype) * 1e12 * eff * gpus);
-  const memory = weightBytesRead(arch, weightDtype, tokens) / (device.bandwidthGBs * 1e9 * BANDWIDTH_EFFICIENCY * gpus);
-  const fixed = (stepFloorMs(arch, gpus, device.layerMs) + REQUEST_MS) / 1000;
+  const compute = prefillFlops(arch, tokens, prefix) / (computeTflops(device.tflops, weightDtype) * 1e12 * eff * n);
+  const bps = device.bandwidthGBs * 1e9;
+  const weightRead = (weightBytesRead(arch, weightDtype, tokens) / n) / (bps * BANDWIDTH_EFFICIENCY);
+  const prefixKvRead = prefix > 0 ? kvBytesReadPerStepOnGpu(arch, cachedPrefix!.kvDtype, prefix, n) / (bps * KV_EFFICIENCY) : 0;
+  const memory = weightRead + prefixKvRead;
+  const fixed = (stepFloorMs(arch, n, device.layerMs) + REQUEST_MS) / 1000;
   return compute >= memory ? { seconds: compute + fixed, bound: "compute" } : { seconds: memory + fixed, bound: "memory" };
 }
 

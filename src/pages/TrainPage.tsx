@@ -3,7 +3,7 @@ import type { ModelArch } from "../lib/calc";
 import { placeholderArch, resolveModel } from "../lib/hf";
 import { findKnownByHfId } from "../lib/models";
 import { DRIVER_RESERVE, GPUS, GPU_CATEGORIES, usableGiB, type GpuCategory } from "../lib/gpus";
-import { estimateTraining, type LoraTarget, type TrainMode } from "../lib/train";
+import { estimateTraining, trainingGpusNeeded, type LoraTarget, type TrainMode } from "../lib/train";
 import { formatGiB, formatInt, formatParams } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { AMBER, COBALT, GREEN, GREY, PURPLE, RED } from "../lib/palette";
@@ -89,7 +89,7 @@ export function TrainPage() {
   const gpu = GPUS.find((g) => g.id === gpuId) ?? GPUS[0];
   const usable = usableGiB(gpu, undefined, DRIVER_RESERVE);
   const fits = result ? result.totalGiB <= usable : false;
-  const needed = result ? Math.ceil(result.totalGiB / usable) : 0;
+  const needed = result ? trainingGpusNeeded(result, usable) : null;
   const smallestFit = result
     ? [...GPUS].sort((a, b) => usableGiB(a, undefined, DRIVER_RESERVE) - usableGiB(b, undefined, DRIVER_RESERVE)).find((g) => result.totalGiB <= usableGiB(g, undefined, DRIVER_RESERVE))
     : undefined;
@@ -287,8 +287,10 @@ export function TrainPage() {
                 </div>
                 {fits ? (
                   <Badge tone="good">{t("gpu.fits")}</Badge>
-                ) : (
+                ) : needed !== null ? (
                   <Badge tone="bad">{t("gpu.needs", { n: needed })}</Badge>
+                ) : (
+                  <Badge tone="bad">{t("gpu.needsNone")}</Badge>
                 )}
               </div>
 

@@ -128,12 +128,22 @@ function operate(m: ModelSetup, w: Workload, device: Device, l: ReplicaShape, p:
  *  busiest stage, handed between stages, and under expert parallelism dispatched
  *  to the experts' GPUs and back in every layer (perf.ts, layoutStep). */
 function prefillOn(m: ModelSetup, w: Workload, device: Device, l: ReplicaShape): Prefill {
-  // A cached prefix is not recomputed; the rest of the prompt is.
-  const tokens = Math.max(1, w.promptTokens - w.sharedPrefix);
+  // A cached prefix's projections are not recomputed, but the new suffix tokens
+  // still attend across the cached prefix and read its KV blocks.
+  const prefix = Math.max(0, Math.min(w.sharedPrefix, Math.max(0, w.promptTokens - 1)));
+  const tokens = Math.max(1, w.promptTokens - prefix);
   const layers = Math.max(1, m.arch.numLayers);
   const pace = (l.pp * Math.ceil(layers / l.pp)) / layers;
   const floorMs = stepFloorMs(m.arch, l.tp, device.layerMs);
-  const alone = prefillTime(m.arch, m.weightDtype, tokens, { tflops: device.tflops!, bandwidthGBs: device.bandwidthGBs, computeEfficiency: device.computeEfficiency, layerMs: device.layerMs }, l.tp).seconds;
+  const cached = prefix > 0 ? { tokens: prefix, kvDtype: m.kvDtype } : undefined;
+  const alone = prefillTime(
+    m.arch,
+    m.weightDtype,
+    tokens,
+    { tflops: device.tflops!, bandwidthGBs: device.bandwidthGBs, computeEfficiency: device.computeEfficiency, layerMs: device.layerMs },
+    l.tp,
+    cached,
+  ).seconds;
   const work = Math.max(1e-6, (alone - (floorMs + REQUEST_MS) / 1000) * pace);
   const hops = (l.pp - 1 + (l.ep && l.dp > 1 ? 2 * layers : 0)) * ALLREDUCE_MS;
   return { prefillS: work + (floorMs * pace + REQUEST_MS + hops) / 1000, workS: work };

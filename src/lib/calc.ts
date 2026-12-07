@@ -1083,9 +1083,11 @@ export function layoutFor(input: CalcInput, usableGiB: number, limit = 1024, spe
     if (!tpValid(tp, heads, kv)) continue;
     for (let pp = 1; pp <= Math.min(MAX_PP, b.layers, Math.floor(limit / tp)); pp++) {
       if (!ppAllowed(arch, pp)) continue;
-      for (const ep of moe ? [false, true] : [false]) {
-        // Without expert parallelism, replicas past one per request add nothing.
-        const top = ep ? Math.floor(limit / (tp * pp)) : Math.min(Math.floor(limit / (tp * pp)), users);
+      for (const ep of moe && b.experts >= 2 * tp ? [false, true] : [false]) {
+        // Without expert parallelism, replicas past one per request add nothing;
+        // with it, expert-parallel size (tp × dp) cannot exceed the expert count.
+        const epCap = Math.floor(b.experts / tp);
+        const top = ep ? Math.min(Math.floor(limit / (tp * pp)), epCap) : Math.min(Math.floor(limit / (tp * pp)), users);
         // Replica counts to try, ascending; expert parallelism needs two or more.
         const first = ep ? 2 : 1;
         const count = (i: number) => first + i;
@@ -1197,7 +1199,7 @@ export function layoutsOn(input: CalcInput, usableGiB: number, gpus: number, spe
     for (let pp = 1; pp <= Math.min(gpus / tp, MAX_PP); pp++) {
       if ((gpus / tp) % pp || pp > b.layers || !ppAllowed(arch, pp)) continue;
       const dp = gpus / (tp * pp);
-      for (const ep of moe && dp > 1 ? [false, true] : [false]) {
+      for (const ep of moe && dp > 1 && tp * dp <= b.experts ? [false, true] : [false]) {
         const shape = { tp, pp, dp, ep };
         const room = usableGiB - layoutFixedGiB(b, shape);
         const per = layoutRequestGiB(b, shape);
