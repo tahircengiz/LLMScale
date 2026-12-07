@@ -196,6 +196,8 @@ export interface CalcResult {
   /** The weights across the GPUs as vLLM loads them on the card the batch is for:
    *  the checkpoint, plus the tile padding of MXFP4 experts (mxfp4Pad). */
   weightsGiB: number;
+  /** Total KV cache reserved across every GPU in the deployment (includes replicated
+   *  cache where TP exceeds KV heads, and full MLA / compressed latents per GPU). */
   kvCacheGiB: number;
   /** KV cache for a single sequence at the given context. */
   kvPerSeqGiB: number;
@@ -556,6 +558,30 @@ export function kvBytesReadPerStep(arch: ModelArch, kvDtype: Dtype, contextLengt
   return kvBytesPerSeq(arch, kvDtype, contextLength);
 }
 
+/** KV cache and state bytes ONE GPU of a `tp`-wide tensor-parallel group reads
+ *  in one decode step for ONE sequence. Unlike weights, attention cache splits
+ *  only as far as each layer kind has key-value heads (and MLA / DeepSeek V4
+ *  compressed latents are replicated whole on every GPU), while recurrent
+ *  linear-attention / Mamba states split across all `tp` GPUs (matching kvLayout). */
+export function kvBytesReadPerStepOnGpu(arch: ModelArch, kvDtype: Dtype, contextLength: number, tp = 1): number {
+  const n = Math.max(1, tp);
+  if (n === 1) return kvBytesReadPerStep(arch, kvDtype, contextLength);
+  if (usesDsa(arch) || usesCompressedAttn(arch) || usesMla(arch)) {
+    const state = usesCompressedAttn(arch) ? 0 : (arch.stateBytesPerSeq ?? 0);
+    return (kvBytesReadPerStep(arch, kvDtype, contextLength) - state) + state / n;
+  }
+  const counts = attnCounts(arch);
+  const share = headShare(arch.numKeyValueHeads, n);
+  const fullShare = arch.globalAttn ? headShare(arch.globalAttn.kvHeads, n) : share;
+  const windowed = counts.sliding * Math.min(contextLength, arch.slidingWindow ?? contextLength);
+  const cross = arch.crossAttn ? arch.crossAttn.layers * arch.crossAttn.tokens : 0;
+  return (
+    kvBytesPerFullLayerToken(arch, kvDtype) * (counts.full * contextLength + cross) * fullShare +
+    kvBytesPerLayerToken(arch, kvDtype) * windowed * share +
+    (arch.stateBytesPerSeq ?? 0) / n
+  );
+}
+
 /** How many ways the KV cache splits across `gpus`: by key-value head, so a model
  *  with fewer KV heads than GPUs replicates them, and MLA's single latent per token
  *  is held whole on every GPU (vLLM shards attention by head; the latent has none).
@@ -714,7 +740,7 @@ export function typicalConcurrency(
   const batch = input.batch ?? SMALL_CARD_BATCH;
   const per = kvReservedPerSeq(input.arch, input.kvDtype, inUse, batch.tokens, tp, batch.sparseMla);
   const shared = Math.min(kvSharedPrefix(input.arch, input.kvDtype, Math.min(load.sharedPrefix, inUse), tp, batch.sparseMla), per);
-  if (room <= 0 || !(per > 0)) return { users: 0, inUse, capped: false };
+  if (room <= 0 || !(per > 0) || room < shared) return { users: 0, inUse, capped: false };
   // The shared blocks sit in the pool once; each request adds the rest of its own.
   const unique = per - shared;
   const fit = unique > 0 ? Math.floor((room - shared) / unique) : batch.seqs;
@@ -731,19 +757,21 @@ export function calculate(input: CalcInput): CalcResult {
   // Sized as vLLM reserves it, at the batch it profiles with.
   const { tokens, sparseMla } = input.batch ?? SMALL_CARD_BATCH;
   const kvPerSeq = kvReservedPerSeq(arch, kvDtype, contextLength, tokens, 1, sparseMla);
-  const kvTotal = kvPerSeq * concurrency;
 
   const o = overheadPerGpu(arch, input.batch, gpus);
   // Each GPU holds its share of every request's cache: its key-value heads, or a
-  // replica of one where a kind of layer has fewer heads than GPUs.
+  // replica of one where a kind of layer has fewer heads than GPUs (and a full
+  // copy of MLA / V4 compressed latents). Cluster KV & total reflect every GPU's
+  // actual allocation so totalGiB === gpus * perGpuGiB holds strictly.
   const kvPerGpu = (gpus > 1 ? kvReservedPerSeq(arch, kvDtype, contextLength, tokens, gpus, sparseMla) : kvPerSeq) * concurrency;
+  const kvCluster = kvPerGpu * gpus;
   // The weights as vLLM loads them on this card: the files, and MXFP4 experts padded.
   const held = weightsOnGpu(arch, weightDtype, gpus, input.batch) * gpus;
   const perGpu = (held / gpus + kvPerGpu) / BYTES_PER_GIB + o.totalGiB;
 
   const result: CalcResult = {
     weightsGiB: held / BYTES_PER_GIB,
-    kvCacheGiB: kvTotal / BYTES_PER_GIB,
+    kvCacheGiB: kvCluster / BYTES_PER_GIB,
     kvPerSeqGiB: kvPerSeq / BYTES_PER_GIB,
     kvPerTokenBytes: kvPerToken,
     activationsGiB: o.activationGiB,
@@ -751,7 +779,7 @@ export function calculate(input: CalcInput): CalcResult {
     gpus,
     batch: input.batch ?? SMALL_CARD_BATCH,
     perGpuGiB: perGpu,
-    totalGiB: (held + kvTotal) / BYTES_PER_GIB + gpus * o.totalGiB,
+    totalGiB: perGpu * gpus,
     headDim,
   };
   if (usesCompressedAttn(arch)) {
@@ -1104,6 +1132,7 @@ export function typicalOnLayout(
   if (room <= 0 || !(per > 0)) return 0;
   const prefix = kvSharedPrefix(input.arch, input.kvDtype, Math.min(load.sharedPrefix, inUse), l.tp, b.batch.sparseMla);
   const shared = Math.min((prefix * stageShare(b, l.pp)) / BYTES_PER_GIB, per);
+  if (room < shared) return 0;
   const unique = per - shared;
   const fit = unique > 0 ? Math.floor((room - shared) / unique) : b.batch.seqs;
   return Math.max(0, Math.min(fit, b.batch.seqs));

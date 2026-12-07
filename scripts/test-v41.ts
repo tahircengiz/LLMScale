@@ -95,9 +95,12 @@ console.log("\n--- the reported setup: 4× RTX PRO 6000, 16 requests, FP8 cache 
 const card = GPUS.find((g) => g.id === "rtxpro6000-96")!;
 const run = (ctx: number) => calculate({ arch: flash, weightDtype: "fp8", kvDtype: "fp8", contextLength: ctx, concurrency: 16, gpus: 4, batch: batchFor(card) });
 check("the single cached vector is held whole on every GPU", kvSplit(flash, 4) === 1);
-// 16 requests × (4,096 − 256) blocks more, at 460,224 B a block.
-const grown = (run(M).kvCacheGiB - run(65536).kvCacheGiB) * BYTES_PER_GIB;
-check("the cache grows from 64k to 1M by the sources' blocks", Math.abs(grown - 16 * 3840 * perBlock) < 1, `${run(65536).kvCacheGiB.toFixed(2)} → ${run(M).kvCacheGiB.toFixed(2)} GiB`);
+// 16 requests × (4,096 − 256) blocks more, at 460,224 B a block: held whole on each of the 4 GPUs.
+const grownPerGpu = (run(M).perGpuGiB - run(65536).perGpuGiB) * BYTES_PER_GIB;
+const grownCluster = (run(M).kvCacheGiB - run(65536).kvCacheGiB) * BYTES_PER_GIB;
+check("the cache grows from 64k to 1M by the sources' blocks (per GPU and ×4 across TP 4)",
+  Math.abs(grownPerGpu - 16 * 3840 * perBlock) < 1 && Math.abs(grownCluster - 4 * 16 * 3840 * perBlock) < 1,
+  `per GPU ${run(65536).perGpuGiB.toFixed(2)} → ${run(M).perGpuGiB.toFixed(2)}, cluster KV ${run(65536).kvCacheGiB.toFixed(2)} → ${run(M).kvCacheGiB.toFixed(2)} GiB`);
 check("the compressed part is what grows", run(M).compressed!.growGiB > run(65536).compressed!.growGiB && run(M).compressed!.fixedGiB === run(65536).compressed!.fixedGiB);
 const layouts = (ctx: number) => layoutsOn({ arch: flash, weightDtype: "int4", kvDtype: "fp8", contextLength: ctx, concurrency: 16, batch: batchFor(card) }, usableGiB(card), 4);
 const stages = [65536, 262144, M].flatMap((ctx) => layouts(ctx).map((l) => l.layout.pp));

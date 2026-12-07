@@ -202,11 +202,13 @@ export const KNOWN_MODELS: KnownModel[] = [
   },
   {
     // Multi-head latent attention: kvLoraRank + qkRopeHeadDim switch the KV
-    // formula. "37B activated for each token" — model card.
+    // formula. "37B activated for each token" — model card. 684.5B includes 1 MTP
+    // speculative layer (~11.0B, left unloaded by vLLM unless asked, matching
+    // specParamsOf). QK head dim is qk_nope (128) + qk_rope (64) = 192; v_head_dim = 128.
     id: "deepseek-v3", displayName: "DeepSeek V3", family: "DeepSeek", hfId: "deepseek-ai/DeepSeek-V3",
-    isMoE: true, numParams: 684531386000, activeParams: 37e9,
+    isMoE: true, numParams: 684531386000, activeParams: 37e9, specParams: 11010935934,
     numLayers: 61, hiddenSize: 7168, intermediateSize: 18432,
-    numAttentionHeads: 128, numKeyValueHeads: 128,
+    numAttentionHeads: 128, numKeyValueHeads: 128, headDim: 192, vHeadDim: 128,
     kvLoraRank: 512, qkRopeHeadDim: 64, vocabSize: 129280, maxContext: 163840,
     numExperts: 256, expertsPerToken: 8, moeIntermediateSize: 2048,
   },

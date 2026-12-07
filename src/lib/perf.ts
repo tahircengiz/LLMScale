@@ -13,7 +13,7 @@
 // prefillTime and decodeStep below take whichever bound is slower. The vendors'
 // dense figures are peaks; the efficiencies are stated where they are applied.
 
-import { DTYPE_BYTES, expertWeightBytes, kvBytesReadPerStep, QUANT_BITS, resolveHeadDim, weightsBytes, type CalcInput, type Dtype, type LayoutSpeed, type ModelArch } from "./calc.ts";
+import { DTYPE_BYTES, expertWeightBytes, kvBytesReadPerStep, kvBytesReadPerStepOnGpu, QUANT_BITS, resolveHeadDim, weightsBytes, type CalcInput, type Dtype, type LayoutSpeed, type ModelArch } from "./calc.ts";
 import type { LayoutShape } from "./parallel.ts";
 
 /**
@@ -195,9 +195,11 @@ export function computeTflops(t: Tflops, weightDtype: Dtype): number {
   return t.bf16;
 }
 
-/** Attention width the score and value products run over: heads × head dim. */
+/** Effective attention width across QK^T and Attn·V: heads × head dim when K and
+ *  V share width, and heads × (d_k + d_v) / 2 when asymmetric (MLA, MiMo-V2). */
 function attnWidth(arch: ModelArch): number {
-  return arch.numAttentionHeads * resolveHeadDim(arch);
+  const hd = resolveHeadDim(arch);
+  return arch.numAttentionHeads * ((hd + (arch.vHeadDim ?? hd)) / 2);
 }
 
 /**
@@ -272,9 +274,15 @@ export function decodeStep(
   device: { tflops?: Tflops; bandwidthGBs: number; computeEfficiency?: number; layerMs?: number },
   gpus = 1,
 ): DecodePoint | null {
-  const mem = estimateDecode({ ...i, concurrency: batch, bandwidthGBs: device.bandwidthGBs * gpus });
-  if (!mem) return null;
-  return withCompute(i, batch, device, gpus, mem.stepMs, stepFloorMs(i.arch, gpus, device.layerMs));
+  if (!device.bandwidthGBs || device.bandwidthGBs <= 0) return null;
+  const n = Math.max(1, gpus);
+  const bps = device.bandwidthGBs * 1e9;
+  // Weights shard across all `n` TP GPUs; KV cache splits only as far as each
+  // layer kind has KV heads (MLA and V4 latents are replicated whole per GPU).
+  const weightPerGpu = weightBytesRead(i.arch, i.weightDtype, batch) / n;
+  const kvPerGpu = kvBytesReadPerStepOnGpu(i.arch, i.kvDtype, i.contextLength, n) * batch;
+  const readMs = (weightPerGpu / (bps * BANDWIDTH_EFFICIENCY) + kvPerGpu / (bps * KV_EFFICIENCY)) * 1000;
+  return withCompute(i, batch, device, n, readMs, stepFloorMs(i.arch, n, device.layerMs));
 }
 
 /** A step from its read time: the slower of that and the FLOPs `batch` sequences
@@ -345,7 +353,7 @@ export function layoutStep(
     const bps = device.bandwidthGBs * 1e9;
     const touched = (n: number) => r.experts * (1 - Math.pow(1 - r.k / r.E, Math.max(1, n)));
     const weights = (r.read - r.experts) / l.tp + touched(m * l.dp) / (l.tp * l.dp);
-    const kv = (kvBytesReadPerStep(i.arch, i.kvDtype, i.contextLength) * m) / l.tp;
+    const kv = kvBytesReadPerStepOnGpu(i.arch, i.kvDtype, i.contextLength, l.tp) * m;
     const readMs = (weights / (bps * BANDWIDTH_EFFICIENCY) + kv / (bps * KV_EFFICIENCY)) * 1000;
     p = withCompute(i, m, device, l.tp, readMs, stepFloorMs(i.arch, l.tp, device.layerMs) + layers * 2 * ALLREDUCE_MS);
   } else {
