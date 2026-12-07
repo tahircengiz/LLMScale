@@ -50,7 +50,7 @@ function currentPage(): "fit" | "sizing" | "vllm" | "decode" | "anatomy" | "comp
   return "sizing";
 }
 
-export default function App() {
+export default function App({ onNewUi }: { onNewUi?: () => void } = {}) {
   const { t, lang } = useLang();
   const page = currentPage();
   const [copied, setCopied] = useState(false);
@@ -142,12 +142,11 @@ export default function App() {
                 line rather than pushing the row off-screen. */}
             <div className="flex flex-wrap items-center gap-2 max-[360px]:gap-1.5">
               <a
-                href={`${base}llmscale-dev/`}
-                onClick={() => {
-                  try {
-                    localStorage.setItem("llmscale-dev-lang", lang);
-                  } catch {
-                    /* localStorage unavailable */
+                href="?ui=glass"
+                onClick={(e) => {
+                  if (onNewUi) {
+                    e.preventDefault();
+                    onNewUi();
                   }
                 }}
                 className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-brand-600/15 px-2.5 py-1.5 text-xs font-medium text-brand-400 no-underline ring-1 ring-inset ring-brand-500/55 transition hover:bg-brand-600/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"

@@ -1,11 +1,15 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import "./glass.css";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { LanguageContext, translate, type Lang } from "../lib/i18n";
-import { loadDict } from "../lib/dict";
-import { setFormatLang } from "../lib/format";
-import { langHome } from "../lib/langPath";
-import { ENABLED_LANGS, LANG_META } from "../lib/langs";
-import { SWITCHING_CLASS, type Theme } from "../lib/theme";
+import { langHome, pathFor, rememberLang } from "../lib/langPath";
+import {
+  DARK_QUERY,
+  SWITCHING_CLASS,
+  preferredTheme,
+  themeOnSystemChange,
+  type Theme,
+} from "../lib/theme";
 import { About } from "../components/About";
 import {
   findBranchByPage,
@@ -14,24 +18,22 @@ import {
   type ToolPageId,
 } from "./catalog";
 import { devCopy } from "./copy";
+import { GlassLangMenu } from "./GlassLangMenu";
 import type { SpotlightAction } from "./intent";
 import { CascadeHub } from "./CascadeHub";
 import { SpotlightBar } from "./SpotlightBar";
 
-const SizingPage = lazy(() => import("../pages/SizingPage").then((m) => ({ default: m.SizingPage })));
-const FitPage = lazy(() => import("../pages/FitPage").then((m) => ({ default: m.FitPage })));
-const ComparePage = lazy(() => import("../pages/ComparePage").then((m) => ({ default: m.ComparePage })));
-const AnatomyPage = lazy(() => import("../pages/AnatomyPage").then((m) => ({ default: m.AnatomyPage })));
-const TrainPage = lazy(() => import("../pages/TrainPage").then((m) => ({ default: m.TrainPage })));
-const ConfigPage = lazy(() => import("../pages/ConfigPage").then((m) => ({ default: m.ConfigPage })));
-const DecodePage = lazy(() => import("../pages/DecodePage").then((m) => ({ default: m.DecodePage })));
-const ServingPage = lazy(() => import("../pages/ServingPage").then((m) => ({ default: m.ServingPage })));
-const VllmPage = lazy(() => import("../pages/VllmPage").then((m) => ({ default: m.VllmPage })));
-const PlanPage = lazy(() => import("../pages/PlanPage").then((m) => ({ default: m.PlanPage })));
-const GpuComparePage = lazy(() => import("../pages/GpuComparePage").then((m) => ({ default: m.GpuComparePage })));
-
-const THEME_STORAGE_KEY = "llmscale-dev-theme";
-const LANG_STORAGE_KEY = "llmscale-dev-lang";
+import { SizingPage } from "../pages/SizingPage";
+import { FitPage } from "../pages/FitPage";
+import { ComparePage } from "../pages/ComparePage";
+import { AnatomyPage } from "../pages/AnatomyPage";
+import { TrainPage } from "../pages/TrainPage";
+import { ConfigPage } from "../pages/ConfigPage";
+import { DecodePage } from "../pages/DecodePage";
+import { ServingPage } from "../pages/ServingPage";
+import { VllmPage } from "../pages/VllmPage";
+import { PlanPage } from "../pages/PlanPage";
+import { GpuComparePage } from "../pages/GpuComparePage";
 
 const VALID_PAGES: ReadonlySet<string> = new Set<ToolPageId>([
   "sizing",
@@ -47,13 +49,13 @@ const VALID_PAGES: ReadonlySet<string> = new Set<ToolPageId>([
   "gpucompare",
 ]);
 
-function pageFromHash(): ToolPageId | null {
-  if (typeof window === "undefined") return null;
-  const raw = window.location.hash.replace(/^#/, "").trim();
+function pageFromHash(hash: string): ToolPageId | null {
+  const raw = hash.replace(/^#/, "").trim();
   return VALID_PAGES.has(raw) ? (raw as ToolPageId) : null;
 }
 
 function pageFromFilename(pathname: string): ToolPageId | null {
+  // Check gpu-compare.html before compare.html, which shares its suffix.
   if (pathname.endsWith("gpu-compare.html")) return "gpucompare";
   if (pathname.endsWith("fit.html")) return "fit";
   if (pathname.endsWith("vllm.html")) return "vllm";
@@ -64,6 +66,37 @@ function pageFromFilename(pathname: string): ToolPageId | null {
   if (pathname.endsWith("config.html")) return "config";
   if (pathname.endsWith("serving.html")) return "serving";
   if (pathname.endsWith("plan.html")) return "plan";
+  return null;
+}
+
+function isIndexPath(pathname: string, home: string): boolean {
+  const cleanHome = home.endsWith("/") ? home : `${home}/`;
+  return (
+    pathname === cleanHome ||
+    pathname === cleanHome.slice(0, -1) ||
+    pathname === `${cleanHome}index.html`
+  );
+}
+
+function hasToolQuery(search: string): boolean {
+  if (!search || search === "?") return false;
+  try {
+    const params = new URLSearchParams(search);
+    params.delete("ui");
+    return [...params.keys()].length > 0;
+  } catch {
+    return false;
+  }
+}
+
+function resolveToolFromLocation(): ToolPageId | null {
+  if (typeof window === "undefined") return null;
+  const byFile = pageFromFilename(window.location.pathname);
+  if (byFile) return byFile;
+  const byHash = pageFromHash(window.location.hash);
+  if (byHash) return byHash;
+  // Shared calculator links (/?m=..., /tr/?wd=fp8&...) open the VRAM calculator directly.
+  if (hasToolQuery(window.location.search)) return "sizing";
   return null;
 }
 
@@ -100,20 +133,31 @@ function renderTool(page: ToolPageId) {
   }
 }
 
-export function DevApp({ initialLang }: { initialLang: Lang }) {
-  const [lang, setLangState] = useState<Lang>(initialLang);
+export interface DevAppProps {
+  initialLang: Lang;
+  /** Switches to the classic top-bar shell in place while preserving URL and tool state. */
+  onClassic?: () => void;
+}
+
+export function DevApp({ initialLang, onClassic }: DevAppProps) {
+  const lang = initialLang;
+  const base = import.meta.env.BASE_URL;
+  const home = langHome(base, lang);
+
+  // Mirror App.tsx: inline bootstrap already applied the stored/OS theme class to <html>.
   const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof document === "undefined") return "glass";
+    if (typeof document === "undefined") return preferredTheme();
     const c = document.documentElement.classList;
     return c.contains("glass") ? "glass" : c.contains("light") ? "light" : "dark";
   });
-  const [activeTool, setActiveTool] = useState<ToolPageId | null>(() => pageFromHash());
+  const [activeTool, setActiveTool] = useState<ToolPageId | null>(() => resolveToolFromLocation());
   const [mountKey, setMountKey] = useState(0);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [overlayQuery, setOverlayQuery] = useState("");
   const [siblingMenuOpen, setSiblingMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  const initialTitleRef = useRef<string>(typeof document !== "undefined" ? document.title : "LLMScale");
   const hubSpotlightRef = useRef<HTMLInputElement>(null);
   const overlaySpotlightRef = useRef<HTMLInputElement>(null);
   const toolScrollRef = useRef<HTMLDivElement>(null);
@@ -123,7 +167,7 @@ export function DevApp({ initialLang }: { initialLang: Lang }) {
     [lang]
   );
 
-  const applyTheme = useCallback((next: Theme) => {
+  const showTheme = useCallback((next: Theme) => {
     setThemeState(next);
     const root = document.documentElement;
     root.classList.add(SWITCHING_CLASS);
@@ -131,37 +175,63 @@ export function DevApp({ initialLang }: { initialLang: Lang }) {
     root.classList.toggle("glass", next === "glass");
     void getComputedStyle(root).transitionProperty;
     root.classList.remove(SWITCHING_CLASS);
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      /* storage unavailable */
-    }
   }, []);
 
-  const applyLang = useCallback(async (next: Lang) => {
-    await loadDict(next);
-    setFormatLang(next);
-    document.documentElement.lang = next;
-    setLangState(next);
-    try {
-      localStorage.setItem(LANG_STORAGE_KEY, next);
-    } catch {
-      /* storage unavailable */
+  const applyTheme = useCallback(
+    (next: Theme) => {
+      showTheme(next);
+      try {
+        localStorage.setItem("theme", next);
+      } catch {
+        /* localStorage unavailable */
+      }
+    },
+    [showTheme]
+  );
+
+  // Follow OS colour-scheme changes until the visitor picks a theme explicitly.
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia(DARK_QUERY);
+    const follow = (e: MediaQueryListEvent) => {
+      let chosen: string | null = null;
+      try {
+        chosen = localStorage.getItem("theme");
+      } catch {
+        /* localStorage unavailable */
+      }
+      const next = themeOnSystemChange(chosen, e.matches);
+      if (next) showTheme(next);
+    };
+    mq.addEventListener("change", follow);
+    return () => mq.removeEventListener("change", follow);
+  }, [showTheme]);
+
+  // Keep <title> synced with the active tool on client-side SPA navigation.
+  const firstRenderRef = useRef(true);
+  useEffect(() => {
+    if (firstRenderRef.current) {
+      firstRenderRef.current = false;
+      return;
     }
+    document.title = activeTool ? `${translate(lang, `nav.${activeTool}`)} | LLMScale` : initialTitleRef.current;
+  }, [activeTool, lang]);
+
+  const switchLangUrl = useCallback((next: Lang) => {
+    rememberLang(next);
+    const tail = window.location.search + window.location.hash;
+    window.location.href = pathFor(window.location.pathname, next) + tail;
   }, []);
 
   const shareCurrent = useCallback(async () => {
-    const url = activeTool
-      ? `${window.location.origin}${window.location.pathname}${window.location.search}#${activeTool}`
-      : `${window.location.origin}${window.location.pathname}`;
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
       /* clipboard blocked */
     }
-  }, [activeTool]);
+  }, []);
 
   const navigate = useCallback(
     (target: DevTarget) => {
@@ -170,54 +240,60 @@ export function DevApp({ initialLang }: { initialLang: Lang }) {
       setSiblingMenuOpen(false);
 
       if (target.kind === "external") {
-        const home = langHome(import.meta.env.BASE_URL, lang);
         window.location.href = `${home}${target.file}`;
         return;
       }
 
       const qs = target.query ? `?${target.query}` : "";
-      window.history.pushState(
-        { devPage: target.page },
-        "",
-        `${window.location.pathname}${qs}#${target.page}`
-      );
+      const nextUrl =
+        target.page === "sizing"
+          ? `${home}${qs || "#sizing"}`
+          : `${home}${filenameForPage(target.page)}${qs}`;
+
+      window.history.pushState({ devPage: target.page }, "", nextUrl);
       setActiveTool(target.page);
       setMountKey((k) => k + 1);
-      requestAnimationFrame(() => toolScrollRef.current?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }));
+      requestAnimationFrame(() =>
+        toolScrollRef.current?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior })
+      );
     },
-    [lang]
+    [home]
   );
 
   const returnToHub = useCallback(() => {
     setOverlayOpen(false);
     setOverlayQuery("");
     setSiblingMenuOpen(false);
-    window.history.pushState({ devPage: null }, "", window.location.pathname);
+    window.history.pushState({ devPage: null }, "", home);
     setActiveTool(null);
-  }, []);
+  }, [home]);
 
   const openClassic = useCallback(() => {
-    const home = langHome(import.meta.env.BASE_URL, lang);
+    if (onClassic) {
+      onClassic();
+      return;
+    }
     const file = filenameForPage(activeTool);
-    const qs = activeTool ? window.location.search : "";
-    window.location.href = `${home}${file}${qs}`;
-  }, [lang, activeTool]);
+    const params = new URLSearchParams(activeTool ? window.location.search : "");
+    params.set("ui", "classic");
+    window.location.href = `${home}${file}?${params.toString()}`;
+  }, [onClassic, home, activeTool]);
 
   const handleCommand = useCallback(
     (cmd: Extract<SpotlightAction, { kind: "command" }>["command"]) => {
       if (cmd.type === "theme") applyTheme(cmd.value);
-      else if (cmd.type === "lang") void applyLang(cmd.value);
+      else if (cmd.type === "lang") switchLangUrl(cmd.value);
       else if (cmd.type === "share") void shareCurrent();
       else if (cmd.type === "classic") openClassic();
     },
-    [applyTheme, applyLang, shareCurrent, openClassic]
+    [applyTheme, switchLangUrl, shareCurrent, openClassic]
   );
 
-  // Sync browser Back / Forward gracefully
+  // Sync browser Back / Forward across Hub and canonical tool URLs.
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
       const fromState = (e.state as { devPage?: ToolPageId | null } | null)?.devPage;
-      const resolved = fromState !== undefined ? fromState : pageFromHash();
+      const resolved = fromState !== undefined ? fromState : resolveToolFromLocation();
       setOverlayOpen(false);
       setSiblingMenuOpen(false);
       setActiveTool(resolved);
@@ -227,7 +303,7 @@ export function DevApp({ initialLang }: { initialLang: Lang }) {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  // Global keyboard shortcuts: ⌘K / Ctrl+K for Spotlight, Esc to retreat smoothly
+  // Global keyboard shortcuts: ⌘K / Ctrl+K for Spotlight, Esc to retreat smoothly.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -248,7 +324,6 @@ export function DevApp({ initialLang }: { initialLang: Lang }) {
           e.preventDefault();
           setSiblingMenuOpen(false);
         } else if (activeTool) {
-          // Do not steal Escape if user is actively typing inside an input/textarea/select
           const tag = (document.activeElement?.tagName ?? "").toLowerCase();
           if (tag === "input" || tag === "textarea" || tag === "select") {
             (document.activeElement as HTMLElement).blur();
@@ -263,8 +338,8 @@ export function DevApp({ initialLang }: { initialLang: Lang }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [activeTool, overlayOpen, siblingMenuOpen, returnToHub]);
 
-  // Intercept internal cross-tool links (e.g. Sizing -> vLLM / Anatomy / Serving / Config)
-  // so clicking them stays seamlessly inside llmscale-dev with zero page reload.
+  // Intercept internal cross-tool links (e.g. Sizing -> vLLM / Anatomy / Config -> Sizing)
+  // so transitions stay seamless inside the Liquid Glass shell with zero page reload.
   function handleStageClick(e: React.MouseEvent<HTMLDivElement>) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     const anchor = (e.target as HTMLElement | null)?.closest("a");
@@ -274,10 +349,18 @@ export function DevApp({ initialLang }: { initialLang: Lang }) {
     try {
       const url = new URL(href, window.location.href);
       if (url.origin !== window.location.origin) return;
+      const query = url.search.replace(/^\?/, "") || undefined;
       const targetPage = pageFromFilename(url.pathname);
       if (targetPage) {
         e.preventDefault();
-        navigate({ kind: "tool", page: targetPage, query: url.search.replace(/^\?/, "") || undefined });
+        navigate({ kind: "tool", page: targetPage, query });
+      } else if (isIndexPath(url.pathname, home)) {
+        e.preventDefault();
+        if (hasToolQuery(url.search)) {
+          navigate({ kind: "tool", page: "sizing", query });
+        } else {
+          returnToHub();
+        }
       }
     } catch {
       /* leave link untouched */
@@ -286,7 +369,6 @@ export function DevApp({ initialLang }: { initialLang: Lang }) {
 
   const activeMeta = activeTool ? findBranchByPage(activeTool) : undefined;
   const copy = devCopy(lang);
-  const nextLang = ENABLED_LANGS[(ENABLED_LANGS.indexOf(lang) + 1) % 2] ?? ENABLED_LANGS[0];
   const nextTheme: Theme = theme === "glass" ? "dark" : theme === "dark" ? "light" : "glass";
 
   return (
@@ -310,7 +392,7 @@ export function DevApp({ initialLang }: { initialLang: Lang }) {
                 lang={lang}
                 theme={theme}
                 onTheme={applyTheme}
-                onLang={(l) => void applyLang(l)}
+                onClassic={openClassic}
                 onNavigate={navigate}
                 onCommand={handleCommand}
                 spotlightInputRef={hubSpotlightRef}
@@ -334,16 +416,7 @@ export function DevApp({ initialLang }: { initialLang: Lang }) {
                   (activeTool === "anatomy" ? "flex min-h-[calc(100dvh-8rem)] flex-col" : "")
                 }
               >
-                <Suspense
-                  fallback={
-                    <div className="lg-pane mx-auto my-20 flex max-w-sm items-center justify-center gap-3 rounded-2xl px-6 py-5 text-sm text-slate-300">
-                      <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-brand-500" />
-                      <span>{copy.preparing}</span>
-                    </div>
-                  }
-                >
-                  {renderTool(activeTool)}
-                </Suspense>
+                {renderTool(activeTool)}
 
                 <div className="mt-6">
                   <About page={activeTool} />
@@ -363,7 +436,7 @@ export function DevApp({ initialLang }: { initialLang: Lang }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -16, scale: 0.94 }}
               transition={{ type: "spring", stiffness: 380, damping: 30 }}
-              className="fixed top-4 left-1/2 z-40 flex -translate-x-1/2 flex-col items-center gap-2 max-w-[calc(100vw-1.5rem)]"
+              className="fixed top-4 left-1/2 z-40 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-col items-center gap-2"
             >
               {/* Compact Liquid Glass Floating Capsule */}
               <div className="lg-pane-strong flex items-center gap-1 rounded-full px-2 py-1.5 text-xs">
@@ -386,7 +459,7 @@ export function DevApp({ initialLang }: { initialLang: Lang }) {
                       onClick={() => setSiblingMenuOpen((o) => !o)}
                       className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 font-medium text-brand-400 transition hover:bg-brand-500/12"
                     >
-                      <span className="max-w-[120px] truncate sm:max-w-none">{pickText(activeMeta.branch.title, lang)}</span>
+                      <span className="max-w-[110px] truncate sm:max-w-none">{pickText(activeMeta.branch.title, lang)}</span>
                       <svg
                         className={"h-3 w-3 transition-transform " + (siblingMenuOpen ? "rotate-180" : "")}
                         viewBox="0 0 16 16"
@@ -409,7 +482,7 @@ export function DevApp({ initialLang }: { initialLang: Lang }) {
                     setSiblingMenuOpen(false);
                     setOverlayOpen(true);
                   }}
-                  className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 font-medium text-slate-300 transition hover:bg-brand-500/12 hover:text-brand-400"
+                  className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 font-medium text-slate-300 transition hover:bg-brand-500/12 hover:text-brand-400 sm:px-3"
                 >
                   <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                     <circle cx="11" cy="11" r="6.8" />
@@ -427,22 +500,15 @@ export function DevApp({ initialLang }: { initialLang: Lang }) {
                   className="hidden cursor-pointer whitespace-nowrap rounded-full px-2.5 py-1.5 font-medium text-slate-400 transition hover:bg-brand-500/12 hover:text-fg sm:inline-flex"
                   title={copy.cycleTheme}
                 >
-                  {theme === "glass" ? "Glass" : theme === "dark" ? "Dark" : "Light"}
+                  {t(`theme.${theme}`)}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => void applyLang(nextLang)}
-                  className="cursor-pointer whitespace-nowrap rounded-full px-2.5 py-1.5 font-mono font-semibold text-slate-400 transition hover:bg-brand-500/12 hover:text-brand-400"
-                  title={LANG_META[nextLang].name}
-                >
-                  {lang.toUpperCase()}
-                </button>
+                <GlassLangMenu lang={lang} direction="down" />
 
                 <button
                   type="button"
                   onClick={openClassic}
-                  className="hidden cursor-pointer whitespace-nowrap rounded-full px-2.5 py-1.5 font-medium text-slate-400 transition hover:bg-brand-500/12 hover:text-fg md:inline-flex"
+                  className="hidden cursor-pointer whitespace-nowrap rounded-full px-2.5 py-1.5 font-medium text-slate-400 transition hover:bg-brand-500/12 hover:text-fg sm:inline-flex"
                   title={copy.classicCmdTitle}
                 >
                   {copy.classicLabel}

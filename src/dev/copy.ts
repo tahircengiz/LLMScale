@@ -1,4 +1,4 @@
-import { DEFAULT_LANG, type Lang } from "../lib/langs";
+import { translate, type Lang } from "../lib/dict";
 
 export interface DevCopy {
   spotlightPlaceholder: string;
@@ -37,85 +37,50 @@ export interface DevCopy {
   classicCmdDesc: string;
 }
 
-const EN_COPY: DevCopy = {
-  spotlightPlaceholder: "What do you want to do? Type a model, GPU, or task...",
-  spotlightAria: "What would you like to do?",
-  spotlightClear: "Clear",
-  spotlightTry: "Try:",
-  spotlightResultsAria: "Suggested destinations",
-  spotlightNoMatch: (q) => `No direct tool match for "${q}" — open it directly in the VRAM calculator.`,
-  spotlightOpenSizing: "Open in Sizing →",
-  examples: ["Qwen 72B H100", "QLoRA fine-tune", "vLLM flags", "H100 vs H200", "DeepSeek anatomy"],
-  categoriesAria: "Main categories",
-  openTool: "Open Tool →",
-  hubLabel: "Hub",
-  hubTitle: "Back to hub (Esc)",
-  preparing: "Preparing instrument...",
-  cycleTheme: "Cycle theme",
-  shareLabel: "Share",
-  smartActionGroup: "Smart Action",
-  smartGpuCompareDesc: "Side-by-side GPU specs, VRAM & TFLOPS comparison",
-  smartGpuCompareChip: "GPU Compare",
-  smartModelCompareDesc: "Side-by-side VRAM, KV cache & architecture comparison",
-  smartModelCompareChip: "Compare Models",
-  appearanceGroup: "Appearance",
-  languageGroup: "Language",
-  actionGroup: "Action",
-  themeGlassTitle: "Theme: Liquid Glass",
-  themeGlassDesc: "Switch to refractive Liquid Glass",
-  themeDarkTitle: "Theme: Dark Glass",
-  themeDarkDesc: "Switch to obsidian Kobalt dark glass",
-  themeLightTitle: "Theme: Light",
-  themeLightDesc: "Switch to crisp light theme",
-  shareCmdTitle: "Copy Share Link",
-  shareCmdDesc: "Copy current view and state URL",
-  classicLabel: "Classic UI",
-  classicCmdTitle: "Switch to Classic UI",
-  classicCmdDesc: "Return to the default classic LLMScale interface",
-};
-
-const TR_COPY: DevCopy = {
-  spotlightPlaceholder: "Ne yapmak istiyorsun? Model, GPU veya işlem yaz...",
-  spotlightAria: "Ne yapmak istiyorsun?",
-  spotlightClear: "Temizle",
-  spotlightTry: "Örnek:",
-  spotlightResultsAria: "Önerilen menüler",
-  spotlightNoMatch: (q) => `"${q}" için doğrudan menü eşleşmesi yok — Hugging Face modeli olarak VRAM hesaplayıcıda açabilirsin.`,
-  spotlightOpenSizing: "Hesaplayıcıda Aç →",
-  examples: ["Qwen 72B H100", "QLoRA fine-tune", "vLLM komutu", "H100 vs H200", "DeepSeek anatomi"],
-  categoriesAria: "Ana kategoriler",
-  openTool: "Aracı Aç →",
-  hubLabel: "Merkez",
-  hubTitle: "Merkeze dön (Esc)",
-  preparing: "Enstrüman hazırlanıyor...",
-  cycleTheme: "Temayı değiştir",
-  shareLabel: "Paylaş",
-  smartActionGroup: "Önerilen Aksiyon",
-  smartGpuCompareDesc: "GPU teknik özellik, VRAM ve TFLOPS karşılaştırması",
-  smartGpuCompareChip: "GPU Kıyasla",
-  smartModelCompareDesc: "İki modelin VRAM, KV cache ve mimari kıyası",
-  smartModelCompareChip: "Model Kıyasla",
-  appearanceGroup: "Görünüm",
-  languageGroup: "Dil",
-  actionGroup: "Aksiyon",
-  themeGlassTitle: "Tema: Liquid Glass",
-  themeGlassDesc: "Kırılımlı cam yüzeyine geç",
-  themeDarkTitle: "Tema: Dark Glass",
-  themeDarkDesc: "Koyu füme Kobalt cam temasına geç",
-  themeLightTitle: "Tema: Light",
-  themeLightDesc: "Aydınlık porselen temaya geç",
-  shareCmdTitle: "Bağlantıyı Kopyala",
-  shareCmdDesc: "Mevcut durumu paylaşılabilir adres olarak kopyala",
-  classicLabel: "Klasik",
-  classicCmdTitle: "Klasik Görünüme Dön",
-  classicCmdDesc: "Varsayılan klasik LLMScale arayüzüne geç",
-};
-
-const DEV_COPY: Partial<Record<Lang, DevCopy>> = {
-  en: EN_COPY,
-  tr: TR_COPY,
-};
-
 export function devCopy(lang: Lang): DevCopy {
-  return DEV_COPY[lang] ?? DEV_COPY[DEFAULT_LANG]!;
+  const msg = (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars);
+  const sep = msg("colon.sep");
+  const themeLbl = msg("theme.label");
+  return {
+    spotlightPlaceholder: msg("hub.placeholder"),
+    spotlightAria: msg("hub.aria"),
+    spotlightClear: msg("hub.clear"),
+    spotlightTry: msg("hub.try"),
+    spotlightResultsAria: msg("hub.resultsAria"),
+    spotlightNoMatch: (q) => msg("hub.noMatch", { q }),
+    spotlightOpenSizing: msg("hub.openSizing"),
+    examples: [
+      "Qwen 72B H100",
+      msg("hub.ex.qlora"),
+      msg("hub.ex.vllm"),
+      "H100 vs H200",
+      msg("hub.ex.anatomy"),
+    ],
+    categoriesAria: msg("hub.categoriesAria"),
+    openTool: msg("hub.openTool"),
+    hubLabel: msg("hub.label"),
+    hubTitle: msg("hub.backTitle"),
+    preparing: msg("hub.preparing"),
+    cycleTheme: msg("hub.cycleTheme"),
+    shareLabel: msg("header.shareShort"),
+    smartActionGroup: msg("hub.smartGroup"),
+    smartGpuCompareDesc: msg("nav.desc.gpucompare"),
+    smartGpuCompareChip: msg("nav.gpucompare"),
+    smartModelCompareDesc: msg("nav.desc.compare"),
+    smartModelCompareChip: msg("nav.compare"),
+    appearanceGroup: msg("hub.appearanceGroup"),
+    languageGroup: msg("lang.label"),
+    actionGroup: msg("hub.actionGroup"),
+    themeGlassTitle: `${themeLbl}${sep}${msg("theme.glass")}`,
+    themeGlassDesc: msg("hub.themeGlassDesc"),
+    themeDarkTitle: `${themeLbl}${sep}${msg("theme.dark")}`,
+    themeDarkDesc: msg("hub.themeDarkDesc"),
+    themeLightTitle: `${themeLbl}${sep}${msg("theme.light")}`,
+    themeLightDesc: msg("hub.themeLightDesc"),
+    shareCmdTitle: msg("hub.shareTitle"),
+    shareCmdDesc: msg("hub.shareDesc"),
+    classicLabel: msg("hub.classic"),
+    classicCmdTitle: msg("hub.classicTitle"),
+    classicCmdDesc: msg("hub.classicDesc"),
+  };
 }

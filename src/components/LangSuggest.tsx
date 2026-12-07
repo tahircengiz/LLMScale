@@ -11,7 +11,7 @@ import { track } from "../lib/analytics";
  *  Rendered only after mount — the preference lives in the browser, and the
  *  prerendered page must be the same for everyone. It floats, so appearing late
  *  moves nothing on the page. */
-export function LangSuggest() {
+export function LangSuggest({ raised = false }: { raised?: boolean } = {}) {
   const { lang } = useLang();
   const [offer, setOffer] = useState<Lang | null>(null);
 
@@ -25,7 +25,7 @@ export function LangSuggest() {
   const href = pathFor(window.location.pathname, offer) + window.location.search + window.location.hash;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
+    <div className={"pointer-events-none fixed inset-x-0 flex justify-center px-4 " + (raised ? "bottom-20 z-30" : "bottom-4 z-50")}>
       <div
         lang={LANG_META[offer].hreflang}
         dir={LANG_META[offer].dir}

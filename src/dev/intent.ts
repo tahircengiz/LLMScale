@@ -27,17 +27,14 @@ export type SpotlightAction =
       score: number;
     };
 
-/** Normalize Turkish/Latin diacritics so "egitim" matches "eğitim" and "karsilastir" matches "karşılaştır". */
+/** Normalize Latin/Turkish diacritics (while keeping CJK, Cyrillic, Devanagari, Bengali intact). */
 function norm(s: string): string {
   return s
-    .toLowerCase()
-    .replace(/ğ/g, "g")
-    .replace(/ü/g, "u")
-    .replace(/ş/g, "s")
     .replace(/ı/g, "i")
     .replace(/İ/g, "i")
-    .replace(/ö/g, "o")
-    .replace(/ç/g, "c")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
     .replace(/[-_/.]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -205,11 +202,13 @@ export function resolveSpotlight(rawQuery: string, lang: Lang): SpotlightAction[
 
   // 3. Score all 11 tools + Learn + Guides with entity context injection
   for (const { pillar, branch } of ALL_BRANCHES) {
-    const titleStr = norm(Object.values(branch.title).join(" "));
-    const descStr = norm(Object.values(branch.desc).join(" "));
+    const titleStr = norm(pickText(branch.title, lang));
+    const descStr = norm(pickText(branch.desc, lang));
+    const pillarStr = norm(pickText(pillar.title, lang));
     const kwNorm = branch.keywords.map(norm);
 
     let score = 0;
+    if (qNorm.length >= 2 && (titleStr.includes(qNorm) || pillarStr.includes(qNorm))) score += 14;
     for (const tok of tokens) {
       if (tok.length < 2) continue;
       if (titleStr.includes(tok)) score += 12;
@@ -271,7 +270,7 @@ export function resolveSpotlight(rawQuery: string, lang: Lang): SpotlightAction[
   // 4. System commands (theme, language, share) so there's zero need for a top bar
   const sysCommands: { match: RegExp; action: SpotlightAction }[] = [
     {
-      match: /\b(glass|cam|liquid)\b/,
+      match: /\b(glass|cam|liquid|glas|verre|vidro)\b/,
       action: {
         id: "cmd-theme-glass",
         kind: "command",
@@ -284,7 +283,7 @@ export function resolveSpotlight(rawQuery: string, lang: Lang): SpotlightAction[
       },
     },
     {
-      match: /\b(dark|koyu|gece|siyah)\b/,
+      match: /\b(dark|koyu|gece|siyah|dunkel|oscuro|sombre|escuro|gelap)\b/,
       action: {
         id: "cmd-theme-dark",
         kind: "command",
@@ -297,7 +296,7 @@ export function resolveSpotlight(rawQuery: string, lang: Lang): SpotlightAction[
       },
     },
     {
-      match: /\b(light|acik|aydinlik|beyaz)\b/,
+      match: /\b(light|acik|aydinlik|beyaz|hell|claro|clair|terang)\b/,
       action: {
         id: "cmd-theme-light",
         kind: "command",
@@ -323,7 +322,7 @@ export function resolveSpotlight(rawQuery: string, lang: Lang): SpotlightAction[
       },
     },
     {
-      match: /\b(klasik|classic|eski|old)\b/,
+      match: /\b(klasik|classic|eski|old|klassisch|clasica|classique|classica)\b/,
       action: {
         id: "cmd-classic",
         kind: "command",

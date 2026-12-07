@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ENABLED_LANGS, LANG_META, type Lang } from "../lib/langs";
-import { langHome } from "../lib/langPath";
+import { translate } from "../lib/dict";
+import type { Lang } from "../lib/langs";
 import type { Theme } from "../lib/theme";
 import {
   DEV_TREE,
@@ -11,6 +11,7 @@ import {
   type Level2Branch,
 } from "./catalog";
 import { devCopy } from "./copy";
+import { GlassLangMenu } from "./GlassLangMenu";
 import type { SpotlightAction } from "./intent";
 import { SpotlightBar } from "./SpotlightBar";
 
@@ -18,7 +19,7 @@ interface CascadeHubProps {
   lang: Lang;
   theme: Theme;
   onTheme: (next: Theme) => void;
-  onLang: (next: Lang) => void;
+  onClassic: () => void;
   onNavigate: (target: DevTarget) => void;
   onCommand: (cmd: Extract<SpotlightAction, { kind: "command" }>["command"]) => void;
   spotlightInputRef: React.RefObject<HTMLInputElement | null>;
@@ -112,7 +113,7 @@ export function CascadeHub({
   lang,
   theme,
   onTheme,
-  onLang,
+  onClassic,
   onNavigate,
   onCommand,
   spotlightInputRef,
@@ -158,11 +159,11 @@ export function CascadeHub({
 
   const searching = query.trim().length > 0;
   const copy = devCopy(lang);
-  const nextLang = ENABLED_LANGS[(ENABLED_LANGS.indexOf(lang) + 1) % 2] ?? ENABLED_LANGS[0];
   const base = import.meta.env.BASE_URL;
 
   return (
-    <div className="relative z-10 flex min-h-dvh flex-col items-center justify-center px-4 pb-20 pt-10 sm:px-6">
+    <div className="relative z-10 flex min-h-dvh flex-col items-center justify-center px-4 pb-24 pt-10 sm:px-6">
+      <h1 className="sr-only">{translate(lang, "h1.sizing")}</h1>
       {/* Quiet floating brand mark — NOT a top bar */}
       <motion.div
         initial={{ opacity: 0, y: -8 }}
@@ -173,7 +174,7 @@ export function CascadeHub({
         <img src={`${base}favicon.svg`} alt="" className="h-6 w-6 drop-shadow-sm" />
         <span className="text-base font-bold tracking-tight text-fg">LLMScale</span>
         <span className="rounded-full bg-brand-600/12 px-2.5 py-0.5 text-[11px] font-medium text-brand-400 ring-1 ring-inset ring-brand-500/25">
-          {theme === "glass" ? "Liquid Glass" : theme === "dark" ? "Dark Glass" : "Light Glass"}
+          {theme === "glass" ? "Liquid Glass" : translate(lang, `theme.${theme}`)}
         </span>
       </motion.div>
 
@@ -453,19 +454,19 @@ export function CascadeHub({
         </div>
       </motion.div>
 
-      {/* Quiet bottom floating capsule for Theme & Language (NOT a top/side bar) */}
-      <div className="fixed bottom-5 left-1/2 z-30 -translate-x-1/2">
+      {/* Quiet bottom floating capsule for Theme, 12-Language picker & Classic UI (NOT a top/side bar) */}
+      <div className="fixed bottom-5 left-1/2 z-40 -translate-x-1/2 max-w-[calc(100vw-1rem)]">
         <div className="lg-pane flex items-center gap-1 rounded-full p-1 text-xs">
           {(["glass", "dark", "light"] as const).map((tOpt) => {
             const on = theme === tOpt;
-            const label = tOpt === "glass" ? "Liquid Glass" : tOpt === "dark" ? "Dark" : "Light";
+            const label = translate(lang, `theme.${tOpt}`);
             return (
               <button
                 key={tOpt}
                 type="button"
                 onClick={() => onTheme(tOpt)}
                 className={
-                  "cursor-pointer rounded-full px-2.5 py-1 font-medium transition " +
+                  "cursor-pointer whitespace-nowrap rounded-full px-2.5 py-1.5 font-medium transition " +
                   (on ? "bg-brand-600 text-onbrand shadow-sm" : "text-slate-400 hover:text-fg")
                 }
               >
@@ -473,22 +474,17 @@ export function CascadeHub({
               </button>
             );
           })}
-          <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-control/30" />
+          <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-control/30" />
+          <GlassLangMenu lang={lang} direction="up" />
+          <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-control/30" />
           <button
             type="button"
-            onClick={() => onLang(nextLang)}
-            className="cursor-pointer rounded-full px-2.5 py-1 font-mono font-semibold text-slate-300 transition hover:bg-brand-500/12 hover:text-brand-400"
-            title={LANG_META[nextLang].name}
-          >
-            {lang.toUpperCase()}
-          </button>
-          <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-control/30" />
-          <a
-            href={langHome(base, lang)}
-            className="cursor-pointer whitespace-nowrap rounded-full px-2.5 py-1 font-medium text-slate-400 no-underline transition hover:bg-brand-500/12 hover:text-fg"
+            onClick={onClassic}
+            title={copy.classicCmdTitle}
+            className="cursor-pointer whitespace-nowrap rounded-full px-2.5 py-1.5 font-medium text-slate-400 transition hover:bg-brand-500/12 hover:text-fg"
           >
             {copy.classicLabel}
-          </a>
+          </button>
         </div>
       </div>
     </div>

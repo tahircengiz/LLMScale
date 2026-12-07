@@ -1,4 +1,4 @@
-import { DEFAULT_LANG, type Lang } from "../lib/langs";
+import { translate, type Key, type Lang } from "../lib/dict";
 import { CONCEPTS_HUB, GPUS_HUB, MODELS_HUB } from "../lib/staticPages";
 
 export type ToolPageId =
@@ -18,7 +18,10 @@ export type DevTarget =
   | { kind: "tool"; page: ToolPageId; query?: string }
   | { kind: "external"; file: string };
 
-export type LocalizedText = Partial<Record<Lang, string>> & { en: string };
+/** Either a dictionary key (translated in all 12 enabled languages) or a universal literal. */
+export type LocalizedText = { key: Key } | string;
+
+const k = (key: Key): LocalizedText => ({ key });
 
 export interface Level3Leaf {
   id: string;
@@ -30,11 +33,11 @@ export interface Level3Leaf {
 
 export interface Level2Branch {
   id: string;
-  /** Real dictionary key from src/lib/dict.ts when mapped to an app tool. */
+  /** Real page identifier when mapped to an in-app tool. */
   navKey?: ToolPageId;
   title: LocalizedText;
   desc: LocalizedText;
-  /** Keywords in TR + EN for the macOS Spotlight intent engine. */
+  /** Cross-lingual universal keywords for Spotlight matching (active locale title & desc are also searched). */
   keywords: string[];
   target: DevTarget;
   leaves: Level3Leaf[];
@@ -49,49 +52,47 @@ export interface Level1Pillar {
   branches: Level2Branch[];
 }
 
-export const pickText = (b: LocalizedText, lang: Lang): string => b[lang] ?? b[DEFAULT_LANG] ?? b.en;
+export const pickText = (b: LocalizedText, lang: Lang): string =>
+  typeof b === "string" ? b : translate(lang, b.key);
 
 /** Complete 3-tier hierarchy covering all 11 LLMScale tools + 3D Learn + static guides. */
 export const DEV_TREE: Level1Pillar[] = [
   {
     id: "calculate",
-    title: { tr: "Hesapla", en: "Calculate" },
-    sub: { tr: "VRAM · Uyum · Kıyas", en: "VRAM · Fit · Compare" },
+    title: k("hub.p.calc"),
+    sub: k("hub.p.calcSub"),
     accent: "cobalt",
     branches: [
       {
         id: "sizing",
         navKey: "sizing",
-        title: { tr: "VRAM & GPU Fit", en: "VRAM & GPU Fit" },
-        desc: {
-          tr: "Model ağırlıkları, GQA/MLA KV cache, MoE uzmanları ve vLLM ek yüküyle kesin GPU bellek hesabı.",
-          en: "Exact GPU memory from weights, real GQA/MLA KV cache, MoE experts, and measured vLLM overhead.",
-        },
+        title: k("nav.sizing"),
+        desc: k("nav.desc.sizing"),
         keywords: [
           "vram", "hesapla", "sizing", "calculator", "gpu", "fit", "bellek", "memory",
-          "kv", "kv cache", "sığar", "ağırlık", "weight", "fp8", "bf16", "int4", "hız", "tok/s",
+          "kv", "kv cache", "sigar", "agirlik", "weight", "fp8", "bf16", "int4", "hiz", "tok/s",
         ],
         target: { kind: "tool", page: "sizing" },
         leaves: [
           {
             id: "sizing-qwen72",
-            title: { tr: "Qwen2.5 72B · FP8", en: "Qwen2.5 72B · FP8" },
-            meta: { tr: "H100 80GB üzerinde canlı hesap", en: "Live sizing on H100 80GB" },
-            badge: { tr: "Veri Merkezi", en: "Datacenter" },
+            title: "Qwen2.5 72B · FP8",
+            meta: k("hub.l.qwen72"),
+            badge: k("hub.badge.dc"),
             target: { kind: "tool", page: "sizing", query: "m=Qwen%2FQwen2.5-72B-Instruct&wd=fp8&g=h100-80" },
           },
           {
             id: "sizing-dsv3",
-            title: { tr: "DeepSeek V3 · MoE", en: "DeepSeek V3 · MoE" },
-            meta: { tr: "MLA cache · H200 141GB", en: "MLA cache · H200 141GB" },
-            badge: { tr: "MoE / MLA", en: "MoE / MLA" },
+            title: "DeepSeek V3 · MoE",
+            meta: "MLA cache · H200 141GB",
+            badge: "MoE / MLA",
             target: { kind: "tool", page: "sizing", query: "m=deepseek-ai%2FDeepSeek-V3&wd=fp8&g=h200-141" },
           },
           {
             id: "sizing-llama8",
-            title: { tr: "Llama 3.1 8B · 4090", en: "Llama 3.1 8B · 4090" },
-            meta: { tr: "Yerel 24 GB kartta BF16", en: "Local 24 GB card at BF16" },
-            badge: { tr: "Yerel GPU", en: "Local GPU" },
+            title: "Llama 3.1 8B · 4090",
+            meta: k("hub.l.llama8"),
+            badge: k("hub.badge.local"),
             target: { kind: "tool", page: "sizing", query: "m=meta-llama%2FLlama-3.1-8B-Instruct&wd=bf16&g=rtx4090-24" },
           },
         ],
@@ -99,33 +100,30 @@ export const DEV_TREE: Level1Pillar[] = [
       {
         id: "fit",
         navKey: "fit",
-        title: { tr: "Görev Uyumu", en: "Task Fit" },
-        desc: {
-          tr: "Seçilen modelin kodlama, RAG, ajan, muhakeme veya sohbet görevine ne kadar uyduğunu ölç.",
-          en: "Score how well a model fits coding, RAG, agents, reasoning, vision, or high-throughput chat.",
-        },
-        keywords: ["fit", "görev", "task", "uyum", "hangi model", "kod", "code", "rag", "agent", "ajan", "reasoning"],
+        title: k("nav.fit"),
+        desc: k("nav.desc.fit"),
+        keywords: ["fit", "gorev", "task", "uyum", "hangi model", "kod", "code", "rag", "agent", "ajan", "reasoning"],
         target: { kind: "tool", page: "fit" },
         leaves: [
           {
             id: "fit-code",
-            title: { tr: "Kodlama & Ajan", en: "Coding & Agents" },
-            meta: { tr: "Qwen3 Coder 30B A3B profili", en: "Qwen3 Coder 30B A3B profile" },
-            badge: { tr: "Code", en: "Code" },
+            title: k("hub.l.fitCodeT"),
+            meta: k("hub.l.fitCodeM"),
+            badge: "Code",
             target: { kind: "tool", page: "fit", query: "m=Qwen%2FQwen3-Coder-30B-A3B-Instruct&task=code" },
           },
           {
             id: "fit-rag",
-            title: { tr: "RAG & Uzun Bağlam", en: "RAG & Long Context" },
-            meta: { tr: "Qwen2.5 72B uzun bağlam testi", en: "Qwen2.5 72B context score" },
-            badge: { tr: "RAG", en: "RAG" },
+            title: k("hub.l.fitRagT"),
+            meta: k("hub.l.fitRagM"),
+            badge: "RAG",
             target: { kind: "tool", page: "fit", query: "m=Qwen%2FQwen2.5-72B-Instruct&task=rag" },
           },
           {
             id: "fit-reason",
-            title: { tr: "Muhakeme / Reasoning", en: "Reasoning" },
-            meta: { tr: "DeepSeek V3 mimari değerlendirme", en: "DeepSeek V3 evaluation" },
-            badge: { tr: "Reasoning", en: "Reasoning" },
+            title: k("fit.task.reasoning"),
+            meta: k("hub.l.fitReasonM"),
+            badge: "Reasoning",
             target: { kind: "tool", page: "fit", query: "m=deepseek-ai%2FDeepSeek-V3&task=reasoning" },
           },
         ],
@@ -133,19 +131,16 @@ export const DEV_TREE: Level1Pillar[] = [
       {
         id: "compare",
         navKey: "compare",
-        title: { tr: "Model Kıyasla", en: "Compare Models" },
-        desc: {
-          tr: "Birden fazla modelin ağırlık, KV cache, mimari ve GPU ihtiyacını yan yana karşılaştır.",
-          en: "Compare weights, KV cache per token, architecture, and GPU requirements side by side.",
-        },
-        keywords: ["compare", "karşılaştır", "kıyas", "kıyasla", "vs", "fark", "yan yana", "model"],
+        title: k("nav.compare"),
+        desc: k("nav.desc.compare"),
+        keywords: ["compare", "karsilastir", "kiyas", "kiyasla", "vs", "fark", "yan yana", "model"],
         target: { kind: "tool", page: "compare" },
         leaves: [
           {
             id: "cmp-70b",
-            title: { tr: "Llama 3.3 70B vs Qwen2.5 72B", en: "Llama 3.3 70B vs Qwen2.5 72B" },
-            meta: { tr: "70B sınıfı doğrudan kıyas", en: "70B-class head-to-head" },
-            badge: { tr: "70B Sınıfı", en: "70B Class" },
+            title: "Llama 3.3 70B vs Qwen2.5 72B",
+            meta: k("hub.l.cmp70"),
+            badge: k("hub.badge.class70"),
             target: {
               kind: "tool",
               page: "compare",
@@ -154,9 +149,9 @@ export const DEV_TREE: Level1Pillar[] = [
           },
           {
             id: "cmp-moe",
-            title: { tr: "Qwen3 30B MoE vs 32B Dense", en: "Qwen3 30B MoE vs 32B Dense" },
-            meta: { tr: "MoE aktif parametre vs dense farkı", en: "MoE active params vs dense" },
-            badge: { tr: "MoE vs Dense", en: "MoE vs Dense" },
+            title: "Qwen3 30B MoE vs 32B Dense",
+            meta: k("hub.l.cmpMoe"),
+            badge: "MoE vs Dense",
             target: {
               kind: "tool",
               page: "compare",
@@ -169,40 +164,37 @@ export const DEV_TREE: Level1Pillar[] = [
   },
   {
     id: "understand",
-    title: { tr: "Modeli Anla", en: "Understand" },
-    sub: { tr: "Anatomi · Eğitim · Config", en: "Anatomy · Train · Config" },
+    title: k("hub.p.understand"),
+    sub: k("hub.p.understandSub"),
     accent: "teal",
     branches: [
       {
         id: "anatomy",
         navKey: "anatomy",
-        title: { tr: "Model Anatomisi", en: "Model Anatomy" },
-        desc: {
-          tr: "Katman diyagramı, GQA/MLA dikkat başları, MoE uzmanları ve tensör kırılımının görsel röntgeni.",
-          en: "Interactive layer diagram, GQA/MLA heads, MoE experts, and tensor breakdown.",
-        },
-        keywords: ["anatomy", "anatomi", "mimari", "katman", "layer", "gqa", "mla", "moe", "diyagram", "tensör", "röntgen"],
+        title: k("nav.anatomy"),
+        desc: k("nav.desc.anatomy"),
+        keywords: ["anatomy", "anatomi", "mimari", "katman", "layer", "gqa", "mla", "moe", "diyagram", "tensor", "rontgen"],
         target: { kind: "tool", page: "anatomy" },
         leaves: [
           {
             id: "anat-dsv3",
-            title: { tr: "DeepSeek V3 (MoE + MLA)", en: "DeepSeek V3 (MoE + MLA)" },
-            meta: { tr: "Multi-Head Latent Attention yapısı", en: "Multi-Head Latent Attention" },
-            badge: { tr: "MLA", en: "MLA" },
+            title: "DeepSeek V3 (MoE + MLA)",
+            meta: "Multi-Head Latent Attention",
+            badge: "MLA",
             target: { kind: "tool", page: "anatomy", query: "m=deepseek-ai%2FDeepSeek-V3" },
           },
           {
             id: "anat-qwen",
-            title: { tr: "Qwen2.5 72B (GQA)", en: "Qwen2.5 72B (GQA)" },
-            meta: { tr: "80 katman · 64/8 dikkat başı", en: "80 layers · 64/8 attention heads" },
-            badge: { tr: "GQA", en: "GQA" },
+            title: "Qwen2.5 72B (GQA)",
+            meta: k("hub.l.anatQwen"),
+            badge: "GQA",
             target: { kind: "tool", page: "anatomy", query: "m=Qwen%2FQwen2.5-72B-Instruct" },
           },
           {
             id: "anat-llama4",
-            title: { tr: "Llama 4 Scout (16E)", en: "Llama 4 Scout (16E)" },
-            meta: { tr: "109B toplam · 17B aktif MoE", en: "109B total · 17B active MoE" },
-            badge: { tr: "MoE + Vision", en: "MoE + Vision" },
+            title: "Llama 4 Scout (16E)",
+            meta: k("hub.l.anatLlama4"),
+            badge: "MoE + Vision",
             target: { kind: "tool", page: "anatomy", query: "m=meta-llama%2FLlama-4-Scout-17B-16E-Instruct" },
           },
         ],
@@ -210,33 +202,30 @@ export const DEV_TREE: Level1Pillar[] = [
       {
         id: "train",
         navKey: "train",
-        title: { tr: "Fine-Tune (Eğitim)", en: "Fine-Tune (Train)" },
-        desc: {
-          tr: "QLoRA, LoRA ve Full Fine-Tune (ZeRO / AdamW) için ağırlık, gradyan ve aktivasyon belleği.",
-          en: "Validated training memory for QLoRA, LoRA, and Full Fine-Tune (ZeRO 16Ψ identity).",
-        },
-        keywords: ["train", "eğitim", "eğit", "fine-tune", "finetune", "lora", "qlora", "zero", "adam", "gradyan", "adapter"],
+        title: k("nav.train"),
+        desc: k("nav.desc.train"),
+        keywords: ["train", "egitim", "egit", "fine-tune", "finetune", "lora", "qlora", "zero", "adam", "gradyan", "adapter"],
         target: { kind: "tool", page: "train" },
         leaves: [
           {
             id: "train-qlora",
-            title: { tr: "QLoRA (4-bit · 70B)", en: "QLoRA (4-bit · 70B)" },
-            meta: { tr: "Tek 48 GB kartta 70B ince ayar", en: "70B fine-tuning on one 48 GB GPU" },
-            badge: { tr: "QLoRA", en: "QLoRA" },
+            title: "QLoRA (4-bit · 70B)",
+            meta: k("hub.l.trainQlora"),
+            badge: "QLoRA",
             target: { kind: "tool", page: "train", query: "m=meta-llama%2FLlama-3.3-70B-Instruct&mode=qlora&gpu=rtx6000ada-48" },
           },
           {
             id: "train-lora",
-            title: { tr: "LoRA (BF16 · 8B)", en: "LoRA (BF16 · 8B)" },
-            meta: { tr: "RTX 4090 üzerinde hızlı adaptör", en: "Fast adapter on RTX 4090" },
-            badge: { tr: "LoRA", en: "LoRA" },
+            title: "LoRA (BF16 · 8B)",
+            meta: k("hub.l.trainLora"),
+            badge: "LoRA",
             target: { kind: "tool", page: "train", query: "m=meta-llama%2FLlama-3.1-8B-Instruct&mode=lora&gpu=rtx4090-24" },
           },
           {
             id: "train-full",
-            title: { tr: "Full Fine-Tune (ZeRO)", en: "Full Fine-Tune (ZeRO)" },
-            meta: { tr: "Karma hassasiyet AdamW (16Ψ)", en: "Mixed-precision AdamW (16Ψ)" },
-            badge: { tr: "Full", en: "Full" },
+            title: "Full Fine-Tune (ZeRO)",
+            meta: k("hub.l.trainFull"),
+            badge: "Full",
             target: { kind: "tool", page: "train", query: "m=Qwen%2FQwen2.5-7B-Instruct&mode=full&gpu=h100-80" },
           },
         ],
@@ -244,26 +233,23 @@ export const DEV_TREE: Level1Pillar[] = [
       {
         id: "config",
         navKey: "config",
-        title: { tr: "Config.json Okuyucu", en: "Config.json Explainer" },
-        desc: {
-          tr: "Hugging Face reposundaki config.json alanlarını düz dile çevirir ve gizli tuzakları gösterir.",
-          en: "Plain-language breakdown of any Hugging Face model's config.json fields and quirks.",
-        },
+        title: k("nav.config"),
+        desc: k("nav.desc.config"),
         keywords: ["config", "config.json", "json", "rope", "vocab", "hidden_size", "parametre", "oku", "explain"],
         target: { kind: "tool", page: "config" },
         leaves: [
           {
             id: "cfg-qwen",
-            title: { tr: "Qwen2.5 72B config.json", en: "Qwen2.5 72B config.json" },
-            meta: { tr: "RoPE, GQA ve sliding window alanları", en: "RoPE, GQA, and context fields" },
-            badge: { tr: "HF Canlı", en: "Live HF" },
+            title: "Qwen2.5 72B config.json",
+            meta: k("hub.l.cfgQwen"),
+            badge: k("hub.badge.liveHf"),
             target: { kind: "tool", page: "config", query: "m=Qwen%2FQwen2.5-72B-Instruct" },
           },
           {
             id: "cfg-dsv3",
-            title: { tr: "DeepSeek V3 config.json", en: "DeepSeek V3 config.json" },
-            meta: { tr: "MLA rank, routed/shared experts", en: "MLA rank, routed & shared experts" },
-            badge: { tr: "MoE Config", en: "MoE Config" },
+            title: "DeepSeek V3 config.json",
+            meta: k("hub.l.cfgDsv3"),
+            badge: "MoE Config",
             target: { kind: "tool", page: "config", query: "m=deepseek-ai%2FDeepSeek-V3" },
           },
         ],
@@ -271,19 +257,16 @@ export const DEV_TREE: Level1Pillar[] = [
       {
         id: "decode",
         navKey: "decode",
-        title: { tr: "İsim Çözücü", en: "Model Name Decoder" },
-        desc: {
-          tr: "Q4_K_M, AWQ, FP8, A3B, Instruct, GGUF gibi model adı etiketlerini tek ekranda çözer.",
-          en: "Decode cryptic suffixes like Q4_K_M, AWQ, FP8, A3B, GGUF, and Instruct instantly.",
-        },
-        keywords: ["decode", "isim", "çöz", "ad", "gguf", "awq", "gptq", "q4_k_m", "exl2", "ne demek", "suffix"],
+        title: k("nav.decode"),
+        desc: k("nav.desc.decode"),
+        keywords: ["decode", "isim", "coz", "ad", "gguf", "awq", "gptq", "q4_k_m", "exl2", "ne demek", "suffix"],
         target: { kind: "tool", page: "decode" },
         leaves: [
           {
             id: "dec-open",
-            title: { tr: "Etiket & Quant Çözücü", en: "Tag & Quant Decoder" },
-            meta: { tr: "Herhangi bir HF repo adını yapıştır", en: "Paste any Hugging Face model name" },
-            badge: { tr: "Çözücü", en: "Decoder" },
+            title: k("hub.l.decT"),
+            meta: k("hub.l.decM"),
+            badge: k("hub.badge.decoder"),
             target: { kind: "tool", page: "decode" },
           },
         ],
@@ -292,33 +275,30 @@ export const DEV_TREE: Level1Pillar[] = [
   },
   {
     id: "serve",
-    title: { tr: "Sun & Ölçekle", en: "Serve & Scale" },
-    sub: { tr: "vLLM · Kapasite · GPU", en: "vLLM · Planner · GPUs" },
+    title: k("hub.p.serve"),
+    sub: k("hub.p.serveSub"),
     accent: "emerald",
     branches: [
       {
         id: "vllm",
         navKey: "vllm",
-        title: { tr: "vLLM Başlatma", en: "vLLM Launch Flags" },
-        desc: {
-          tr: "Doğru tensor parallel, quantization ve bellek bayraklarını üretir; gerçek vLLM loglarını doğrular.",
-          en: "Generate optimal vLLM launch flags and cross-check real startup logs against the engine.",
-        },
-        keywords: ["vllm", "komut", "cli", "flag", "bayrak", "serve", "başlat", "log", "tp", "tensor parallel", "sun"],
+        title: k("nav.vllm"),
+        desc: k("nav.desc.vllm"),
+        keywords: ["vllm", "komut", "cli", "flag", "bayrak", "serve", "baslat", "log", "tp", "tensor parallel", "sun"],
         target: { kind: "tool", page: "vllm" },
         leaves: [
           {
             id: "vllm-72b",
-            title: { tr: "Qwen2.5 72B · 2× H100", en: "Qwen2.5 72B · 2× H100" },
-            meta: { tr: "TP=2 · üretim başlatma bayrakları", en: "TP=2 · production flags" },
-            badge: { tr: "TP=2", en: "TP=2" },
+            title: "Qwen2.5 72B · 2× H100",
+            meta: k("hub.l.vllm72"),
+            badge: "TP=2",
             target: { kind: "tool", page: "vllm", query: "m=Qwen%2FQwen2.5-72B-Instruct&gpu=h100-80&n=2" },
           },
           {
             id: "vllm-8b",
-            title: { tr: "Llama 3.1 8B · 4090", en: "Llama 3.1 8B · 4090" },
-            meta: { tr: "Tek kart hızlı kurulum & log testi", en: "Single-GPU command & log check" },
-            badge: { tr: "1× GPU", en: "1× GPU" },
+            title: "Llama 3.1 8B · 4090",
+            meta: k("hub.l.vllm8"),
+            badge: "1× GPU",
             target: { kind: "tool", page: "vllm", query: "m=meta-llama%2FLlama-3.1-8B-Instruct&gpu=rtx4090-24&n=1" },
           },
         ],
@@ -326,26 +306,23 @@ export const DEV_TREE: Level1Pillar[] = [
       {
         id: "serving",
         navKey: "serving",
-        title: { tr: "Serving Özeti", en: "Serving Brief" },
-        desc: {
-          tr: "Modelin reposundan chat template, tool/reasoning parser, sampling ve SGLang/vLLM bayraklarını çıkarır.",
-          en: "Extract chat templates, tool/reasoning parsers, quantization, and vLLM/SGLang flags from the repo.",
-        },
-        keywords: ["serving", "sglang", "parser", "tool", "reasoning", "chat template", "sampling", "mtp", "reçete", "production"],
+        title: k("nav.serving"),
+        desc: k("nav.desc.serving"),
+        keywords: ["serving", "sglang", "parser", "tool", "reasoning", "chat template", "sampling", "mtp", "recete", "production"],
         target: { kind: "tool", page: "serving" },
         leaves: [
           {
             id: "srv-qwen3",
-            title: { tr: "Qwen3 32B Serving", en: "Qwen3 32B Serving" },
-            meta: { tr: "Reasoning parser + vLLM/SGLang CLI", en: "Reasoning parser + vLLM/SGLang CLI" },
-            badge: { tr: "vLLM + SGLang", en: "vLLM + SGLang" },
+            title: "Qwen3 32B Serving",
+            meta: "Reasoning parser + vLLM/SGLang CLI",
+            badge: "vLLM + SGLang",
             target: { kind: "tool", page: "serving", query: "m=Qwen%2FQwen3-32B" },
           },
           {
             id: "srv-dsv3",
-            title: { tr: "DeepSeek V3 Serving", en: "DeepSeek V3 Serving" },
-            meta: { tr: "FP8 tensör tespiti + MTP katmanları", en: "FP8 tensor detection + MTP layers" },
-            badge: { tr: "MTP", en: "MTP" },
+            title: "DeepSeek V3 Serving",
+            meta: k("hub.l.srvDsv3"),
+            badge: "MTP",
             target: { kind: "tool", page: "serving", query: "m=deepseek-ai%2FDeepSeek-V3" },
           },
         ],
@@ -353,26 +330,23 @@ export const DEV_TREE: Level1Pillar[] = [
       {
         id: "plan",
         navKey: "plan",
-        title: { tr: "Kapasite Planla", en: "Capacity Planner" },
-        desc: {
-          tr: "Hedef RPS, TTFT ve TPOT değerlerini gereken replika ve toplam GPU sayısına dönüştürür.",
-          en: "Turn target RPS, TTFT, and TPOT latency budgets into concrete replica and GPU counts.",
-        },
-        keywords: ["plan", "kapasite", "trafik", "rps", "replika", "kaç gpu", "ölçek", "scale", "ttft", "tpot", "slo", "latency"],
+        title: k("nav.plan"),
+        desc: k("nav.desc.plan"),
+        keywords: ["plan", "kapasite", "trafik", "rps", "replika", "kac gpu", "olcek", "scale", "ttft", "tpot", "slo", "latency"],
         target: { kind: "tool", page: "plan" },
         leaves: [
           {
             id: "plan-70b",
-            title: { tr: "70B · 10 RPS · H100", en: "70B · 10 RPS · H100" },
-            meta: { tr: "FP8 kurumsal üretim yükü", en: "FP8 enterprise workload" },
-            badge: { tr: "10 RPS", en: "10 RPS" },
+            title: "70B · 10 RPS · H100",
+            meta: k("hub.l.plan70"),
+            badge: "10 RPS",
             target: { kind: "tool", page: "plan", query: "m=meta-llama%2FLlama-3.3-70B-Instruct&gpu=h100-80&rps=10&wd=fp8" },
           },
           {
             id: "plan-8b",
-            title: { tr: "8B · 40 RPS · L40S", en: "8B · 40 RPS · L40S" },
-            meta: { tr: "Yüksek eşzamanlı düşük gecikme", en: "High-concurrency low latency" },
-            badge: { tr: "40 RPS", en: "40 RPS" },
+            title: "8B · 40 RPS · L40S",
+            meta: k("hub.l.plan8"),
+            badge: "40 RPS",
             target: { kind: "tool", page: "plan", query: "m=meta-llama%2FLlama-3.1-8B-Instruct&gpu=l40s-48&rps=40&wd=fp8" },
           },
         ],
@@ -380,33 +354,30 @@ export const DEV_TREE: Level1Pillar[] = [
       {
         id: "gpucompare",
         navKey: "gpucompare",
-        title: { tr: "GPU Kıyasla", en: "Compare GPUs" },
-        desc: {
-          tr: "Veri merkezi, iş istasyonu ve Apple Silicon GPU'ların VRAM, bant genişliği ve TFLOPS kıyası.",
-          en: "Compare VRAM, memory bandwidth, FP8/BF16 TFLOPS, and specs across datacenter & local GPUs.",
-        },
-        keywords: ["gpu", "gpu compare", "h100", "h200", "b200", "b300", "mi300x", "l40s", "4090", "5090", "m4", "vs", "donanım"],
+        title: k("nav.gpucompare"),
+        desc: k("nav.desc.gpucompare"),
+        keywords: ["gpu", "gpu compare", "h100", "h200", "b200", "b300", "mi300x", "l40s", "4090", "5090", "m4", "vs", "donanim"],
         target: { kind: "tool", page: "gpucompare" },
         leaves: [
           {
             id: "gcmp-nv",
-            title: { tr: "H100 vs H200 vs B200", en: "H100 vs H200 vs B200" },
-            meta: { tr: "NVIDIA veri merkezi nesil farkı", en: "NVIDIA datacenter generations" },
-            badge: { tr: "NVIDIA DC", en: "NVIDIA DC" },
+            title: "H100 vs H200 vs B200",
+            meta: k("hub.l.gcmpNv"),
+            badge: "NVIDIA DC",
             target: { kind: "tool", page: "gpucompare", query: "g=h100-80,h200-141,b200-192" },
           },
           {
             id: "gcmp-amd",
-            title: { tr: "B200 vs MI300X vs MI355X", en: "B200 vs MI300X vs MI355X" },
-            meta: { tr: "Bant genişliği & FP8/FP4 tavanı", en: "Bandwidth & FP8/FP4 compute" },
-            badge: { tr: "DC Amiral", en: "Flagships" },
+            title: "B200 vs MI300X vs MI355X",
+            meta: k("hub.l.gcmpAmd"),
+            badge: k("hub.badge.flagships"),
             target: { kind: "tool", page: "gpucompare", query: "g=b200-192,mi300x-192,mi355x-288" },
           },
           {
             id: "gcmp-local",
-            title: { tr: "RTX 4090 vs 5090 vs M4 Max", en: "RTX 4090 vs 5090 vs M4 Max" },
-            meta: { tr: "Masaüstü & unified bellek kıyası", en: "Desktop & unified memory" },
-            badge: { tr: "Yerel", en: "Local" },
+            title: "RTX 4090 vs 5090 vs M4 Max",
+            meta: k("hub.l.gcmpLocal"),
+            badge: k("hub.badge.localShort"),
             target: { kind: "tool", page: "gpucompare", query: "g=rtx4090-24,rtx5090-32,apple-m4max-128" },
           },
         ],
@@ -415,58 +386,52 @@ export const DEV_TREE: Level1Pillar[] = [
   },
   {
     id: "learn",
-    title: { tr: "Öğren & Keşfet", en: "Learn & Guides" },
-    sub: { tr: "3D Rehber · Kılavuzlar", en: "3D Explainer · Reference" },
+    title: k("hub.p.learn"),
+    sub: k("hub.p.learnSub"),
     accent: "indigo",
     branches: [
       {
         id: "learn3d",
-        title: { tr: "3D İnteraktif Rehber", en: "3D Visual Explainer" },
-        desc: {
-          tr: "Ağırlıklar, KV cache, paralellik ve GPU sınırlarını 3 boyutlu sahneyle sıfırdan anlatır.",
-          en: "Interactive 3D scroll walkthrough explaining weights, KV cache, and multi-GPU parallelism.",
-        },
-        keywords: ["öğren", "learn", "3d", "rehber", "nedir", "başlangıç", "101", "görsel", "explainer"],
+        title: k("nav.learn"),
+        desc: k("nav.desc.learn"),
+        keywords: ["ogren", "learn", "3d", "rehber", "nedir", "baslangic", "101", "gorsel", "explainer"],
         target: { kind: "external", file: "learn.html" },
         leaves: [
           {
             id: "learn-open",
-            title: { tr: "LLM 101 · 3D Deneyim", en: "LLM 101 · 3D Experience" },
-            meta: { tr: "Etkileşimli bölümler (Three.js)", en: "Interactive chapters (Three.js)" },
-            badge: { tr: "3D", en: "3D" },
+            title: k("hub.l.learnT"),
+            meta: k("hub.l.learnM"),
+            badge: "3D",
             target: { kind: "external", file: "learn.html" },
           },
         ],
       },
       {
         id: "guides",
-        title: { tr: "Referans Kılavuzlar", en: "Reference Guides" },
-        desc: {
-          tr: "Aynı doğrulanmış motordan üretilmiş model, GPU ve KV cache / quantization kılavuzları.",
-          en: "Engine-generated reference pages for preset models, GPUs, KV cache, attention, and quantization.",
-        },
-        keywords: ["kılavuz", "guide", "kavram", "concept", "attention", "quantization", "modeller", "gpular", "doküman"],
+        title: k("nav.guides"),
+        desc: k("hub.b.guidesDesc"),
+        keywords: ["kilavuz", "guide", "kavram", "concept", "attention", "quantization", "modeller", "gpular", "dokuman"],
         target: { kind: "external", file: CONCEPTS_HUB },
         leaves: [
           {
             id: "guide-models",
-            title: { tr: "Model Kılavuzları", en: "Model Guides" },
-            meta: { tr: "Popüler modellerin hazır VRAM profilleri", en: "Ready-made VRAM profiles per model" },
-            badge: { tr: "Modeller", en: "Models" },
+            title: k("hub.l.gModelsT"),
+            meta: k("hub.l.gModelsM"),
+            badge: k("hub.badge.models"),
             target: { kind: "external", file: MODELS_HUB },
           },
           {
             id: "guide-gpus",
-            title: { tr: "GPU Kılavuzları", en: "GPU Guides" },
-            meta: { tr: "Her kartın hangi modelleri çalıştırdığı", en: "What fits on every popular GPU" },
-            badge: { tr: "GPU'lar", en: "GPUs" },
+            title: k("hub.l.gGpusT"),
+            meta: k("hub.l.gGpusM"),
+            badge: k("hub.badge.gpus"),
             target: { kind: "external", file: GPUS_HUB },
           },
           {
             id: "guide-concepts",
-            title: { tr: "Kavramlar", en: "Core Concepts" },
-            meta: { tr: "KV Cache · GQA/MLA · Quantization", en: "KV Cache · GQA/MLA · Quantization" },
-            badge: { tr: "Kavram", en: "Concepts" },
+            title: k("hub.l.gConceptsT"),
+            meta: "KV Cache · GQA/MLA · Quantization",
+            badge: k("hub.badge.concepts"),
             target: { kind: "external", file: CONCEPTS_HUB },
           },
         ],
