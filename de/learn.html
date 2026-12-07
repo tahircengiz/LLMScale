@@ -136,9 +136,16 @@
       @keyframes bob { 0%,100% { transform: translate(-50%,0); opacity: .55; } 50% { transform: translate(-50%,6px); opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { #scrollhint { animation: none; } }
       @media (max-width: 620px) { .card { margin: 0 12px; } #bars { display: none; } }
+      @media (scripting: none) {
+        #c, #chrome, #scrollhint, #bars { display: none; }
+        #hero { position: relative; min-height: auto; padding: 64px 32px 24px; pointer-events: auto; }
+        #hero .stack { position: static; }
+        section { min-height: auto; padding: 14px 0; }
+        .card { opacity: 1; transform: none; }
+      }
     </style>
-    <script type="module" crossorigin src="/LLMScale/assets/learn-y8RumMXj.js"></script>
-    <link rel="modulepreload" crossorigin href="/LLMScale/assets/langPath-CMbfR8fD.js">
+    <script type="module" crossorigin src="/LLMScale/assets/learn-DgB375CU.js"></script>
+    <link rel="modulepreload" crossorigin href="/LLMScale/assets/langPath-DVdA8Iq6.js">
     <!-- prerender: language alternates and structured data -->
     <link rel="alternate" hreflang="en" href="https://tahircengiz.github.io/LLMScale/learn.html" />
     <link rel="alternate" hreflang="tr" href="https://tahircengiz.github.io/LLMScale/tr/learn.html" />
@@ -154,25 +161,27 @@
     <link rel="alternate" hreflang="ja" href="https://tahircengiz.github.io/LLMScale/ja/learn.html" />
     <link rel="alternate" hreflang="x-default" href="https://tahircengiz.github.io/LLMScale/learn.html" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/de/"},{"@type":"ListItem","position":2,"name":"LLM 101 — So funktioniert ein LLM, visualisiert","item":"https://tahircengiz.github.io/LLMScale/de/learn.html"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"LLM 101 — So funktioniert ein LLM, visualisiert","url":"https://tahircengiz.github.io/LLMScale/de/learn.html","description":"Ein interaktiver, animierter Rundgang dazu, wie ein Large Language Model aus einem Satz das nächste Wort macht – Tokenisierung, Einbettungen, Aufmerksamkeit, Schichten und Sampling, als neuronale 3D-Konstellation.","inLanguage":"de","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/de/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-11-20T13:10:40+03:00"}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"LLM 101 — So funktioniert ein LLM, visualisiert","url":"https://tahircengiz.github.io/LLMScale/de/learn.html","description":"Ein interaktiver, animierter Rundgang dazu, wie ein Large Language Model aus einem Satz das nächste Wort macht – Tokenisierung, Einbettungen, Aufmerksamkeit, Schichten und Sampling, als neuronale 3D-Konstellation.","inLanguage":"de","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/de/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-05T23:30:49+03:00"}</script>
   </head>
   <body>
     <canvas id="c"></canvas>
     <div class="grain"></div>
     <div class="vign"></div>
 
-    <a id="brand" href="index.html">← <b>LLMScale</b></a>
+    <a id="brand" href="./">← <b>LLMScale</b></a>
     <div id="chrome"><button id="lang">EN</button></div>
 
+    <main>
     <div id="hero"><div class="stack">
       <div class="kicker" data-i18n="kicker">// EIN SPRACHMODELL ALS KONSTELLATION</div>
-      <h1>A MACHINE<br />READS YOUR <span class="p">WORDS</span></h1>
+      <h1 data-i18n-html="h1">EINE MASCHINE<br />LIEST IHRE <span class="p">WORTE</span></h1>
       <p class="sub" data-i18n="sub">Ein Satz wird zu einer Konstellation aus Knoten. Ziehen, tippen, auslösen – dann hineinscrollen.</p>
       <div class="hint2" data-i18n="hint">⊹ ZIEHEN · ZEIGEN · KLICKEN · SCROLLEN</div>
     </div></div>
 
     <div id="scroll"><section data-i="0"></section><section data-i="1"><div class="card"><div class="eyebrow">01 · PROMPT</div><h2>Alles beginnt mit einem <em>Satz</em></h2><p>Sie geben dem Modell einen Text: <b>„The cat sat on the mat.“</b> Es liest keine Buchstaben – es bereitet sich darauf vor, bedeutungstragende Stücke zu sehen.</p></div></section><section data-i="2"><div class="card"><div class="eyebrow">02 · TOKENISIERUNG</div><h2>Der Text wird in <em>Token</em> zerlegt</h2><p>Der Satz wird in Stücke zerschnitten, und jedes Stück wird einer Zahl zugeordnet (<b>ID</b>). Ab hier arbeitet das Modell mit Zahlen, nicht mit Wörtern.</p></div></section><section data-i="3"><div class="card"><div class="eyebrow">03 · EINBETTUNG</div><h2>Jedes Token wird zu einem <em>Vektor</em></h2><p>Jede ID wird zu einem Punkt in einem hochdimensionalen <b>Bedeutungsraum</b>. Ähnliche Bedeutungen liegen nah beieinander.</p></div></section><section data-i="4"><div class="card"><div class="eyebrow">04 · AUFMERKSAMKEIT</div><h2>Die Token <em>sehen einander an</em></h2><p>Jedes Token berechnet, <b>wie viel Aufmerksamkeit</b> es den anderen schenkt. Mit einer kausalen Maske sieht ein Token nur die Token vor sich.</p></div></section><section data-i="5"><div class="card"><div class="eyebrow">05 · SCHICHTEN</div><h2>Derselbe Block, <em>tief gestapelt</em></h2><p>Aufmerksamkeit + Feedforward wiederholen sich, Dutzende Male übereinander gestapelt (z. B. <b>×32</b>). Jeder Durchlauf verfeinert die Repräsentation.</p></div></section><section data-i="6"><div class="card"><div class="eyebrow">06 · VORHERSAGE</div><h2>Das <em>wahrscheinlichste</em> nächste Token</h2><p>Die letzte Schicht bewertet das gesamte Vokabular und macht daraus eine <b>Wahrscheinlichkeitsverteilung</b>. Das oberste Token wird gewählt (oder per Sampling gezogen).</p></div></section><section data-i="7"><div class="card"><div class="eyebrow">07 · AUTOREGRESSION</div><h2>Die Vorhersage <em>fließt zurück</em></h2><p>Das gewählte Token wird angehängt, und der ganze Prozess läuft <b>erneut</b>. Wort für Wort entsteht so der Text.</p></div></section><section data-i="8"><div class="card"><div class="eyebrow">08 · SKALIERUNG</div><h2>Jetzt im Maßstab von <em>Milliarden</em></h2><p>Hinter diesem winzigen Netz stecken in Wahrheit <b>Milliarden Parameter</b> – genau deshalb zählt VRAM. Passt Ihr Modell auf eine GPU?</p></div></section></div>
     <div id="bars"></div>
+    </main>
     <div id="scrollhint" data-i18n="scrollHint">SCROLLEN ↓</div>
 
   </body>

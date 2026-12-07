@@ -136,9 +136,16 @@
       @keyframes bob { 0%,100% { transform: translate(-50%,0); opacity: .55; } 50% { transform: translate(-50%,6px); opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { #scrollhint { animation: none; } }
       @media (max-width: 620px) { .card { margin: 0 12px; } #bars { display: none; } }
+      @media (scripting: none) {
+        #c, #chrome, #scrollhint, #bars { display: none; }
+        #hero { position: relative; min-height: auto; padding: 64px 32px 24px; pointer-events: auto; }
+        #hero .stack { position: static; }
+        section { min-height: auto; padding: 14px 0; }
+        .card { opacity: 1; transform: none; }
+      }
     </style>
-    <script type="module" crossorigin src="/LLMScale/assets/learn-y8RumMXj.js"></script>
-    <link rel="modulepreload" crossorigin href="/LLMScale/assets/langPath-CMbfR8fD.js">
+    <script type="module" crossorigin src="/LLMScale/assets/learn-DgB375CU.js"></script>
+    <link rel="modulepreload" crossorigin href="/LLMScale/assets/langPath-DVdA8Iq6.js">
     <!-- prerender: language alternates and structured data -->
     <link rel="alternate" hreflang="en" href="https://tahircengiz.github.io/LLMScale/learn.html" />
     <link rel="alternate" hreflang="tr" href="https://tahircengiz.github.io/LLMScale/tr/learn.html" />
@@ -154,25 +161,27 @@
     <link rel="alternate" hreflang="ja" href="https://tahircengiz.github.io/LLMScale/ja/learn.html" />
     <link rel="alternate" hreflang="x-default" href="https://tahircengiz.github.io/LLMScale/learn.html" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/fr/"},{"@type":"ListItem","position":2,"name":"LLM 101 — comment fonctionne un LLM, en images","item":"https://tahircengiz.github.io/LLMScale/fr/learn.html"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"LLM 101 — comment fonctionne un LLM, en images","url":"https://tahircengiz.github.io/LLMScale/fr/learn.html","description":"Une visite interactive et animée de la façon dont un grand modèle de langage transforme une phrase en mot suivant — tokenisation, embeddings, attention, couches et échantillonnage, sous la forme d'une constellation neuronale en 3D.","inLanguage":"fr","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/fr/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-11-20T13:10:40+03:00"}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"LLM 101 — comment fonctionne un LLM, en images","url":"https://tahircengiz.github.io/LLMScale/fr/learn.html","description":"Une visite interactive et animée de la façon dont un grand modèle de langage transforme une phrase en mot suivant — tokenisation, embeddings, attention, couches et échantillonnage, sous la forme d'une constellation neuronale en 3D.","inLanguage":"fr","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/fr/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-05T23:30:49+03:00"}</script>
   </head>
   <body>
     <canvas id="c"></canvas>
     <div class="grain"></div>
     <div class="vign"></div>
 
-    <a id="brand" href="index.html">← <b>LLMScale</b></a>
+    <a id="brand" href="./">← <b>LLMScale</b></a>
     <div id="chrome"><button id="lang">EN</button></div>
 
+    <main>
     <div id="hero"><div class="stack">
       <div class="kicker" data-i18n="kicker">// UN MODÈLE DE LANGAGE, EN CONSTELLATION</div>
-      <h1>A MACHINE<br />READS YOUR <span class="p">WORDS</span></h1>
+      <h1 data-i18n-html="h1">UNE MACHINE<br />LIT VOS <span class="p">MOTS</span></h1>
       <p class="sub" data-i18n="sub">Une phrase devient une constellation de nœuds. Faites glisser, touchez, déclenchez — puis faites défiler pour y entrer.</p>
       <div class="hint2" data-i18n="hint">⊹ GLISSER · SURVOLER · CLIQUER · DÉFILER</div>
     </div></div>
 
     <div id="scroll"><section data-i="0"></section><section data-i="1"><div class="card"><div class="eyebrow">01 · PROMPT</div><h2>Tout commence par une <em>phrase</em></h2><p>Vous donnez un texte au modèle : <b>« The cat sat on the mat. »</b> Il ne lira pas de lettres — il se prépare à y voir des fragments porteurs de sens.</p></div></section><section data-i="2"><div class="card"><div class="eyebrow">02 · TOKENISATION</div><h2>Le texte est divisé en <em>jetons</em></h2><p>La phrase est découpée en fragments, chacun associé à un nombre (<b>ID</b>). À partir de là, le modèle travaille avec des nombres, pas avec des mots.</p></div></section><section data-i="3"><div class="card"><div class="eyebrow">03 · EMBEDDING</div><h2>Chaque jeton devient un <em>vecteur</em></h2><p>Chaque ID devient un point dans un <b>espace sémantique</b> de grande dimension. Les significations voisines se retrouvent proches les unes des autres.</p></div></section><section data-i="4"><div class="card"><div class="eyebrow">04 · ATTENTION</div><h2>Les jetons <em>se regardent entre eux</em></h2><p>Chaque jeton calcule <b>quelle attention accorder</b> aux autres. Avec un masque causal, un jeton ne regarde que ceux qui le précèdent.</p></div></section><section data-i="5"><div class="card"><div class="eyebrow">05 · COUCHES</div><h2>Le même bloc, <em>empilé en profondeur</em></h2><p>Attention + couche feedforward : le bloc se répète, empilé des dizaines de fois (par exemple <b>×32</b>). Chaque passage affine la représentation.</p></div></section><section data-i="6"><div class="card"><div class="eyebrow">06 · PRÉDICTION</div><h2>Le prochain jeton le plus <em>probable</em></h2><p>La dernière couche attribue un score à tout le vocabulaire pour en tirer une <b>distribution de probabilité</b>. Le jeton en tête est choisi (ou échantillonné).</p></div></section><section data-i="7"><div class="card"><div class="eyebrow">07 · AUTORÉGRESSION</div><h2>La prédiction <em>est réinjectée</em></h2><p>Le jeton choisi est ajouté à la suite, et tout le processus s'exécute <b>à nouveau</b>. Mot après mot, c'est ainsi que le texte est généré.</p></div></section><section data-i="8"><div class="card"><div class="eyebrow">08 · ÉCHELLE</div><h2>Maintenant, à l'échelle des <em>milliards</em></h2><p>Ce minuscule réseau compte en réalité des <b>milliards de paramètres</b> — et c'est justement pour cela que la VRAM est importante. Votre modèle tient-il sur un GPU ?</p></div></section></div>
     <div id="bars"></div>
+    </main>
     <div id="scrollhint" data-i18n="scrollHint">DÉFILER ↓</div>
 
   </body>

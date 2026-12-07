@@ -136,9 +136,16 @@
       @keyframes bob { 0%,100% { transform: translate(-50%,0); opacity: .55; } 50% { transform: translate(-50%,6px); opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { #scrollhint { animation: none; } }
       @media (max-width: 620px) { .card { margin: 0 12px; } #bars { display: none; } }
+      @media (scripting: none) {
+        #c, #chrome, #scrollhint, #bars { display: none; }
+        #hero { position: relative; min-height: auto; padding: 64px 32px 24px; pointer-events: auto; }
+        #hero .stack { position: static; }
+        section { min-height: auto; padding: 14px 0; }
+        .card { opacity: 1; transform: none; }
+      }
     </style>
-    <script type="module" crossorigin src="/LLMScale/assets/learn-y8RumMXj.js"></script>
-    <link rel="modulepreload" crossorigin href="/LLMScale/assets/langPath-CMbfR8fD.js">
+    <script type="module" crossorigin src="/LLMScale/assets/learn-DgB375CU.js"></script>
+    <link rel="modulepreload" crossorigin href="/LLMScale/assets/langPath-DVdA8Iq6.js">
     <!-- prerender: language alternates and structured data -->
     <link rel="alternate" hreflang="en" href="https://tahircengiz.github.io/LLMScale/learn.html" />
     <link rel="alternate" hreflang="tr" href="https://tahircengiz.github.io/LLMScale/tr/learn.html" />
@@ -154,25 +161,27 @@
     <link rel="alternate" hreflang="ja" href="https://tahircengiz.github.io/LLMScale/ja/learn.html" />
     <link rel="alternate" hreflang="x-default" href="https://tahircengiz.github.io/LLMScale/learn.html" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/ja/"},{"@type":"ListItem","position":2,"name":"LLM 入門 — LLM の仕組みを図解","item":"https://tahircengiz.github.io/LLMScale/ja/learn.html"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"LLM 入門 — LLM の仕組みを図解","url":"https://tahircengiz.github.io/LLMScale/ja/learn.html","description":"大規模言語モデルが文から次の単語を導き出すまでを、インタラクティブなアニメーションでたどります。トークン化、埋め込み、アテンション、層、サンプリングを、3D で描いたニューロンの星座として表現しています。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/ja/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-11-20T13:10:40+03:00"}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"LLM 入門 — LLM の仕組みを図解","url":"https://tahircengiz.github.io/LLMScale/ja/learn.html","description":"大規模言語モデルが文から次の単語を導き出すまでを、インタラクティブなアニメーションでたどります。トークン化、埋め込み、アテンション、層、サンプリングを、3D で描いたニューロンの星座として表現しています。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/ja/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-05T23:30:49+03:00"}</script>
   </head>
   <body>
     <canvas id="c"></canvas>
     <div class="grain"></div>
     <div class="vign"></div>
 
-    <a id="brand" href="index.html">← <b>LLMScale</b></a>
+    <a id="brand" href="./">← <b>LLMScale</b></a>
     <div id="chrome"><button id="lang">EN</button></div>
 
+    <main>
     <div id="hero"><div class="stack">
       <div class="kicker" data-i18n="kicker">// 星座として描く言語モデル</div>
-      <h1>A MACHINE<br />READS YOUR <span class="p">WORDS</span></h1>
+      <h1 data-i18n-html="h1">機械が<br />あなたの<span class="p">言葉</span>を読む</h1>
       <p class="sub" data-i18n="sub">1 つの文が、ノードでできた星座になります。ドラッグ、タッチ、発火を試してから、スクロールして中へ進みましょう。</p>
       <div class="hint2" data-i18n="hint">⊹ ドラッグ · ホバー · クリック · スクロール</div>
     </div></div>
 
     <div id="scroll"><section data-i="0"></section><section data-i="1"><div class="card"><div class="eyebrow">01 · プロンプト</div><h2>始まりは 1 つの<em>文</em></h2><p>モデルにテキストを渡します：<b>「The cat sat on the mat.」</b>モデルは文字を読むのではなく、意味のある断片として捉える準備をします。</p></div></section><section data-i="2"><div class="card"><div class="eyebrow">02 · トークン化</div><h2>テキストを<em>トークン</em>に分割</h2><p>文は断片に切り分けられ、それぞれが数値（<b>ID</b>）に対応付けられます。ここから先、モデルが扱うのは単語ではなく数値です。</p></div></section><section data-i="3"><div class="card"><div class="eyebrow">03 · 埋め込み</div><h2>各トークンが<em>ベクトル</em>に</h2><p>各 ID は、高次元の<b>意味空間</b>の中の 1 点になります。意味が似ているものほど近くに配置されます。</p></div></section><section data-i="4"><div class="card"><div class="eyebrow">04 · アテンション</div><h2>トークン同士が<em>参照し合う</em></h2><p>各トークンは、ほかのトークンに<b>どれだけ注意を向けるか</b>を計算します。因果マスクがあるため、各トークンが参照できるのは自分より前のトークンだけです。</p></div></section><section data-i="5"><div class="card"><div class="eyebrow">05 · 層</div><h2>同じブロックを<em>何層にも積み重ねる</em></h2><p>アテンション + フィードフォワード層のブロックが繰り返され、数十層に積み重なります（例：<b>×32</b>）。層を通るたびに表現が洗練されていきます。</p></div></section><section data-i="6"><div class="card"><div class="eyebrow">06 · 予測</div><h2>次に来る<em>確率が最も高い</em>トークン</h2><p>最終層は語彙全体にスコアを付け、<b>確率分布</b>に変換します。最上位のトークンが選ばれます（またはサンプリングされます）。</p></div></section><section data-i="7"><div class="card"><div class="eyebrow">07 · 自己回帰</div><h2>予測が<em>入力に戻る</em></h2><p>選ばれたトークンが末尾に追加され、処理全体が<b>もう一度</b>実行されます。こうして 1 語ずつテキストが生成されます。</p></div></section><section data-i="8"><div class="card"><div class="eyebrow">08 · スケール</div><h2>これを<em>数十億</em>規模で</h2><p>この小さなネットワークは、実際には<b>数十億個のパラメータ</b>です。だからこそ VRAM が重要になります。お使いのモデルは GPU に収まりますか？</p></div></section></div>
     <div id="bars"></div>
+    </main>
     <div id="scrollhint" data-i18n="scrollHint">スクロール ↓</div>
 
   </body>

@@ -136,9 +136,16 @@
       @keyframes bob { 0%,100% { transform: translate(-50%,0); opacity: .55; } 50% { transform: translate(-50%,6px); opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { #scrollhint { animation: none; } }
       @media (max-width: 620px) { .card { margin: 0 12px; } #bars { display: none; } }
+      @media (scripting: none) {
+        #c, #chrome, #scrollhint, #bars { display: none; }
+        #hero { position: relative; min-height: auto; padding: 64px 32px 24px; pointer-events: auto; }
+        #hero .stack { position: static; }
+        section { min-height: auto; padding: 14px 0; }
+        .card { opacity: 1; transform: none; }
+      }
     </style>
-    <script type="module" crossorigin src="/LLMScale/assets/learn-y8RumMXj.js"></script>
-    <link rel="modulepreload" crossorigin href="/LLMScale/assets/langPath-CMbfR8fD.js">
+    <script type="module" crossorigin src="/LLMScale/assets/learn-DgB375CU.js"></script>
+    <link rel="modulepreload" crossorigin href="/LLMScale/assets/langPath-DVdA8Iq6.js">
     <!-- prerender: language alternates and structured data -->
     <link rel="alternate" hreflang="en" href="https://tahircengiz.github.io/LLMScale/learn.html" />
     <link rel="alternate" hreflang="tr" href="https://tahircengiz.github.io/LLMScale/tr/learn.html" />
@@ -154,25 +161,27 @@
     <link rel="alternate" hreflang="ja" href="https://tahircengiz.github.io/LLMScale/ja/learn.html" />
     <link rel="alternate" hreflang="x-default" href="https://tahircengiz.github.io/LLMScale/learn.html" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/ru/"},{"@type":"ListItem","position":2,"name":"LLM 101 — как работает LLM, наглядно","item":"https://tahircengiz.github.io/LLMScale/ru/learn.html"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"LLM 101 — как работает LLM, наглядно","url":"https://tahircengiz.github.io/LLMScale/ru/learn.html","description":"Интерактивная анимированная экскурсия по тому, как большая языковая модель превращает предложение в следующее слово: токенизация, эмбеддинги, внимание, слои и сэмплирование в виде нейронного 3D-созвездия.","inLanguage":"ru","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/ru/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-11-20T13:10:40+03:00"}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"LLM 101 — как работает LLM, наглядно","url":"https://tahircengiz.github.io/LLMScale/ru/learn.html","description":"Интерактивная анимированная экскурсия по тому, как большая языковая модель превращает предложение в следующее слово: токенизация, эмбеддинги, внимание, слои и сэмплирование в виде нейронного 3D-созвездия.","inLanguage":"ru","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/ru/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-05T23:30:49+03:00"}</script>
   </head>
   <body>
     <canvas id="c"></canvas>
     <div class="grain"></div>
     <div class="vign"></div>
 
-    <a id="brand" href="index.html">← <b>LLMScale</b></a>
+    <a id="brand" href="./">← <b>LLMScale</b></a>
     <div id="chrome"><button id="lang">EN</button></div>
 
+    <main>
     <div id="hero"><div class="stack">
       <div class="kicker" data-i18n="kicker">// ЯЗЫКОВАЯ МОДЕЛЬ В ВИДЕ СОЗВЕЗДИЯ</div>
-      <h1>A MACHINE<br />READS YOUR <span class="p">WORDS</span></h1>
+      <h1 data-i18n-html="h1">МАШИНА<br />ЧИТАЕТ ВАШИ <span class="p">СЛОВА</span></h1>
       <p class="sub" data-i18n="sub">Предложение превращается в созвездие узлов. Перетаскивайте, касайтесь, запускайте импульсы — а затем прокрутите страницу, чтобы попасть внутрь.</p>
       <div class="hint2" data-i18n="hint">⊹ ПЕРЕТАЩИТЬ · НАВЕСТИ · НАЖАТЬ · ПРОКРУТИТЬ</div>
     </div></div>
 
     <div id="scroll"><section data-i="0"></section><section data-i="1"><div class="card"><div class="eyebrow">01 · ПРОМПТ</div><h2>Все начинается с <em>предложения</em></h2><p>Вы передаете модели текст: <b>«The cat sat on the mat.»</b> Букв она не читает — она готовится увидеть в нем осмысленные фрагменты.</p></div></section><section data-i="2"><div class="card"><div class="eyebrow">02 · ТОКЕНИЗАЦИЯ</div><h2>Текст делится на <em>токены</em></h2><p>Предложение разрезается на фрагменты, и каждому сопоставляется число — <b>идентификатор</b> (ID). Дальше модель работает с числами, а не со словами.</p></div></section><section data-i="3"><div class="card"><div class="eyebrow">03 · ЭМБЕДДИНГ</div><h2>Каждый токен становится <em>вектором</em></h2><p>Каждый идентификатор превращается в точку в многомерном <b>пространстве смыслов</b>. Близкие по смыслу токены оказываются рядом.</p></div></section><section data-i="4"><div class="card"><div class="eyebrow">04 · ВНИМАНИЕ</div><h2>Токены <em>смотрят друг на друга</em></h2><p>Каждый токен вычисляет, <b>сколько внимания уделить</b> остальным. С каузальной маской токен видит только те, что стоят перед ним.</p></div></section><section data-i="5"><div class="card"><div class="eyebrow">05 · СЛОИ</div><h2>Один и тот же блок <em>в глубоком стеке</em></h2><p>Внимание + полносвязный слой повторяются десятки раз подряд (например, <b>×32</b>). Каждый проход уточняет представление.</p></div></section><section data-i="6"><div class="card"><div class="eyebrow">06 · ПРЕДСКАЗАНИЕ</div><h2>Следующий наиболее <em>вероятный</em> токен</h2><p>Последний слой оценивает весь словарь и превращает оценки в <b>распределение вероятностей</b>. Выбирается самый вероятный токен (или он сэмплируется).</p></div></section><section data-i="7"><div class="card"><div class="eyebrow">07 · АВТОРЕГРЕССИЯ</div><h2>Предсказание <em>возвращается на вход</em></h2><p>Выбранный токен добавляется в конец, и весь процесс запускается <b>снова</b>. Так, слово за словом, и генерируется текст.</p></div></section><section data-i="8"><div class="card"><div class="eyebrow">08 · МАСШТАБ</div><h2>Теперь в масштабе <em>миллиардов</em></h2><p>На самом деле в этой крошечной сети <b>миллиарды параметров</b> — именно поэтому VRAM так важна. Поместится ли ваша модель на GPU?</p></div></section></div>
     <div id="bars"></div>
+    </main>
     <div id="scrollhint" data-i18n="scrollHint">ПРОКРУТИТЕ ↓</div>
 
   </body>

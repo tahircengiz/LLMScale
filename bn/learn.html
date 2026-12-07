@@ -136,9 +136,16 @@
       @keyframes bob { 0%,100% { transform: translate(-50%,0); opacity: .55; } 50% { transform: translate(-50%,6px); opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { #scrollhint { animation: none; } }
       @media (max-width: 620px) { .card { margin: 0 12px; } #bars { display: none; } }
+      @media (scripting: none) {
+        #c, #chrome, #scrollhint, #bars { display: none; }
+        #hero { position: relative; min-height: auto; padding: 64px 32px 24px; pointer-events: auto; }
+        #hero .stack { position: static; }
+        section { min-height: auto; padding: 14px 0; }
+        .card { opacity: 1; transform: none; }
+      }
     </style>
-    <script type="module" crossorigin src="/LLMScale/assets/learn-y8RumMXj.js"></script>
-    <link rel="modulepreload" crossorigin href="/LLMScale/assets/langPath-CMbfR8fD.js">
+    <script type="module" crossorigin src="/LLMScale/assets/learn-DgB375CU.js"></script>
+    <link rel="modulepreload" crossorigin href="/LLMScale/assets/langPath-DVdA8Iq6.js">
     <!-- prerender: language alternates and structured data -->
     <link rel="alternate" hreflang="en" href="https://tahircengiz.github.io/LLMScale/learn.html" />
     <link rel="alternate" hreflang="tr" href="https://tahircengiz.github.io/LLMScale/tr/learn.html" />
@@ -154,25 +161,27 @@
     <link rel="alternate" hreflang="ja" href="https://tahircengiz.github.io/LLMScale/ja/learn.html" />
     <link rel="alternate" hreflang="x-default" href="https://tahircengiz.github.io/LLMScale/learn.html" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/bn/"},{"@type":"ListItem","position":2,"name":"LLM 101 — একটি LLM কীভাবে কাজ করে, ছবিতে","item":"https://tahircengiz.github.io/LLMScale/bn/learn.html"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"LLM 101 — একটি LLM কীভাবে কাজ করে, ছবিতে","url":"https://tahircengiz.github.io/LLMScale/bn/learn.html","description":"একটি ইন্টারঅ্যাকটিভ, অ্যানিমেটেড যাত্রা: একটি বড় ভাষা মডেল কীভাবে একটি বাক্যকে পরের শব্দে পরিণত করে — টোকেনাইজেশন, এম্বেডিং, অ্যাটেনশন, লেয়ার ও স্যাম্পলিং, একটি 3D নিউরাল নক্ষত্রমণ্ডল হিসেবে।","inLanguage":"bn","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/bn/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-11-20T13:10:40+03:00"}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"LLM 101 — একটি LLM কীভাবে কাজ করে, ছবিতে","url":"https://tahircengiz.github.io/LLMScale/bn/learn.html","description":"একটি ইন্টারঅ্যাকটিভ, অ্যানিমেটেড যাত্রা: একটি বড় ভাষা মডেল কীভাবে একটি বাক্যকে পরের শব্দে পরিণত করে — টোকেনাইজেশন, এম্বেডিং, অ্যাটেনশন, লেয়ার ও স্যাম্পলিং, একটি 3D নিউরাল নক্ষত্রমণ্ডল হিসেবে।","inLanguage":"bn","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/bn/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-05T23:30:49+03:00"}</script>
   </head>
   <body>
     <canvas id="c"></canvas>
     <div class="grain"></div>
     <div class="vign"></div>
 
-    <a id="brand" href="index.html">← <b>LLMScale</b></a>
+    <a id="brand" href="./">← <b>LLMScale</b></a>
     <div id="chrome"><button id="lang">EN</button></div>
 
+    <main>
     <div id="hero"><div class="stack">
       <div class="kicker" data-i18n="kicker">// একটি ভাষা মডেল, নক্ষত্রমণ্ডল হিসেবে</div>
-      <h1>A MACHINE<br />READS YOUR <span class="p">WORDS</span></h1>
+      <h1 data-i18n-html="h1">একটি মেশিন<br />আপনার <span class="p">শব্দ</span> পড়ে</h1>
       <p class="sub" data-i18n="sub">একটি বাক্য নোডের এক নক্ষত্রমণ্ডলে পরিণত হয়। টেনে আনুন, স্পর্শ করুন, ফায়ার করুন — তারপর স্ক্রল করে ভেতরে যান।</p>
       <div class="hint2" data-i18n="hint">⊹ টানুন · হোভার · ক্লিক · স্ক্রল</div>
     </div></div>
 
     <div id="scroll"><section data-i="0"></section><section data-i="1"><div class="card"><div class="eyebrow">01 · প্রম্পট</div><h2>শুরু হয় একটি <em>বাক্য</em> দিয়ে</h2><p>আপনি মডেলকে টেক্সট দেন: <b>“The cat sat on the mat.”</b> মডেল অক্ষর পড়বে না — সে অর্থপূর্ণ টুকরো দেখার জন্য তৈরি হয়।</p></div></section><section data-i="2"><div class="card"><div class="eyebrow">02 · টোকেনাইজেশন</div><h2>টেক্সট <em>টোকেনে</em> ভাগ হয়</h2><p>বাক্যটিকে টুকরো টুকরো করা হয়, আর প্রতিটি টুকরোকে একটি সংখ্যার (<b>ID</b>) সাথে মেলানো হয়। এখান থেকে মডেল শব্দ নয়, সংখ্যা নিয়ে কাজ করে।</p></div></section><section data-i="3"><div class="card"><div class="eyebrow">03 · এম্বেডিং</div><h2>প্রতিটি টোকেন একটি <em>ভেক্টর</em> হয়ে যায়</h2><p>প্রতিটি ID বহুমাত্রিক একটি <b>অর্থের স্পেসে</b> একটি বিন্দুতে পরিণত হয়। কাছাকাছি অর্থগুলো একে অপরের কাছাকাছি এসে পড়ে।</p></div></section><section data-i="4"><div class="card"><div class="eyebrow">04 · অ্যাটেনশন</div><h2>টোকেনগুলো <em>একে অপরের দিকে তাকায়</em></h2><p>প্রতিটি টোকেন হিসাব করে অন্যগুলোর প্রতি তাকে <b>কতটা মনোযোগ দিতে হবে</b>। একটি causal mask থাকায় কোনো টোকেন কেবল তার আগের টোকেনগুলোর দিকেই তাকায়।</p></div></section><section data-i="5"><div class="card"><div class="eyebrow">05 · লেয়ার</div><h2>একই ব্লক, <em>অনেক গভীর পর্যন্ত সাজানো</em></h2><p>অ্যাটেনশন + ফিড-ফরোয়ার্ড ব্লকটি বারবার আসে, কয়েক ডজন বার একের ওপর এক সাজানো (যেমন <b>×32</b>)। প্রতিটি ধাপ উপস্থাপনাকে আরও নিখুঁত করে।</p></div></section><section data-i="6"><div class="card"><div class="eyebrow">06 · পূর্বাভাস</div><h2>পরের সবচেয়ে <em>সম্ভাব্য</em> টোকেন</h2><p>শেষ লেয়ার পুরো ভোকাবুলারিকে স্কোর করে একটি <b>সম্ভাবনা বণ্টনে</b> পরিণত করে। সবচেয়ে ওপরের টোকেনটি বেছে নেওয়া হয় (অথবা স্যাম্পল করা হয়)।</p></div></section><section data-i="7"><div class="card"><div class="eyebrow">07 · অটোরিগ্রেশন</div><h2>পূর্বাভাস <em>আবার ইনপুটে ফেরে</em></h2><p>বেছে নেওয়া টোকেনটি শেষে যোগ করা হয় এবং পুরো প্রক্রিয়াটি <b>আবার</b> চলে। শব্দের পর শব্দ, এভাবেই টেক্সট তৈরি হয়।</p></div></section><section data-i="8"><div class="card"><div class="eyebrow">08 · স্কেল</div><h2>এবার <em>বিলিয়নের</em> মাপে</h2><p>এই ছোট্ট নেটওয়ার্কটি আসলে <b>বহু বিলিয়ন প্যারামিটার</b> — ঠিক এ কারণেই VRAM গুরুত্বপূর্ণ। আপনার মডেল কি একটি GPU-তে ধরে?</p></div></section></div>
     <div id="bars"></div>
+    </main>
     <div id="scrollhint" data-i18n="scrollHint">স্ক্রল করুন ↓</div>
 
   </body>

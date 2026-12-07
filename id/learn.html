@@ -136,9 +136,16 @@
       @keyframes bob { 0%,100% { transform: translate(-50%,0); opacity: .55; } 50% { transform: translate(-50%,6px); opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { #scrollhint { animation: none; } }
       @media (max-width: 620px) { .card { margin: 0 12px; } #bars { display: none; } }
+      @media (scripting: none) {
+        #c, #chrome, #scrollhint, #bars { display: none; }
+        #hero { position: relative; min-height: auto; padding: 64px 32px 24px; pointer-events: auto; }
+        #hero .stack { position: static; }
+        section { min-height: auto; padding: 14px 0; }
+        .card { opacity: 1; transform: none; }
+      }
     </style>
-    <script type="module" crossorigin src="/LLMScale/assets/learn-y8RumMXj.js"></script>
-    <link rel="modulepreload" crossorigin href="/LLMScale/assets/langPath-CMbfR8fD.js">
+    <script type="module" crossorigin src="/LLMScale/assets/learn-DgB375CU.js"></script>
+    <link rel="modulepreload" crossorigin href="/LLMScale/assets/langPath-DVdA8Iq6.js">
     <!-- prerender: language alternates and structured data -->
     <link rel="alternate" hreflang="en" href="https://tahircengiz.github.io/LLMScale/learn.html" />
     <link rel="alternate" hreflang="tr" href="https://tahircengiz.github.io/LLMScale/tr/learn.html" />
@@ -154,25 +161,27 @@
     <link rel="alternate" hreflang="ja" href="https://tahircengiz.github.io/LLMScale/ja/learn.html" />
     <link rel="alternate" hreflang="x-default" href="https://tahircengiz.github.io/LLMScale/learn.html" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/id/"},{"@type":"ListItem","position":2,"name":"LLM 101 — cara kerja LLM, divisualisasikan","item":"https://tahircengiz.github.io/LLMScale/id/learn.html"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"LLM 101 — cara kerja LLM, divisualisasikan","url":"https://tahircengiz.github.io/LLMScale/id/learn.html","description":"Penjelajahan interaktif dan beranimasi tentang cara model bahasa besar mengubah sebuah kalimat menjadi kata berikutnya — tokenisasi, embedding, perhatian, lapisan, dan sampling, sebagai konstelasi neural 3D.","inLanguage":"id","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/id/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-11-20T13:10:40+03:00"}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"LLM 101 — cara kerja LLM, divisualisasikan","url":"https://tahircengiz.github.io/LLMScale/id/learn.html","description":"Penjelajahan interaktif dan beranimasi tentang cara model bahasa besar mengubah sebuah kalimat menjadi kata berikutnya — tokenisasi, embedding, perhatian, lapisan, dan sampling, sebagai konstelasi neural 3D.","inLanguage":"id","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/id/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-05T23:30:49+03:00"}</script>
   </head>
   <body>
     <canvas id="c"></canvas>
     <div class="grain"></div>
     <div class="vign"></div>
 
-    <a id="brand" href="index.html">← <b>LLMScale</b></a>
+    <a id="brand" href="./">← <b>LLMScale</b></a>
     <div id="chrome"><button id="lang">EN</button></div>
 
+    <main>
     <div id="hero"><div class="stack">
       <div class="kicker" data-i18n="kicker">// MODEL BAHASA, SEBAGAI KONSTELASI</div>
-      <h1>A MACHINE<br />READS YOUR <span class="p">WORDS</span></h1>
+      <h1 data-i18n-html="h1">SEBUAH MESIN<br />MEMBACA <span class="p">KATA-KATA</span> ANDA</h1>
       <p class="sub" data-i18n="sub">Sebuah kalimat menjadi konstelasi simpul. Seret, sentuh, picu — lalu gulir untuk masuk ke dalamnya.</p>
       <div class="hint2" data-i18n="hint">⊹ SERET · ARAHKAN KURSOR · KLIK · GULIR</div>
     </div></div>
 
     <div id="scroll"><section data-i="0"></section><section data-i="1"><div class="card"><div class="eyebrow">01 · PROMPT</div><h2>Semuanya dimulai dari sebuah <em>kalimat</em></h2><p>Anda memberikan teks kepada model: <b>“The cat sat on the mat.”</b> Model tidak membaca huruf — ia bersiap melihat potongan-potongan yang bermakna.</p></div></section><section data-i="2"><div class="card"><div class="eyebrow">02 · TOKENISASI</div><h2>Teks dipecah menjadi <em>token</em></h2><p>Kalimat dipotong menjadi beberapa bagian, dan masing-masing dipetakan ke sebuah angka (<b>ID</b>). Mulai dari sini, model bekerja dengan angka, bukan kata.</p></div></section><section data-i="3"><div class="card"><div class="eyebrow">03 · EMBEDDING</div><h2>Setiap token menjadi sebuah <em>vektor</em></h2><p>Setiap ID berubah menjadi sebuah titik dalam <b>ruang makna</b> berdimensi tinggi. Makna yang mirip berada berdekatan.</p></div></section><section data-i="4"><div class="card"><div class="eyebrow">04 · PERHATIAN</div><h2>Token <em>saling memperhatikan</em></h2><p>Setiap token menghitung <b>seberapa besar perhatian</b> yang harus diberikannya kepada token lain. Dengan causal mask, sebuah token hanya melihat token-token sebelumnya.</p></div></section><section data-i="5"><div class="card"><div class="eyebrow">05 · LAPISAN</div><h2>Blok yang sama, <em>ditumpuk dalam-dalam</em></h2><p>Perhatian + feed-forward berulang, ditumpuk hingga puluhan lapis (mis. <b>×32</b>). Setiap lintasan menyempurnakan representasinya.</p></div></section><section data-i="6"><div class="card"><div class="eyebrow">06 · PREDIKSI</div><h2>Token berikutnya yang paling <em>mungkin</em></h2><p>Lapisan terakhir memberi skor pada seluruh kosakata dan mengubahnya menjadi <b>distribusi probabilitas</b>. Token teratas dipilih (atau diambil melalui sampling).</p></div></section><section data-i="7"><div class="card"><div class="eyebrow">07 · AUTOREGRESI</div><h2>Prediksi <em>diumpankan kembali</em></h2><p>Token yang dipilih ditambahkan di akhir, lalu seluruh proses berjalan <b>lagi</b>. Kata demi kata, begitulah teks dihasilkan.</p></div></section><section data-i="8"><div class="card"><div class="eyebrow">08 · SKALA</div><h2>Kini dalam skala <em>miliaran</em></h2><p>Jaringan kecil ini sebenarnya berisi <b>miliaran parameter</b> — itulah sebabnya VRAM penting. Apakah model Anda muat di sebuah GPU?</p></div></section></div>
     <div id="bars"></div>
+    </main>
     <div id="scrollhint" data-i18n="scrollHint">GULIR ↓</div>
 
   </body>

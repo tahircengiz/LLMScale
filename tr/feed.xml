@@ -72,20 +72,12 @@
 <description>&lt;p&gt;vLLM, Meta'nın açık ağırlıklı MoE modeli Muse Spark Open'ı ilk günden destekliyor: toplam 816B, token başına 42B aktif parametre ve 1M token context. Ağırlıklar BF16 ve NVFP4 olarak, AMD'nin MXFP4 sürümüyle birlikte yayımlandı.&lt;/p&gt;&lt;p&gt;62 katmanın 46'sı 2048 token'lık sliding window kullandığından 1M token'da KV cache, tamamı full attention olan bir modelin dörtte birini biraz aşıyor. Örnek kurulum NVFP4'ü TP8 ve expert parallelism ile, speculative decoding için DSpark draft modeliyle sunuyor.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://vllm.ai/blog/2026-10-15-muse-spark-open"&gt;vLLM&lt;/a&gt; · &lt;a href="https://github.com/vllm-project/vllm/pull/61879"&gt;GitHub&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
-<title>NVIDIA, 256K context destekli döngülü 4B model Dory1.0-4B'yi yayımladı</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-nvidia-nemotron-dory-looped-4b-2.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-nvidia-nemotron-dory-looped-4b-2.html</guid>
-<pubDate>Tue, 20 Oct 2026 05:39:30 GMT</pubDate>
-<category>Model</category>
-<description>&lt;p&gt;NVIDIA, 4B parametreli döngülü (looped) dil modeli Dory1.0-4B'yi yayımladı: 20 katmanlık ortak bir blok, 8 giriş ve 8 çıkış katmanı arasında tekrarlanıyor. Sliding-window ve full attention katmanları dönüşümlü, context 256K token'a kadar. Döngü sayısı inference sırasında seçiliyor; SWE-bench Verified 1 döngüde 50,3, 4 döngüde 61,8.&lt;/p&gt;&lt;p&gt;Model kartına göre last-loop KV caching ile ek döngüler compute ekliyor ama KV cache büyütmüyor. LLMScale tahmini: 8K context'te tek kullanıcı için BF16'da 11,12 GiB, INT4'te 6,60 GiB.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-BF16"&gt;Hugging Face&lt;/a&gt; · &lt;a href="https://reddit.com/r/LocalLLaMA/comments/1x7w7dp/nvidianvidianemotronlabsdory104bbf16_hugging_face"&gt;Reddit r/LocalLLaMA&lt;/a&gt;&lt;/p&gt;</description>
-</item>
-<item>
 <title>NVIDIA, 256K context'li looped model Nemotron-Labs-Dory1.0-4B'yi yayımladı</title>
 <link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-nvidia-nemotron-dory-looped-4b.html</link>
 <guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-nvidia-nemotron-dory-looped-4b.html</guid>
 <pubDate>Tue, 20 Oct 2026 05:39:10 GMT</pubDate>
 <category>Model</category>
-<description>&lt;p&gt;NVIDIA, açık 4B'lik looped model Nemotron-Labs-Dory1.0-4B'yi yayımladı. Paylaşılan 20 katmanlı bir blok, 8 katmanlı giriş ve çıkış blokları arasında tekrar tekrar çalışıyor. Sliding-window ve full attention katmanlarını birlikte kullanıyor; context 256K'ya kadar çıkıyor.&lt;/p&gt;&lt;p&gt;Per-loop modda KV cache her döngüyle büyüyor; last-loop modu onu tek döngü boyutunda tutuyor. LLMScale tahmini, 8K context'te tek kullanıcı için BF16'da 11,12 GiB, FP8'de 8,05 GiB. vLLM desteği henüz açık bir PR'da.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-BF16"&gt;Hugging Face&lt;/a&gt; · &lt;a href="https://github.com/vllm-project/vllm/pull/60149"&gt;GitHub&lt;/a&gt; · &lt;a href="https://github.com/ggml-org/llama.cpp/pull/30306"&gt;GitHub&lt;/a&gt;&lt;/p&gt;</description>
+<description>&lt;p&gt;NVIDIA, açık 4B'lik looped model Nemotron-Labs-Dory1.0-4B'yi yayımladı. Paylaşılan 20 katmanlı blok, 8 katmanlı giriş ve çıkış blokları arasında çıkarım sırasında tekrarlanır; SWE-bench Verified 1 döngüde 50,3'ten 4 döngüde 61,8'e çıkar. Sliding-window ve full attention katmanlarıyla 256K context sunar.&lt;/p&gt;&lt;p&gt;Per-loop modda KV cache her döngüyle büyür; last-loop modu onu tek döngü boyutunda tutar. LLMScale tahmini 8K context'te tek kullanıcı için BF16'da 11,12 GiB, FP8'de 8,05 GiB, INT4'te 6,60 GiB. vLLM desteği henüz açık bir PR'da.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-BF16"&gt;Hugging Face&lt;/a&gt; · &lt;a href="https://github.com/vllm-project/vllm/pull/60149"&gt;GitHub&lt;/a&gt; · &lt;a href="https://github.com/ggml-org/llama.cpp/pull/30306"&gt;GitHub&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>Unsloth, DeepSeek-V4.1-Flash-1017 için GGUF reposu açtı; quant'lar henüz yok</title>
