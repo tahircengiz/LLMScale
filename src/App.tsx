@@ -21,7 +21,7 @@ import { PlanPage } from "./pages/PlanPage";
 import { GpuComparePage } from "./pages/GpuComparePage";
 import { Badge, Segmented } from "./components/ui";
 import { About } from "./components/About";
-import { langHome, pathFor } from "./lib/langPath";
+import { langHome, pathFor, toolPageFromPath, type ToolRoute } from "./lib/langPath";
 import { ENABLED_LANGS, LANG_META } from "./lib/langs";
 import { CONCEPTS_HUB, GPUS_HUB, MODELS_HUB } from "./lib/staticPages";
 import { FEED_HUB } from "./lib/feed";
@@ -34,20 +34,8 @@ import { AiNote } from "./components/AiNote";
 const GITHUB_URL = "https://github.com/tahircengiz/LLMScale";
 const LINKEDIN_URL = "https://tr.linkedin.com/in/tahircengiz";
 
-function currentPage(): "fit" | "sizing" | "vllm" | "decode" | "anatomy" | "compare" | "train" | "config" | "serving" | "plan" | "gpucompare" {
-  const p = window.location.pathname;
-  // Before compare.html, which this name also ends with.
-  if (p.endsWith("gpu-compare.html")) return "gpucompare";
-  if (p.endsWith("fit.html")) return "fit";
-  if (p.endsWith("vllm.html")) return "vllm";
-  if (p.endsWith("decode.html")) return "decode";
-  if (p.endsWith("anatomy.html")) return "anatomy";
-  if (p.endsWith("compare.html")) return "compare";
-  if (p.endsWith("train.html")) return "train";
-  if (p.endsWith("config.html")) return "config";
-  if (p.endsWith("serving.html")) return "serving";
-  if (p.endsWith("plan.html")) return "plan";
-  return "sizing";
+function currentPage(): "sizing" | ToolRoute {
+  return toolPageFromPath(window.location.pathname) ?? "sizing";
 }
 
 export default function App({ onNewUi }: { onNewUi?: () => void } = {}) {

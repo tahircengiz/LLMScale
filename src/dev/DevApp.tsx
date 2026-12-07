@@ -2,7 +2,7 @@ import "./glass.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { LanguageContext, translate, type Lang } from "../lib/i18n";
-import { langHome, pathFor, rememberLang } from "../lib/langPath";
+import { langHome, langOfPath, pathFor, rememberLang, toolPageFromPath } from "../lib/langPath";
 import {
   DARK_QUERY,
   SWITCHING_CLASS,
@@ -55,18 +55,7 @@ function pageFromHash(hash: string): ToolPageId | null {
 }
 
 function pageFromFilename(pathname: string): ToolPageId | null {
-  // Check gpu-compare.html before compare.html, which shares its suffix.
-  if (pathname.endsWith("gpu-compare.html")) return "gpucompare";
-  if (pathname.endsWith("fit.html")) return "fit";
-  if (pathname.endsWith("vllm.html")) return "vllm";
-  if (pathname.endsWith("decode.html")) return "decode";
-  if (pathname.endsWith("anatomy.html")) return "anatomy";
-  if (pathname.endsWith("compare.html")) return "compare";
-  if (pathname.endsWith("train.html")) return "train";
-  if (pathname.endsWith("config.html")) return "config";
-  if (pathname.endsWith("serving.html")) return "serving";
-  if (pathname.endsWith("plan.html")) return "plan";
-  return null;
+  return toolPageFromPath(pathname);
 }
 
 function isIndexPath(pathname: string, home: string): boolean {
@@ -349,6 +338,7 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
     try {
       const url = new URL(href, window.location.href);
       if (url.origin !== window.location.origin) return;
+      if (langOfPath(url.pathname) !== lang) return;
       const query = url.search.replace(/^\?/, "") || undefined;
       const targetPage = pageFromFilename(url.pathname);
       if (targetPage) {

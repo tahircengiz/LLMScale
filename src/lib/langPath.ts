@@ -41,6 +41,49 @@ export function fixUrl(lang: Lang, pathname: string): string {
 /** A language's home under the site's base path: "/LLMScale/" + "tr/". */
 export const langHome = (base: string, lang: Lang) => base + LANG_META[lang].prefix;
 
+/** Non-index tool route IDs served as standalone HTML entries (and extensionless on GitHub Pages). */
+export type ToolRoute =
+  | "fit"
+  | "vllm"
+  | "decode"
+  | "anatomy"
+  | "compare"
+  | "train"
+  | "config"
+  | "serving"
+  | "plan"
+  | "gpucompare";
+
+const TOOL_SLUGS = new Map<string, ToolRoute>([
+  ["gpu-compare", "gpucompare"],
+  ["fit", "fit"],
+  ["vllm", "vllm"],
+  ["decode", "decode"],
+  ["anatomy", "anatomy"],
+  ["compare", "compare"],
+  ["train", "train"],
+  ["config", "config"],
+  ["serving", "serving"],
+  ["plan", "plan"],
+]);
+
+const STATIC_SECTIONS = new Set(["models", "gpus", "concepts", "feed"]);
+
+/** Resolve a non-index tool route from `pathname`, accepting both canonical
+ *  `*.html` paths and extensionless GitHub Pages paths (e.g. `/LLMScale/plan`,
+ *  `/LLMScale/tr/gpu-compare`). Returns `null` for index/hub, `learn`, and
+ *  static guide/feed subpaths. */
+export function toolPageFromPath(pathname: string): ToolRoute | null {
+  const trimmed = pathname.replace(/\/+$/, "");
+  const slash = trimmed.lastIndexOf("/");
+  const seg = trimmed.slice(slash + 1);
+  if (!seg) return null;
+  const parent = slash > 0 ? trimmed.slice(0, slash).split("/").pop() ?? "" : "";
+  if (STATIC_SECTIONS.has(parent)) return null;
+  const slug = seg.endsWith(".html") ? seg.slice(0, -5) : seg;
+  return TOOL_SLUGS.get(slug) ?? null;
+}
+
 /** The first of `langs` (the enabled languages unless given) in a browser's
  *  list of preferred ones (BCP 47 tags, most wanted first), if any. Traditional
  *  Chinese — zh-Hant, or zh in Taiwan, Hong Kong or Macau without a script — is

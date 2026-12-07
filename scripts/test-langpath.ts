@@ -8,7 +8,7 @@
 // matchLang() decides which version to offer a visitor; the static pages carry
 // the same rule as browser code, which has to give the same answers.
 import { DEFAULT_LANG, ENABLED_LANGS, FEED_LANGS, feedLangFor, LANG_META, type Lang } from "../src/lib/langs.ts";
-import { langHome, langOfPath, matchLang, pathFor } from "../src/lib/langPath.ts";
+import { langHome, langOfPath, matchLang, pathFor, toolPageFromPath } from "../src/lib/langPath.ts";
 import { MATCH_LANG_JS } from "./shell.ts";
 
 let fails = 0;
@@ -85,6 +85,36 @@ for (const [tags, langs, want] of prefs) {
   check("…and the static pages' browser code agrees", js === want, String(js));
 }
 check("the app matches against the enabled languages", matchLang(["tr"]) === (ENABLED_LANGS.includes("tr" as Lang) ? "tr" : undefined));
+
+// Both canonical *.html and extensionless GitHub Pages paths resolve to the right tool route.
+const toolCases: [string, string | null][] = [
+  ["/LLMScale/plan.html", "plan"],
+  ["/LLMScale/plan", "plan"],
+  ["/LLMScale/plan/", "plan"],
+  ["/LLMScale/tr/plan", "plan"],
+  ["/LLMScale/tr/plan.html", "plan"],
+  ["/LLMScale/gpu-compare", "gpucompare"],
+  ["/LLMScale/gpu-compare.html", "gpucompare"],
+  ["/LLMScale/ja/gpu-compare", "gpucompare"],
+  ["/LLMScale/compare", "compare"],
+  ["/vllm", "vllm"],
+  ["/tr/decode", "decode"],
+  ["/LLMScale/", null],
+  ["/LLMScale/tr/", null],
+  ["/LLMScale/index.html", null],
+  ["/LLMScale/learn", null],
+  ["/LLMScale/learn.html", null],
+  ["/LLMScale/models/plan", null],
+  ["/LLMScale/feed/plan.html", null],
+  ["/LLMScale/concepts/compare", null],
+  ["/LLMScale/gpus/fit", null],
+  ["/LLMScale/constructor", null],
+];
+for (const [p, want] of toolCases) {
+  const got = toolPageFromPath(p);
+  check(`toolPageFromPath(${p}) → ${want ?? "null"}`, got === want, String(got));
+}
+check("pathFor preserves extensionless tool paths across languages", pathFor("/LLMScale/plan", "tr") === "/LLMScale/tr/plan" && pathFor("/LLMScale/tr/plan", "en") === "/LLMScale/plan");
 
 console.log(fails === 0 ? "\nALL PASS ✅" : `\n${fails} FAILURE(S) ❌`);
 process.exit(fails === 0 ? 0 : 1);
