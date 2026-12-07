@@ -255,6 +255,18 @@ export function archFromConfig(cfg: any, numParams: number): ModelArch | null {
     c.num_key_value_heads ?? c.num_kv_heads ?? c.n_head_kv ??
     (c.multi_query_attention !== false ? c.multi_query_group_num : undefined) ??
     c.num_attention_groups ?? (c.multi_query === true ? 1 : undefined) ?? nas?.kvHeads ?? numAttentionHeads;
+  // MLA configs declare qk_nope_head_dim + qk_rope_head_dim as the real Q/K head
+  // width (e.g. DeepSeek-V3: 128 + 64 = 192; GLM-5: 192 + 64 = 256 even though
+  // Transformers writes head_dim: 64 for the RoPE slice; GLM-5.3-Flash: 256 + 0 = 256
+  // with head_dim: 0; Kimi-Linear: 128 + 64 = 192 with default head_dim: 72).
+  const mlaHeadDim =
+    c.kv_lora_rank &&
+    typeof c.qk_nope_head_dim === "number" &&
+    typeof c.qk_rope_head_dim === "number" &&
+    c.qk_nope_head_dim > 0 &&
+    c.qk_rope_head_dim >= 0
+      ? c.qk_nope_head_dim + c.qk_rope_head_dim
+      : undefined;
   const arch: ModelArch = {
     numParams,
     numLayers,
@@ -262,7 +274,7 @@ export function archFromConfig(cfg: any, numParams: number): ModelArch | null {
     intermediateSize: ffnWidth(c) ?? nas?.ffn,
     numAttentionHeads,
     numKeyValueHeads,
-    headDim: mimo?.headDim ?? c.head_dim,
+    headDim: mimo?.headDim ?? mlaHeadDim ?? c.head_dim,
     // Multi-head latent attention. Both are needed before the KV formula
     // switches, so a config carrying only one is left on the ordinary path.
     kvLoraRank: c.kv_lora_rank,
@@ -273,9 +285,10 @@ export function archFromConfig(cfg: any, numParams: number): ModelArch | null {
     maxContext: c.max_position_embeddings ?? c.n_positions ?? c.max_seq_len ?? c.seq_length ?? c.model_max_length ??
       c.max_sequence_length ?? c.max_seq_length ?? c.seq_len,
   };
-  // Values narrower than keys (MiMo-V2: 192 and 128). An MLA config's v_head_dim
-  // is its attention output, not a cache width.
-  const vHeadDim = mimo ? mimo.vHeadDim : c.kv_lora_rank ? undefined : c.v_head_dim;
+  // Values narrower than keys (MiMo-V2, and MLA such as DeepSeek-V3: 192 and 128).
+  // Under MLA kvBytesPerLayerToken uses kvLoraRank + qkRopeHeadDim, so vHeadDim
+  // informs attention FLOPs (perf.ts attnWidth) and LoRA v/o shapes (train.ts).
+  const vHeadDim = mimo ? mimo.vHeadDim : c.kv_lora_rank && typeof c.qk_rope_head_dim !== "number" ? undefined : c.v_head_dim;
   if (typeof vHeadDim === "number" && vHeadDim > 0 && vHeadDim !== (arch.headDim ?? Math.floor(hiddenSize / numAttentionHeads))) arch.vHeadDim = vHeadDim;
   // mllama's cross-attention layers keep one image's keys and values.
   const cross = crossAttention(cfg, numLayers);

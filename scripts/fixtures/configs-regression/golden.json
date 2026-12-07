@@ -1420,6 +1420,7 @@
   "arch": {
    "activeParams": 2661150208,
    "expertsPerToken": 6,
+   "headDim": 192,
    "hiddenSize": 2048,
    "intermediateSize": 10944,
    "kvLoraRank": 512,
@@ -1432,10 +1433,11 @@
    "numParams": 15706484224,
    "qkRopeHeadDim": 64,
    "tieEmbeddings": false,
+   "vHeadDim": 128,
    "vocabSize": 102400
   },
   "expertWeightsBf16": 28789702656,
-  "headDim": 128,
+  "headDim": 192,
   "kvPerToken": {
    "bf16": 31104,
    "fp8": 15552
@@ -1465,6 +1467,7 @@
   "arch": {
    "activeParams": 37000000000,
    "expertsPerToken": 8,
+   "headDim": 192,
    "hiddenSize": 7168,
    "intermediateSize": 18432,
    "kvLoraRank": 512,
@@ -1482,10 +1485,11 @@
    },
    "specParams": 11010935934.193548,
    "tieEmbeddings": false,
+   "vHeadDim": 128,
    "vocabSize": 129280
   },
   "expertWeightsBf16": 1314106735619.7292,
-  "headDim": 56,
+  "headDim": 192,
   "kvPerToken": {
    "bf16": 70272,
    "fp8": 35136
@@ -1515,6 +1519,7 @@
   "arch": {
    "activeParams": 40856982713.8064,
    "expertsPerToken": 8,
+   "headDim": 192,
    "hiddenSize": 7168,
    "intermediateSize": 18432,
    "kvLoraRank": 512,
@@ -1537,10 +1542,11 @@
    },
    "specParams": 11024225350.193548,
    "tieEmbeddings": false,
+   "vHeadDim": 128,
    "vocabSize": 129280
   },
   "expertWeightsBf16": 1307817541632,
-  "headDim": 56,
+  "headDim": 192,
   "kvPerToken": {
    "bf16": 78324,
    "fp8": 48068
@@ -1888,6 +1894,7 @@
   "arch": {
    "activeParams": 32861504344,
    "expertsPerToken": 8,
+   "headDim": 192,
    "hiddenSize": 7168,
    "intermediateSize": 18432,
    "kvLoraRank": 512,
@@ -1904,10 +1911,11 @@
     "dtype": "fp8"
    },
    "tieEmbeddings": false,
+   "vHeadDim": 128,
    "vocabSize": 163840
   },
   "expertWeightsBf16": 2029372047360,
-  "headDim": 112,
+  "headDim": 192,
   "kvPerToken": {
    "bf16": 70272,
    "fp8": 35136
@@ -1938,7 +1946,7 @@
    "activeParams": 3484459904,
    "attnLayers": 7,
    "expertsPerToken": 8,
-   "headDim": 72,
+   "headDim": 192,
    "hiddenSize": 2304,
    "intermediateSize": 9216,
    "kvLoraRank": 512,
@@ -1953,10 +1961,11 @@
    "stateBytesPerSeq": 43417600,
    "stateLayers": 20,
    "tieEmbeddings": false,
+   "vHeadDim": 128,
    "vocabSize": 163840
   },
   "expertWeightsBf16": 94220845056,
-  "headDim": 72,
+  "headDim": 192,
   "kvPerToken": {
    "bf16": 8064,
    "fp8": 4032
@@ -2070,7 +2079,7 @@
   "arch": {
    "activeParams": 42219156071.69617,
    "expertsPerToken": 8,
-   "headDim": 64,
+   "headDim": 256,
    "hiddenSize": 6144,
    "intermediateSize": 12288,
    "kvLoraRank": 512,
@@ -2092,7 +2101,7 @@
    "vocabSize": 154880
   },
   "expertWeightsBf16": 1449551462400,
-  "headDim": 64,
+  "headDim": 256,
   "kvPerToken": {
    "bf16": 100152,
    "fp8": 61464
@@ -2124,7 +2133,7 @@
    "activeParams": 18415239966.739136,
    "attnLayers": 11,
    "expertsPerToken": 8,
-   "headDim": 0,
+   "headDim": 256,
    "hiddenSize": 4096,
    "intermediateSize": 12288,
    "kvLoraRank": 512,
@@ -2158,7 +2167,7 @@
    "vocabSize": 154880
   },
   "expertWeightsBf16": 608811614208,
-  "headDim": 64,
+  "headDim": 256,
   "kvPerToken": {
    "bf16": 11627,
    "fp8": 6171
@@ -3584,6 +3593,7 @@
   "arch": {
    "activeParams": 40046328337.8064,
    "expertsPerToken": 8,
+   "headDim": 192,
    "hiddenSize": 7168,
    "intermediateSize": 18432,
    "kvLoraRank": 512,
@@ -3601,10 +3611,11 @@
    },
    "specParams": 11010935934.193548,
    "tieEmbeddings": false,
+   "vHeadDim": 128,
    "vocabSize": 129280
   },
   "expertWeightsBf16": 1307817541632,
-  "headDim": 56,
+  "headDim": 192,
   "kvPerToken": {
    "bf16": 70272,
    "fp8": 35136
@@ -3771,6 +3782,7 @@
   "arch": {
    "activeParams": 26759183582.967773,
    "expertsPerToken": 8,
+   "headDim": 192,
    "hiddenSize": 7168,
    "intermediateSize": 18432,
    "kvLoraRank": 512,
@@ -3784,10 +3796,11 @@
    "qkRopeHeadDim": 64,
    "specParams": 10793113889.032259,
    "tieEmbeddings": false,
+   "vHeadDim": 128,
    "vocabSize": 129280
   },
   "expertWeightsBf16": 1307817541632,
-  "headDim": 56,
+  "headDim": 192,
   "kvPerToken": {
    "bf16": 70272,
    "fp8": 35136

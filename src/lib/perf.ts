@@ -38,8 +38,13 @@ export const KV_EFFICIENCY = 0.75;
 export const LAYER_MS = 0.065;
 /** Tensor parallelism adds two all-reduces per layer to every step: fitted to
  *  published batch-1 figures for Llama 70B and 405B on 2, 4 and 8 H100s and MI300Xs
- *  (docs/audit-2026-10-15/hiz-kaynaklari.md, N7, N8, A1-A3), all within 14%. */
+ *  (NVLink / Infinity Fabric >= 200 GB/s; hiz-kaynaklari.md N7, N8, A1-A3). */
 export const ALLREDUCE_MS = 0.014;
+/** Narrow 2-slot consumer/workstation NVLink bridge (~112.5 GB/s: RTX 3090, A5000, A6000). */
+export const BRIDGE_ALLREDUCE_MS = 0.028;
+/** PCIe-only cards without NVLink or Infinity Fabric (RTX 4090/5090, L40S, RTX PRO 6000):
+ *  small-message ring all-reduce adds ~0.055 ms/call (~8.8 ms/step on an 80-layer 70B). */
+export const PCIE_ALLREDUCE_MS = 0.055;
 /** A request's fixed cost before its first token, beyond the prefill pass: taking
  *  the request, scheduling it, sampling and sending the token back. Fitted to
  *  `vllm serve` on the RTX 4070 Ti (6.5 ms) and NVIDIA's short-prompt Llama 3.1 8B
@@ -163,10 +168,10 @@ export function estimateDecode(i: DecodeInput): DecodeEstimate | null {
 
 /** A step's fixed cost on `gpus` GPUs of a tensor-parallel group: every layer's
  *  kernels (`layerMs` where a device measured its own, gpus.ts), and the group's two
- *  all-reduces per layer. */
-export function stepFloorMs(arch: ModelArch, gpus = 1, layerMs = LAYER_MS): number {
+ *  all-reduces per layer (`allReduceMs` scales for NVLink vs PCIe links). */
+export function stepFloorMs(arch: ModelArch, gpus = 1, layerMs = LAYER_MS, allReduceMs = ALLREDUCE_MS): number {
   const layers = Math.max(1, arch.numLayers);
-  return layers * (layerMs + (gpus > 1 ? 2 * ALLREDUCE_MS : 0));
+  return layers * (layerMs + (gpus > 1 ? 2 * allReduceMs : 0));
 }
 
 /** Share of the vendor's dense tensor peak a serving engine's matrix multiplies
@@ -179,18 +184,24 @@ export function stepFloorMs(arch: ModelArch, gpus = 1, layerMs = LAYER_MS): numb
 export const COMPUTE_EFFICIENCY = 0.6;
 export const CONSUMER_COMPUTE_EFFICIENCY = 0.9;
 
-/** A device's dense tensor throughput, TFLOPS, without structured sparsity. */
+/** A device's dense throughput, TFLOPS, without structured sparsity. */
 export interface Tflops {
   bf16: number;
   fp8?: number;
   fp4?: number;
+  /** IEEE FP32 non-tensor vector/CUDA peak TFLOPS (for explicit fp32 weights). */
+  fp32?: number;
 }
 
-/** The throughput the matrix multiplies run at. FP8 weights run on FP8 tensor
- *  cores where the device has them (FP8-dynamic quantizes activations too); 4-bit
- *  formats are counted as weight-only, computing in 16-bit, which is the
- *  conservative reading for AWQ, GPTQ and GGUF. */
-export function computeTflops(t: Tflops, weightDtype: Dtype): number {
+/** The throughput the matrix multiplies run at:
+ *  - fp32 uses IEEE FP32 peak (`t.fp32`, else a conservative `bf16 / 4` fallback);
+ *  - fp8/int8 run on FP8 tensor cores where the device has them;
+ *  - int4 defaults to weight-only W4A16 (`bf16`) for AWQ/GPTQ/GGUF, and uses
+ *    native FP4 tensor cores (`t.fp4`) when `nativeFp4` is true (e.g. MXFP4 on
+ *    Blackwell / CDNA 4). */
+export function computeTflops(t: Tflops, weightDtype: Dtype, nativeFp4 = false): number {
+  if (weightDtype === "fp32") return t.fp32 ?? t.bf16 / 4;
+  if (weightDtype === "int4" && nativeFp4 && t.fp4) return t.fp4;
   if ((weightDtype === "fp8" || weightDtype === "int8") && t.fp8) return t.fp8;
   return t.bf16;
 }
@@ -246,19 +257,20 @@ export function prefillTime(
   arch: ModelArch,
   weightDtype: Dtype,
   tokens: number,
-  device: { tflops: Tflops; bandwidthGBs: number; computeEfficiency?: number; layerMs?: number },
+  device: { tflops: Tflops; bandwidthGBs: number; computeEfficiency?: number; layerMs?: number; allReduceMs?: number },
   gpus = 1,
   cachedPrefix?: { tokens: number; kvDtype: Dtype },
 ): PrefillEstimate {
   const n = Math.max(1, gpus);
   const prefix = cachedPrefix && cachedPrefix.tokens > 0 ? cachedPrefix.tokens : 0;
   const eff = device.computeEfficiency ?? COMPUTE_EFFICIENCY;
-  const compute = prefillFlops(arch, tokens, prefix) / (computeTflops(device.tflops, weightDtype) * 1e12 * eff * n);
+  const peak = computeTflops(device.tflops, weightDtype, Boolean(arch.mxfp4));
+  const compute = prefillFlops(arch, tokens, prefix) / (peak * 1e12 * eff * n);
   const bps = device.bandwidthGBs * 1e9;
   const weightRead = (weightBytesRead(arch, weightDtype, tokens) / n) / (bps * BANDWIDTH_EFFICIENCY);
   const prefixKvRead = prefix > 0 ? kvBytesReadPerStepOnGpu(arch, cachedPrefix!.kvDtype, prefix, n) / (bps * KV_EFFICIENCY) : 0;
   const memory = weightRead + prefixKvRead;
-  const fixed = (stepFloorMs(arch, n, device.layerMs) + REQUEST_MS) / 1000;
+  const fixed = (stepFloorMs(arch, n, device.layerMs, device.allReduceMs) + REQUEST_MS) / 1000;
   return compute >= memory ? { seconds: compute + fixed, bound: "compute" } : { seconds: memory + fixed, bound: "memory" };
 }
 
@@ -282,7 +294,7 @@ export interface DecodePoint {
 export function decodeStep(
   i: Omit<DecodeInput, "concurrency" | "bandwidthGBs">,
   batch: number,
-  device: { tflops?: Tflops; bandwidthGBs: number; computeEfficiency?: number; layerMs?: number },
+  device: { tflops?: Tflops; bandwidthGBs: number; computeEfficiency?: number; layerMs?: number; allReduceMs?: number },
   gpus = 1,
 ): DecodePoint | null {
   if (!device.bandwidthGBs || device.bandwidthGBs <= 0) return null;
@@ -293,7 +305,7 @@ export function decodeStep(
   const weightPerGpu = weightBytesRead(i.arch, i.weightDtype, batch) / n;
   const kvPerGpu = kvBytesReadPerStepOnGpu(i.arch, i.kvDtype, i.contextLength, n) * batch;
   const readMs = (weightPerGpu / (bps * BANDWIDTH_EFFICIENCY) + kvPerGpu / (bps * KV_EFFICIENCY)) * 1000;
-  return withCompute(i, batch, device, n, readMs, stepFloorMs(i.arch, n, device.layerMs));
+  return withCompute(i, batch, device, n, readMs, stepFloorMs(i.arch, n, device.layerMs, device.allReduceMs));
 }
 
 /** A step from its read time: the slower of that and the FLOPs `batch` sequences
@@ -321,7 +333,8 @@ function withCompute(
     // of the context; the full span is kept, as an upper bound for the two.
     const span = (attn - sliding) * i.contextLength + sliding * Math.min(i.contextLength, i.arch.slidingWindow ?? 0);
     const flops = batch * (2 * active + 4 * attnWidth(i.arch) * span);
-    const computeMs = (flops / (computeTflops(device.tflops, i.weightDtype) * 1e12 * (device.computeEfficiency ?? COMPUTE_EFFICIENCY) * gpus)) * 1000;
+    const peak = computeTflops(device.tflops, i.weightDtype, Boolean(i.arch.mxfp4));
+    const computeMs = (flops / (peak * 1e12 * (device.computeEfficiency ?? COMPUTE_EFFICIENCY) * gpus)) * 1000;
     if (computeMs > stepMs) [stepMs, bound] = [computeMs, "compute"];
   }
   stepMs += floorMs;
@@ -351,13 +364,14 @@ function withCompute(
 export function layoutStep(
   i: Omit<DecodeInput, "concurrency" | "bandwidthGBs">,
   batch: number,
-  device: { tflops?: Tflops; bandwidthGBs: number; computeEfficiency?: number; layerMs?: number },
+  device: { tflops?: Tflops; bandwidthGBs: number; computeEfficiency?: number; layerMs?: number; allReduceMs?: number },
   l: LayoutShape,
 ): DecodePoint | null {
   if (!device.bandwidthGBs || device.bandwidthGBs <= 0) return null;
   const m = Math.max(1, Math.ceil(batch / Math.max(1, l.pp)));
   const layers = Math.max(1, i.arch.numLayers);
   const pace = (l.pp * Math.ceil(layers / l.pp)) / layers;
+  const arMs = device.allReduceMs ?? ALLREDUCE_MS;
   let p: DecodePoint | null;
   const r = weightReads(i.arch, i.weightDtype);
   if (l.ep && l.dp > 1 && r.experts > 0 && r.E > r.k && r.k > 0) {
@@ -366,12 +380,12 @@ export function layoutStep(
     const weights = (r.read - r.experts) / l.tp + touched(m * l.dp) / (l.tp * l.dp);
     const kv = kvBytesReadPerStepOnGpu(i.arch, i.kvDtype, i.contextLength, l.tp) * m;
     const readMs = (weights / (bps * BANDWIDTH_EFFICIENCY) + kv / (bps * KV_EFFICIENCY)) * 1000;
-    p = withCompute(i, m, device, l.tp, readMs, stepFloorMs(i.arch, l.tp, device.layerMs) + layers * 2 * ALLREDUCE_MS);
+    p = withCompute(i, m, device, l.tp, readMs, stepFloorMs(i.arch, l.tp, device.layerMs, arMs) + layers * 2 * arMs);
   } else {
     p = decodeStep(i, m, device, l.tp);
   }
   if (!p) return null;
-  const stepMs = p.stepMs * pace + (l.pp - 1) * ALLREDUCE_MS;
+  const stepMs = p.stepMs * pace + (l.pp - 1) * arMs;
   return { batch, stepMs, perUser: 1000 / stepMs, total: (1000 / stepMs) * batch, bound: p.bound };
 }
 
@@ -381,6 +395,7 @@ export interface StepDevice {
   bandwidthGBs: number;
   computeEfficiency?: number;
   layerMs?: number;
+  allReduceMs?: number;
 }
 
 /** What calc.ts ranks the layouts that hold a load by (layoutsOn, layoutFor): the
@@ -401,7 +416,7 @@ export function layoutSpeed(
 export function decodeCurve(
   i: Omit<DecodeInput, "concurrency" | "bandwidthGBs">,
   maxBatch: number,
-  device: { tflops?: Tflops; bandwidthGBs: number; computeEfficiency?: number; layerMs?: number },
+  device: { tflops?: Tflops; bandwidthGBs: number; computeEfficiency?: number; layerMs?: number; allReduceMs?: number },
   gpus = 1,
 ): DecodePoint[] {
   const out: DecodePoint[] = [];

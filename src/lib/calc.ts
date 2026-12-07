@@ -975,12 +975,18 @@ type Shape = Pick<Layout, "tp" | "pp" | "dp" | "ep">;
  *  than they hold. */
 const MAX_PP = 16;
 
-/** The layer each of `pp` pipeline stages starts at, as vLLM splits the layers
- *  (get_pp_indices in vllm/distributed/utils.py): evenly, with the remainder going
- *  one each to the stages before the last, from the back. */
-function stageStarts(layers: number, pp: number): number[] {
+/** Layer count per pipeline stage, matching vLLM's get_pp_indices
+ *  (vllm/distributed/utils.py): evenly split, remainder distributed one each
+ *  to the stages before the last, from the back. */
+function stageCounts(layers: number, pp: number): number[] {
   const parts: number[] = Array(pp).fill(Math.floor(layers / pp));
   for (let i = 2; i < (layers % pp) + 2; i++) parts[pp - i]++;
+  return parts;
+}
+
+/** The layer each of `pp` pipeline stages starts at, as vLLM splits the layers. */
+function stageStarts(layers: number, pp: number): number[] {
+  const parts = stageCounts(layers, pp);
   const starts = [0];
   for (const p of parts.slice(0, -1)) starts.push(starts[starts.length - 1] + p);
   return starts;
@@ -1004,13 +1010,24 @@ function layoutBasis(input: Omit<CalcInput, "concurrency">) {
   const batch = input.batch ?? SMALL_CARD_BATCH;
   const overhead = new Map<number, number>();
   const request = new Map<number, number>();
+  const weights = weightsBytes(arch, weightDtype);
+  const expertBytes = expertWeightBytes(arch, weightDtype);
+  // Single vocabulary table bytes (embed_tokens or lm_head): quantized checkpoints
+  // keep both tables at 16-bit (2 B/param), matching weightsBytes / expertWeightBytes.
+  const tableBytesPerParam = QUANT_BITS[weightDtype] ? 2 : DTYPE_BYTES[weightDtype];
+  const rawTable = arch.vocabSize && arch.hiddenSize ? arch.vocabSize * arch.hiddenSize * tableBytesPerParam : 0;
+  const rawTables = rawTable * (arch.tieEmbeddings ? 1 : 2);
+  const tableBytes = rawTables > 0 && rawTables < weights - expertBytes ? rawTable : 0;
+  const allTablesBytes = tableBytes ? rawTables : 0;
   return {
     arch,
     batch,
     layers: Math.max(1, arch.numLayers),
     experts: arch.numExperts ?? 0,
-    weights: weightsBytes(arch, weightDtype),
-    expertBytes: expertWeightBytes(arch, weightDtype),
+    weights,
+    expertBytes,
+    tableBytes,
+    allTablesBytes,
     /** Only MXFP4 weights served as such pad to the kernel's tile (weightsOnGpu). */
     padsMxfp4: weightDtype === "int4",
     /** What one request's cache reserves on a GPU of a tensor-parallel group, cached. */
@@ -1036,14 +1053,30 @@ function stageShare(b: Basis, pp: number): number {
 /** What a layout's busiest GPU holds besides the cache, in GiB: its share of the
  *  weights, the overhead, and buffers to exchange tokens when no tensor-parallel
  *  group already keeps them. Expert parallelism gives the first GPUs one expert
- *  more when the experts do not split evenly (vLLM's determine_expert_map). */
+ *  more when the experts do not split evenly (vLLM's determine_expert_map). Under
+ *  pipeline parallelism (pp > 1), embed_tokens sits on stage 0 and lm_head on the
+ *  last stage (each sharded across tp via VocabParallelEmbedding / ParallelLMHead)
+ *  rather than split uniformly across middle stages. */
 function layoutFixedGiB(b: Basis, l: Shape): number {
-  const stage = stageShare(b, l.pp);
   const experts = l.ep ? b.expertBytes : 0;
   const expertShare = l.ep ? Math.ceil(b.experts / (l.tp * l.dp)) / b.experts : 1 / l.tp;
   // MXFP4 experts padded to the card's kernel tile: whole experts under EP, else each GPU's slice of them.
   const pad = b.padsMxfp4 ? (mxfp4Pad(b.arch, b.batch.mxfp4, l.ep ? 1 : l.tp) - 1) * b.expertBytes * (l.ep ? expertShare : 1 / l.tp) : 0;
-  const weights = ((b.weights - experts) / l.tp + experts * expertShare + pad) * stage;
+  let weights: number;
+  if (l.pp > 1 && b.tableBytes > 0) {
+    const layerPerGpu = (b.weights - experts - b.allTablesBytes) / l.tp + experts * expertShare + pad;
+    const edgeTable = b.tableBytes / l.tp;
+    const parts = stageCounts(b.layers, l.pp);
+    let maxStage = 0;
+    for (let s = 0; s < l.pp; s++) {
+      const w = (parts[s] / b.layers) * layerPerGpu + (s === 0 || s === l.pp - 1 ? edgeTable : 0);
+      if (w > maxStage) maxStage = w;
+    }
+    weights = maxStage;
+  } else {
+    const stage = stageShare(b, l.pp);
+    weights = ((b.weights - experts) / l.tp + experts * expertShare + pad) * stage;
+  }
   const comm = l.tp === 1 && (l.ep || l.pp > 1) ? COMM_GIB : 0;
   return weights / BYTES_PER_GIB + b.overhead(l.tp) + comm;
 }

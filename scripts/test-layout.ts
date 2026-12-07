@@ -52,10 +52,11 @@ check("…as TP 2 or two pipeline stages, both of which fit", two.filter((f) => 
 // and need no stages (calc.ts, layoutsOn): the layout V4's recipe runs for load.
 check("8 users: three, as three expert-parallel ranks", at(8).gpus === 3 && at(8).layout?.pp === 1 && at(8).layout?.dp === 3 && !!at(8).layout?.ep, JSON.stringify(at(8).layout));
 check("16 users: not fewer than 8 take", at(16).gpus >= at(8).gpus, `${at(8).gpus} → ${at(16).gpus}`);
-// Four: vLLM leaves the 0731 checkpoint's DSpark draft layers (mtp.*) unloaded,
-// 10 GiB of its files (audit C6), but its fused MoE kernels hold ~0.9 GiB a card at
-// 8,192 batched tokens (overhead.ts), so three cards hold 15 requests, not 16.
-check("…four", at(16).gpus === 4, JSON.stringify(at(16).layout));
+// Three pipeline stages (get_pp_indices: [14, 15, 14] layers): embed_tokens and
+// lm_head sit on the 14-layer first/last stages rather than taxing the 15-layer
+// middle stage (0.69 GiB less on stage 1 vs uniform stageShare), so three cards
+// hold 16 requests (86.8 GiB <= 87.4 GiB usable) and 17 spills to four.
+check("…three as pipeline stages (17 spills to four)", at(16).gpus === 3 && at(16).layout?.pp === 3 && at(17).gpus === 4, `16→${JSON.stringify(at(16).layout)} 17→${at(17).gpus}`);
 check("32 users: five", at(32).gpus === 5, JSON.stringify(at(32).layout));
 
 console.log("\n--- Llama 3.1 8B on H200s at 128k tokens ---");

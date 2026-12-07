@@ -15,7 +15,7 @@
 // React-free: the plan page uses it and scripts/test-planner.ts checks it.
 
 import { layoutFor, layoutsOn, typicalOnLayout, tokensInUse, type Dtype, type ModelArch, type TypicalLoad } from "./calc.ts";
-import { batchFor, computeEfficiency, usableGiB, type Gpu } from "./gpus.ts";
+import { allReduceMsOf, batchFor, computeEfficiency, usableGiB, type Gpu } from "./gpus.ts";
 import { VLLM_UTIL } from "./overhead.ts";
 import type { LayoutShape } from "./parallel.ts";
 import { ALLREDUCE_MS, layoutStep, prefillTime, REQUEST_MS, stepFloorMs } from "./perf.ts";
@@ -76,13 +76,14 @@ interface Operating {
   fails?: Limit;
 }
 
-type Device = { tflops?: Gpu["tflops"]; bandwidthGBs: number; computeEfficiency: number; layerMs?: number };
+type Device = { tflops?: Gpu["tflops"]; bandwidthGBs: number; computeEfficiency: number; layerMs?: number; allReduceMs?: number };
 
 /** What a replica's prompts cost: `prefillS` from arrival to first token, of which
- *  `workS` is GPU work. */
+ *  `workS` is GPU work, and `chunks` is how many chunked-prefill iterations it spans. */
 interface Prefill {
   prefillS: number;
   workS: number;
+  chunks: number;
 }
 
 /** The plan at one replica's request rate `r`. `kvSeqs` is a rank's. */
@@ -99,12 +100,12 @@ function operate(m: ModelSetup, w: Workload, device: Device, l: ReplicaShape, p:
   const f = (r * p.workS) / (l.pp * ranks);
   if (f >= 1) return { ok: false, batch: Infinity, tpotMs: Infinity, ttftS: Infinity, fails: "prefill" };
   const stretch = 1 / (1 - f);
-  const ttftS = p.workS * stretch + (p.prefillS - p.workS);
+  const baseTtftS = p.workS * stretch + (p.prefillS - p.workS);
   // An embedding model reads its input and answers with a vector: no decode, so
   // only the prompt side bounds it.
   if (w.outputTokens <= 0) {
-    const fails: Limit | undefined = ttftS > w.ttftS ? "ttft" : undefined;
-    return { ok: !fails, batch: 0, tpotMs: 0, ttftS, fails };
+    const fails: Limit | undefined = baseTtftS > w.ttftS ? "ttft" : undefined;
+    return { ok: !fails, batch: 0, tpotMs: 0, ttftS: baseTtftS, fails };
   }
   const input = { arch: m.arch, weightDtype: m.weightDtype, kvDtype: m.kvDtype, contextLength: inUse };
   const step = (b: number) => layoutStep(input, Math.max(1, Math.ceil(b)), device, l)!.stepMs * stretch;
@@ -120,6 +121,12 @@ function operate(m: ModelSetup, w: Workload, device: Device, l: ReplicaShape, p:
     b = next;
   }
   const tpotMs = step(b);
+  // Under continuous batching / chunked prefill, a prompt arriving during active decode
+  // waits on average half an in-progress decode step before entering, plus one decode step
+  // between extra prefill chunks. Scales smoothly to 0 as b -> 0 (idle latency unchanged).
+  const decodeDuty = Math.min(1, Math.max(0, b));
+  const decodeWaitS = decodeDuty * ((p.chunks - 0.5) * tpotMs) / 1000;
+  const ttftS = baseTtftS + decodeWaitS;
   const fails: Limit | undefined = b > kvSeqs ? "kv" : tpotMs > w.tpotMs ? "tpot" : ttftS > w.ttftS ? "ttft" : undefined;
   return { ok: !fails, batch: b * ranks, tpotMs, ttftS, fails };
 }
@@ -127,26 +134,34 @@ function operate(m: ModelSetup, w: Workload, device: Device, l: ReplicaShape, p:
 /** A prompt alone on a replica: read on `tp` GPUs stage after stage, paced by the
  *  busiest stage, handed between stages, and under expert parallelism dispatched
  *  to the experts' GPUs and back in every layer (perf.ts, layoutStep). */
-function prefillOn(m: ModelSetup, w: Workload, device: Device, l: ReplicaShape): Prefill {
+function prefillOn(m: ModelSetup, w: Workload, device: Device, l: ReplicaShape, chunkTokens: number): Prefill {
   // A cached prefix's projections are not recomputed, but the new suffix tokens
   // still attend across the cached prefix and read its KV blocks.
   const prefix = Math.max(0, Math.min(w.sharedPrefix, Math.max(0, w.promptTokens - 1)));
   const tokens = Math.max(1, w.promptTokens - prefix);
   const layers = Math.max(1, m.arch.numLayers);
   const pace = (l.pp * Math.ceil(layers / l.pp)) / layers;
-  const floorMs = stepFloorMs(m.arch, l.tp, device.layerMs);
+  const arMs = device.allReduceMs ?? ALLREDUCE_MS;
+  const floorMs = stepFloorMs(m.arch, l.tp, device.layerMs, arMs);
   const cached = prefix > 0 ? { tokens: prefix, kvDtype: m.kvDtype } : undefined;
   const alone = prefillTime(
     m.arch,
     m.weightDtype,
     tokens,
-    { tflops: device.tflops!, bandwidthGBs: device.bandwidthGBs, computeEfficiency: device.computeEfficiency, layerMs: device.layerMs },
+    {
+      tflops: device.tflops!,
+      bandwidthGBs: device.bandwidthGBs,
+      computeEfficiency: device.computeEfficiency,
+      layerMs: device.layerMs,
+      allReduceMs: arMs,
+    },
     l.tp,
     cached,
   ).seconds;
   const work = Math.max(1e-6, (alone - (floorMs + REQUEST_MS) / 1000) * pace);
-  const hops = (l.pp - 1 + (l.ep && l.dp > 1 ? 2 * layers : 0)) * ALLREDUCE_MS;
-  return { prefillS: work + (floorMs * pace + REQUEST_MS + hops) / 1000, workS: work };
+  const hops = (l.pp - 1 + (l.ep && l.dp > 1 ? 2 * layers : 0)) * arMs;
+  const chunks = Math.max(1, Math.ceil(tokens / Math.max(1, chunkTokens)));
+  return { prefillS: work + (floorMs * pace + REQUEST_MS + hops) / 1000, workS: work, chunks };
 }
 
 /** Largest replica the plan tries on its own; a model that needs more is tried at
@@ -171,7 +186,13 @@ export function planOptions(
   const batch = batchFor(g);
   const load: TypicalLoad = { promptTokens: w.promptTokens, outputTokens: w.outputTokens, sharedPrefix: w.sharedPrefix };
   const inUse = tokensInUse(load, m.maxModelLen);
-  const device: Device = { tflops: g.tflops, bandwidthGBs: g.bandwidthGBs ?? 0, computeEfficiency: computeEfficiency(g), layerMs: g.layerMs };
+  const device: Device = {
+    tflops: g.tflops,
+    bandwidthGBs: g.bandwidthGBs ?? 0,
+    computeEfficiency: computeEfficiency(g),
+    layerMs: g.layerMs,
+    allReduceMs: allReduceMsOf(g),
+  };
   // Memory is sized for one request at --max-model-len, as the calculator sizes it.
   const sizing = { arch: m.arch, weightDtype: m.weightDtype, kvDtype: m.kvDtype, contextLength: m.maxModelLen, batch };
   const one = { ...sizing, concurrency: 1 };
@@ -195,7 +216,7 @@ export function planOptions(
       }
       const ranks = ep ? dp : 1;
       const kvSeqs = typicalOnLayout(sizing, usable, load, l);
-      const p = prefillOn(m, w, device, l);
+      const p = prefillOn(m, w, device, l, batch.tokens);
       const at = (r: number) => operate(m, w, device, l, p, kvSeqs, inUse, r);
       const idle = at(1e-9);
       if (!idle.ok) {
