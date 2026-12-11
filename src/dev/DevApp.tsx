@@ -11,6 +11,7 @@ import {
   type Theme,
 } from "../lib/theme";
 import { About } from "../components/About";
+import { SiteFooter } from "../components/SiteFooter";
 import {
   findBranchByPage,
   pickText,
@@ -149,7 +150,6 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
   const initialTitleRef = useRef<string>(typeof document !== "undefined" ? document.title : "LLMScale");
   const hubSpotlightRef = useRef<HTMLInputElement>(null);
   const overlaySpotlightRef = useRef<HTMLInputElement>(null);
-  const toolScrollRef = useRef<HTMLDivElement>(null);
 
   const t = useCallback(
     (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars),
@@ -242,9 +242,8 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
       window.history.pushState({ devPage: target.page }, "", nextUrl);
       setActiveTool(target.page);
       setMountKey((k) => k + 1);
-      requestAnimationFrame(() =>
-        toolScrollRef.current?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior })
-      );
+      // The window is what scrolls; a link in the footer is clicked from far down it.
+      window.scrollTo({ top: 0, behavior: "instant" });
     },
     [home]
   );
@@ -255,6 +254,7 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
     setSiblingMenuOpen(false);
     window.history.pushState({ devPage: null }, "", home);
     setActiveTool(null);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }, [home]);
 
   const openClassic = useCallback(() => {
@@ -346,7 +346,7 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
         navigate({ kind: "tool", page: targetPage, query });
       } else if (isIndexPath(url.pathname, home)) {
         e.preventDefault();
-        if (hasToolQuery(url.search)) {
+        if (hasToolQuery(url.search) || pageFromHash(url.hash) === "sizing") {
           navigate({ kind: "tool", page: "sizing", query });
         } else {
           returnToHub();
@@ -387,11 +387,17 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
                 onCommand={handleCommand}
                 spotlightInputRef={hubSpotlightRef}
               />
+              {/* Below the hub's first screen: what the calculator computes, its
+                  questions, and links to every page. This address is the site's
+                  home page, and without them it renders as a few buttons. */}
+              <div className="relative z-10 mx-auto max-w-6xl px-4 pb-24 sm:px-6" onClick={handleStageClick}>
+                <About page="sizing" />
+                <SiteFooter tools />
+              </div>
             </motion.div>
           ) : (
             <motion.div
               key={`tool-${activeTool}-${mountKey}`}
-              ref={toolScrollRef}
               initial={{ opacity: 0, y: 16, scale: 0.985 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.985 }}
@@ -411,6 +417,7 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
                 <div className="mt-6">
                   <About page={activeTool} />
                 </div>
+                <SiteFooter tools />
               </div>
             </motion.div>
           )}

@@ -8,6 +8,7 @@ import { PAGE_META } from "../src/lib/pageMeta.ts";
 import { DEFAULT_LANG, ENABLED_LANGS, LANG_META } from "../src/lib/langs.ts";
 import { CONCEPT_FILES, FEATURED_GPU_IDS } from "../src/lib/staticPages.ts";
 import { SOURCE_URLS } from "../src/lib/sources.ts";
+import { INDEXNOW_KEY, SITE } from "./indexnow.ts";
 import { TASKS } from "../src/lib/fit.ts";
 import { PRIORITIES, VLLM_TASKS } from "../src/lib/vllm.ts";
 import { batchFor, CATEGORY_LABELS, GPUS, GPU_CATEGORIES, MIG_PROFILES, usableGiB } from "../src/lib/gpus.ts";
@@ -334,7 +335,7 @@ check(
 );
 check(
   "every app layout (including anatomy) renders the footer",
-  (read("src/App.tsx").match(/<Footer\b/g) ?? []).length >= 2
+  (read("src/App.tsx").match(/<SiteFooter\b/g) ?? []).length >= 2
 );
 check(
   "learn.html localizes its h1 and links to ./ instead of index.html",
@@ -384,13 +385,13 @@ const unknownFeatured = FEATURED_GPU_IDS.filter((id) => !GPUS.some((g) => g.id =
 check("every featured GPU is a real device", unknownFeatured.length === 0, unknownFeatured.join(", "));
 check("the build writes the guides and then the sitemap", /node scripts\/prerender\.ts[^"]*node scripts\/genPages\.ts[^"]*node scripts\/sitemap\.ts/.test(read("package.json")));
 check("the build writes the news feed after the guides and before the sitemap", /node scripts\/genPages\.ts[^"]*node scripts\/genFeed\.ts[^"]*node scripts\/sitemap\.ts/.test(read("package.json")));
-check("the footer links to the feed only when the build has posts", read("src/App.tsx").includes("{__HAS_FEED__ && <StaticPageLink file={FEED_HUB}>"));
+check("the footer links to the feed only when the build has posts", read("src/components/SiteFooter.tsx").includes("{__HAS_FEED__ && <StaticPageLink file={FEED_HUB}>"));
 check("the build writes llms.txt after the sitemap", /node scripts\/sitemap\.ts[^"]*node scripts\/llmsTxt\.ts/.test(read("package.json")));
-check("the footer links to both hubs", read("src/App.tsx").includes("{MODELS_HUB}") && read("src/App.tsx").includes("{GPUS_HUB}"));
+check("the footer links to both hubs", read("src/components/SiteFooter.tsx").includes("{MODELS_HUB}") && read("src/components/SiteFooter.tsx").includes("{GPUS_HUB}"));
 check("a preset links to its page from the calculator", read("src/pages/SizingPage.tsx").includes("modelPageFile(known.id)"));
 // The explainers under each tool link to the concept guides by name. A name with
 // no file, or a file genPages no longer builds, is a link to nothing.
-check("the footer links to the concept guides", read("src/App.tsx").includes("{CONCEPTS_HUB}"));
+check("the footer links to the concept guides", read("src/components/SiteFooter.tsx").includes("{CONCEPTS_HUB}"));
 const conceptNames = Object.keys(CONCEPT_FILES);
 // Only DEEPER names guides; SOURCES beside it names papers and files.
 const deeperBlock = read("src/components/About.tsx").match(/const DEEPER[^=]*= \{([\s\S]*?)\n\};/)?.[1] ?? "";
@@ -444,6 +445,18 @@ for (const [name, appSel, feedSel] of [["dark", "@theme", ":root"], ["light", ".
 }
 check("the app's nav links to the news once there are posts", read("src/components/SiteNav.tsx").includes("navMenus(__HAS_FEED__)") && NAV_MENUS.some((m) => m.sections.some((x) => x.items.some((i) => i.page === "news" && i.feedOnly))));
 check("the nav names the news in both languages", "nav.news" in DICTS.en && "nav.news" in DICTS.tr);
+
+// Google indexes the page as it stands after its JavaScript has run, and the Glass
+// shell is what runs by default. It once drew the home page without the explainer
+// or a single link: 990 words and 32 links prerendered, 119 and none rendered.
+const glassShell = read("src/dev/DevApp.tsx");
+check("the Glass hub carries the calculator's explainer", glassShell.includes('<About page="sizing" />'));
+check("the Glass hub and its tools both carry the footer, with links to the tools", (glassShell.match(/<SiteFooter tools \/>/g) ?? []).length === 2);
+const homeLd = JSON.parse(read("index.html").match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]);
+const hreflangs = ENABLED_LANGS.map((l) => LANG_META[l].hreflang);
+check("the home page's structured data names every language", [...homeLd.inLanguage].sort().join() === [...hreflangs].sort().join(), homeLd.inLanguage.join(", "));
+check("the IndexNow key file is published under the site and holds the key", existsSync(new URL(`public/${INDEXNOW_KEY}.txt`, root)) && read(`public/${INDEXNOW_KEY}.txt`).trim() === INDEXNOW_KEY);
+check("IndexNow submits the canonical site", homeLd.url === SITE);
 
 console.log(fails === 0 ? "\nALL PASS ✅" : `\n${fails} FAILURE(S) ❌`);
 process.exit(fails === 0 ? 0 : 1);
