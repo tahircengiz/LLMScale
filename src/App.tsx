@@ -21,18 +21,11 @@ import { PlanPage } from "./pages/PlanPage";
 import { GpuComparePage } from "./pages/GpuComparePage";
 import { Badge, Segmented } from "./components/ui";
 import { About } from "./components/About";
-import { langHome, pathFor, toolPageFromPath, type ToolRoute } from "./lib/langPath";
-import { ENABLED_LANGS, LANG_META } from "./lib/langs";
-import { CONCEPTS_HUB, GPUS_HUB, MODELS_HUB } from "./lib/staticPages";
-import { FEED_HUB } from "./lib/feed";
-import { StaticPageLink } from "./components/StaticPageLink";
+import { langHome, toolPageFromPath, type ToolRoute } from "./lib/langPath";
+import { SiteFooter } from "./components/SiteFooter";
 import { SiteNav } from "./components/SiteNav";
 import { LangMenu } from "./components/LangMenu";
 import { AiNote } from "./components/AiNote";
-
-// Footer links.
-const GITHUB_URL = "https://github.com/tahircengiz/LLMScale";
-const LINKEDIN_URL = "https://tr.linkedin.com/in/tahircengiz";
 
 function currentPage(): "sizing" | ToolRoute {
   return toolPageFromPath(window.location.pathname) ?? "sizing";
@@ -213,47 +206,17 @@ export default function App({ onNewUi }: { onNewUi?: () => void } = {}) {
           )}
 
           {!isFit && <About page={page} />}
-          {!isFit && <Footer githubUrl={GITHUB_URL} linkedinUrl={LINKEDIN_URL} />}
+          {!isFit && <SiteFooter />}
         </div>
         {/* Anatomy fills the first screen as a dashboard, so its explainer and
             footer sit below the fold instead of squeezing the panels. */}
         {isFit && (
           <div className="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
             <About page={page} />
-            <Footer githubUrl={GITHUB_URL} linkedinUrl={LINKEDIN_URL} />
+            <SiteFooter />
           </div>
         )}
       </main>
     </div>
-  );
-}
-
-function Footer({ githubUrl, linkedinUrl }: { githubUrl: string; linkedinUrl: string }) {
-  const { t, lang } = useLang();
-  return (
-    <footer className="mt-8 flex flex-col items-center gap-2 border-t border-white/10 pt-6 text-center text-sm text-slate-400">
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-slate-400">
-        <a href={githubUrl} target="_blank" rel="noreferrer" className="hover:text-brand-400">
-          github.com/tahircengiz/LLMScale
-        </a>
-        <a href={linkedinUrl} target="_blank" rel="noreferrer" className="hover:text-brand-400">
-          linkedin.com/tahircengiz
-        </a>
-        {/* Plain links to this page in the other languages, so the versions link
-            to each other in the HTML itself, not only through hreflang. */}
-        {ENABLED_LANGS.filter((l) => l !== lang).map((l) => (
-          <a key={l} href={pathFor(window.location.pathname, l)} hrefLang={LANG_META[l].hreflang} lang={LANG_META[l].hreflang} className="hover:text-brand-400">
-            {LANG_META[l].name}
-          </a>
-        ))}
-      </div>
-      <nav aria-label={t("footer.guides")} className="flex flex-wrap justify-center gap-x-4 gap-y-1">
-        <StaticPageLink file={MODELS_HUB}>{t("footer.models")}</StaticPageLink>
-        <StaticPageLink file={GPUS_HUB}>{t("footer.gpus")}</StaticPageLink>
-        <StaticPageLink file={CONCEPTS_HUB}>{t("footer.concepts")}</StaticPageLink>
-        {__HAS_FEED__ && <StaticPageLink file={FEED_HUB}>{t("footer.feed")}</StaticPageLink>}
-      </nav>
-      <p className="text-xs text-slate-500">{t("footer.privacy")}</p>
-    </footer>
   );
 }

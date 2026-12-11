@@ -11,6 +11,7 @@ import {
   type Theme,
 } from "../lib/theme";
 import { About } from "../components/About";
+import { SiteFooter } from "../components/SiteFooter";
 import {
   findBranchByPage,
   pickText,
@@ -346,7 +347,7 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
         navigate({ kind: "tool", page: targetPage, query });
       } else if (isIndexPath(url.pathname, home)) {
         e.preventDefault();
-        if (hasToolQuery(url.search)) {
+        if (hasToolQuery(url.search) || pageFromHash(url.hash) === "sizing") {
           navigate({ kind: "tool", page: "sizing", query });
         } else {
           returnToHub();
@@ -387,6 +388,13 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
                 onCommand={handleCommand}
                 spotlightInputRef={hubSpotlightRef}
               />
+              {/* Below the hub's first screen: what the calculator computes, its
+                  questions, and links to every page. This address is the site's
+                  home page, and without them it renders as a few buttons. */}
+              <div className="relative z-10 mx-auto max-w-6xl px-4 pb-24 sm:px-6" onClick={handleStageClick}>
+                <About page="sizing" />
+                <SiteFooter tools />
+              </div>
             </motion.div>
           ) : (
             <motion.div
@@ -411,6 +419,7 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
                 <div className="mt-6">
                   <About page={activeTool} />
                 </div>
+                <SiteFooter tools />
               </div>
             </motion.div>
           )}
