@@ -150,7 +150,6 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
   const initialTitleRef = useRef<string>(typeof document !== "undefined" ? document.title : "LLMScale");
   const hubSpotlightRef = useRef<HTMLInputElement>(null);
   const overlaySpotlightRef = useRef<HTMLInputElement>(null);
-  const toolScrollRef = useRef<HTMLDivElement>(null);
 
   const t = useCallback(
     (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars),
@@ -243,9 +242,8 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
       window.history.pushState({ devPage: target.page }, "", nextUrl);
       setActiveTool(target.page);
       setMountKey((k) => k + 1);
-      requestAnimationFrame(() =>
-        toolScrollRef.current?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior })
-      );
+      // The window is what scrolls; a link in the footer is clicked from far down it.
+      window.scrollTo({ top: 0, behavior: "instant" });
     },
     [home]
   );
@@ -256,6 +254,7 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
     setSiblingMenuOpen(false);
     window.history.pushState({ devPage: null }, "", home);
     setActiveTool(null);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }, [home]);
 
   const openClassic = useCallback(() => {
@@ -399,7 +398,6 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
           ) : (
             <motion.div
               key={`tool-${activeTool}-${mountKey}`}
-              ref={toolScrollRef}
               initial={{ opacity: 0, y: 16, scale: 0.985 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.985 }}
