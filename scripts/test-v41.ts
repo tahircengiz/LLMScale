@@ -17,6 +17,7 @@ import { readFileSync } from "node:fs";
 import {
   BYTES_PER_GIB,
   calculate,
+  expertWeightBytes,
   kvBytesPerSeq,
   kvBytesPerToken,
   kvBytesReadPerStep,
@@ -27,6 +28,7 @@ import {
   ppAllowed,
   usesCompressedAttn,
   usesMla,
+  weightsBytes,
 } from "../src/lib/calc.ts";
 import { batchFor, GPUS, usableGiB } from "../src/lib/gpus.ts";
 import { archFromConfig } from "../src/lib/hf.ts";
@@ -107,6 +109,29 @@ const stages = [65536, 262144, M].flatMap((ctx) => layouts(ctx).map((l) => l.lay
 check("no layout on four cards splits a sharing group", stages.length > 0 && stages.every((pp) => pp === 1 || pp === 2), [...new Set(stages)].join(", "));
 const lead = layouts(M)[0].layout;
 check("at 1M the first layout runs", ppAllowed(flash, lead.pp), `TP ${lead.tp} · PP ${lead.pp} · DP ${lead.dp}`);
+
+// Counted from the headers of the checkpoint's 48 safetensors files (revision
+// 314113f, read 2026-12-12): parameters (two FP4 values to an I8 byte, scales not
+// counted) and bytes (scales included). `mtp.*` holds the three DSpark layers.
+console.log("\n--- what the weights are: backbone, Engram tables, DSpark layers ---");
+const TOTAL = 763_205_315_794, FILES = 510_296_708_312;
+const ENGRAM = 196_613_849_600, VISION = 485_253_120, EMBED = 129_280 * 5120;
+const DSPARK = 14_225_362_530, DSPARK_BYTES = 7_932_874_632;
+const EXPERTS = 543_581_798_400, EXPERT_BYTES = 288_777_830_400;
+const full = archFromConfig(cfg, TOTAL)!;
+full.shipped = { dtype: "fp8", bytes: FILES };
+const b = (n: number | undefined) => `${((n ?? 0) / 1e9).toFixed(2)}B`;
+const within = (a: number | undefined, want: number, tol: number) => a !== undefined && Math.abs(a / want - 1) <= tol;
+check("the two Engram tables are lookup tables", full.lookupParams === ENGRAM, b(full.lookupParams));
+// A DSpark layer holds 128 experts (dspark_n_routed_experts), a layer of the model 384.
+check("the DSpark layers are sized by their own expert count", within(full.specParams, DSPARK, 0.01), `${b(full.specParams)}, the files hold ${b(DSPARK)}`);
+check("what is left is the model card's 552B backbone", Math.round((TOTAL - full.specParams! - (full.lookupParams ?? 0)) / 1e9) === 552);
+const passes = TOTAL - ENGRAM - DSPARK - (EXPERTS * (384 - 6)) / 384;
+check("a token passes through what the files say", within(full.activeParams, passes, 0.01), `${b(full.activeParams)}, the files say ${b(passes)}`);
+check("…the card's 16B, with the vision encoder and the input embedding beside it", Math.round((full.activeParams! - VISION - EMBED) / 1e9) === 16, b(full.activeParams! - VISION - EMBED));
+check("the weights are the files less the DSpark layers", within(weightsBytes(full, "fp8"), FILES - DSPARK_BYTES, 0.01), `${gib(weightsBytes(full, "fp8"))} GiB, the files ${gib(FILES - DSPARK_BYTES)}`);
+// The tables are FP8, the experts FP4: the tables' bytes must not count as the experts'.
+check("the routed experts' bytes are theirs alone", within(expertWeightBytes(full, "fp8"), EXPERT_BYTES, 0.05), `${gib(expertWeightBytes(full, "fp8"))} GiB, the files ${gib(EXPERT_BYTES)}`);
 
 console.log("\n--- a shared link ---");
 const back = decodeState(encodeState({ ...DEFAULT_STATE, arch: flash }));

@@ -57,7 +57,8 @@ export interface ModelArch {
    *  unless a speculative config asks, so the weights leave them out (moe.ts). */
   specParams?: number;
   /** Parameters in lookup tables a token reads a few rows of (Qwen4Exp's n-gram
-   *  embeddings, Gemma's per-layer embeddings): held, not read per step. */
+   *  embeddings, DeepSeek V4.1's Engram, Gemma's per-layer embeddings): held, not
+   *  read per step. */
   lookupParams?: number;
   /**
    * Multi-head latent attention (DeepSeek V2/V3 and friends). When both are
@@ -890,11 +891,15 @@ export function expertWeightBytes(arch: ModelArch, dtype: Dtype): number {
   // A quantized checkpoint keeps its embedding and output head in 16-bit, so the
   // experts get the quantized layers' bytes per parameter, not the average: for
   // Qwen3-30B-A3B at 4.5 bits the average left the shared layers a quarter of
-  // what they read.
+  // what they read. A lookup table comes off at the rate perf.ts takes it off at:
+  // DeepSeek-V4.1-Flash's are FP8 beside FP4 experts, and averaged in they put the
+  // experts at 337 GiB where the files hold 269.
   const all = weightsBytes(arch, dtype);
   const loaded = arch.numParams - specOf(arch);
   const tables = QUANT_BITS[dtype] && arch.vocabSize && arch.hiddenSize ? arch.vocabSize * arch.hiddenSize * (arch.tieEmbeddings ? 1 : 2) : 0;
-  const perParam = tables > 0 && tables < loaded - params && 2 * tables < all ? (all - 2 * tables) / (loaded - tables) : all / loaded;
+  const lookup = tables > 0 ? lookupOf(arch) : 0;
+  const wide = 2 * tables + (lookup * (QUANT_BITS[dtype] ?? 0)) / 8;
+  const perParam = tables > 0 && tables < loaded - params && wide < all ? (all - wide) / (loaded - tables - lookup) : all / loaded;
   return Math.min(all, params * perParam);
 }
 

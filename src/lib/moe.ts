@@ -67,14 +67,18 @@ export function withoutSpecLayers(c: Config, L: number): Config {
 
 /** Parameters in tables a token reads a few rows of, not all of: Qwen4Exp's
  *  n-gram embeddings (ngram_vocab_size_base rows per n-gram head, ple_embed_dim
- *  wide across the heads, per PLE layer: 51.2B in Qwen3.8-Flash-Next), and Gemma
- *  3n's and Gemma 4's per-layer embeddings. They sit in memory but count toward
- *  no step's reads. */
+ *  wide across the heads, per PLE layer: 51.2B in Qwen3.8-Flash-Next), DeepSeek
+ *  V4.1's Engram tables (engram_num_embeddings rows in each, engram_head_dim wide:
+ *  196.6B in V4.1-Flash), and Gemma 3n's and Gemma 4's per-layer embeddings. They
+ *  sit in memory but count toward no step's reads. */
 export function lookupParams(c: Config | null | undefined): number {
   if (!c) return 0;
   let n = 0;
   if (Array.isArray(c.ple_layer_ids) && typeof c.ngram_vocab_size_base === "number") {
     n += c.ple_layer_ids.length * c.ngram_vocab_size_base * (c.ple_embed_dim ?? c.hidden_size ?? 0);
+  }
+  if (Array.isArray(c.engram_num_embeddings) && typeof c.engram_head_dim === "number") {
+    for (const rows of c.engram_num_embeddings) if (typeof rows === "number") n += rows * c.engram_head_dim;
   }
   const ple = c.hidden_size_per_layer_input;
   if (typeof ple === "number" && ple > 0 && typeof c.vocab_size_per_layer_input === "number") {
@@ -86,9 +90,11 @@ export function lookupParams(c: Config | null | undefined): number {
 /** Parameters of the speculative-decoding layers (specLayers): what vLLM leaves
  *  out of the weights it loads. 0 when there are none. They are taken as layers of
  *  the model's average size — DeepSeek's, V4's and Qwen3.5's carry experts like the
- *  rest: V3's one is 11B of its 684.5B, V4-Flash-0731's three 20B of its 304B —
- *  except ERNIE 4.5's, a dense Llama layer (vllm ernie_mtp.py): attention, an MLP
- *  of intermediate_size and the projection of two hidden states into one. */
+ *  rest: V3's one is 11B of its 684.5B, V4-Flash-0731's three 20B of its 304B.
+ *  Two differ. DeepSeek V4.1's hold dspark_n_routed_experts experts, 128 where its
+ *  own layers hold 384 (vllm deepseek_v41/nvidia/model.py): 14.2B of its 763.2B.
+ *  ERNIE 4.5's is a dense Llama layer (vllm ernie_mtp.py): attention, an MLP of
+ *  intermediate_size and the projection of two hidden states into one. */
 export function specParamsOf(arch: ModelArch, cfg: Config | null | undefined): number {
   const c = textConfig(cfg);
   const L = arch.numLayers;
@@ -101,7 +107,10 @@ export function specParamsOf(arch: ModelArch, cfg: Config | null | undefined): n
     const attention = 2 * h * arch.numAttentionHeads * hd + 2 * h * arch.numKeyValueHeads * hd;
     return spec * (attention + 3 * h * ffn + 2 * h * h);
   }
-  const body = arch.numParams - embeddingParams(arch, c) - lookupParams(c);
+  // The experts a layer of the model holds beyond a DSpark layer's are no part of the average.
+  const draft = first(c?.dspark_n_routed_experts);
+  const surplus = draft ? Math.max(0, (expertCount(c) ?? 0) - draft) * 3 * h * (expertWidth(c) ?? 0) : 0;
+  const body = arch.numParams - embeddingParams(arch, c) - lookupParams(c) - L * surplus;
   return body > 0 ? (body * spec) / (L + spec) : 0;
 }
 
