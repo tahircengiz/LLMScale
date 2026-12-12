@@ -187,6 +187,10 @@ ${list(r.modelsChosen, "Nobody picked a model this week.")}
 
 ${list(r.devicesChosen, "Nobody picked a device this week.")}
 
+### Referring sites
+
+${list(r.referrers, "No referring sites, every visit was direct.", 12)}
+
 ### Where they came from
 
 ${inline(r.countries, 8)}

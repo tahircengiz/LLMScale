@@ -163,6 +163,14 @@ Add the outgoing pair whenever a default moves, tag it with its surface, and
 never delete an entry. Leaving the surface off makes the entry match everywhere,
 which silently deletes that card from the report for the whole site.
 
+## Reading the referring sites
+
+The full page, the digest and the e-mail all list them. A session is credited to
+the site its **first** event in the window came from, so a visitor who first came
+directly and returned through a link later in the same window counts as direct.
+Visits with no referrer are not listed: the gap between the session total and the
+list is direct traffic, plus every app and site that withholds the referrer.
+
 ## What it will not tell you
 
 - **Individuals.** Umami sessions are anonymous and cookieless; there is no way

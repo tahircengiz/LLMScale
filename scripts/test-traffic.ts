@@ -3,6 +3,11 @@
 // The thing worth testing is not the counting, it is the two ways the raw data
 // lies: one visitor tuning settings emits dozens of rows, and a visitor who
 // touched nothing still emits the app's defaults as though they had chosen them.
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildReport, contextBucket, concurrencyBucket, surfaceOf, type Row } from "./traffic.ts";
 
 let fails = 0;
@@ -271,6 +276,36 @@ check("it is still one calculator visit", r20.sizingSessions === 1);
 // An export that does not select the column must keep working.
 const r21 = buildReport(keep([row("V", blankQuery), row("V", q("google/gemma-2-27b-it", "a100-80"))]), [DEFAULTS]);
 check("rows with no hostname are kept", r21.sizingSessions === 1 && r21.blankActivated === 1);
+
+console.log("\n--- the weekly digest names the sites that sent people ---");
+// Through the command line, because that is how the weekly job renders both. The
+// referrers were counted all along, but only the full page showed them, so the
+// mail could not say which channel had brought anyone.
+const digest = (rs: Row[], flag: string): string => {
+  const dir = mkdtempSync(join(tmpdir(), "traffic-"));
+  try {
+    writeFileSync(join(dir, "rows.json"), JSON.stringify(rs));
+    return execFileSync(process.execPath,
+      [fileURLToPath(new URL("./report-traffic.ts", import.meta.url)), join(dir, "rows.json"), flag],
+      { encoding: "utf8" });
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+};
+// Eight channels: more than the six rows the other lists stop at.
+const CHANNELS = ["huggingface.co", "news.ycombinator.com", "reddit.com", "old.reddit.com",
+  "google.com", "chatgpt.com", "github.com", "bing.com"];
+const referred = CHANNELS.map((d, i) => row(`W${i}`, blankQuery, { referrer_domain: d }));
+for (const flag of ["--email", "--markdown"]) {
+  const out = digest(referred, flag);
+  const missing = CHANNELS.filter((d) => !out.includes(d));
+  check(`${flag} lists every channel`, missing.length === 0, missing.join(", "));
+  const direct = digest([row("X", blankQuery)], flag);
+  check(`${flag} says so when every visit was direct`,
+    direct.includes(flag === "--email" ? "Yönlendiren site yok" : "No referring sites"));
+}
+check("a referrer cannot inject markup into the mail",
+  !digest([row("Y", blankQuery, { referrer_domain: "<img src=x>" })], "--email").includes("<img"));
 
 console.log("\n--- degenerate input ---");
 const r5 = buildReport([], DEFAULTS);
