@@ -143,6 +143,7 @@ export function compareLog(
     graphCap: log.graphCap ?? card.graphCap,
     ...(card.sparseMla ? { sparseMla: card.sparseMla } : {}),
     ...(card.mxfp4 ? { mxfp4: card.mxfp4 } : {}),
+    ...(card.unified ? { unified: card.unified } : {}),
   };
   const kvDtype: Dtype = /fp8/.test(log.kvCacheDtype ?? "") ? "fp8" : "fp16";
   const rows: LogRow[] = [];

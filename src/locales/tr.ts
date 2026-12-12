@@ -229,6 +229,7 @@ const tr = {
   "results.compressedNote41": "DeepSeek V4.1 context'in çoğunu sıkıştırarak, kopyasını üstündeki katmanların okuduğu birkaç kaynak katmanda saklar: 2 token'a ya da her token'a bir girdi. Her isteğin KV cache'inin {grow} kadarı bu sıkıştırılmış context. Kalan {fixed} context ile büyümez: her katmanın son {w} token'ı (vLLM bunu iki batch'in aynı anda işleyebileceği {tokens} token için ayırır) ve sıkıştırıcıların çalışma durumu.",
   "results.overheadNote.none": "GPU başına ek yük, vLLM 0.31'in 70 GB altındaki bir kartta hesapladığı gibi: {tokens} batch'lenmiş token üzerinde bir profil geçişi ve {seqs} dizi için tamponlar. Kartın kendi varsayılanlarını kullanmak için bir kart seç.",
   "results.overheadNote.multi": "Birden çok GPU'da bu bir alt sınırdır: GPU'lara bölünmüş büyük MoE modellerin yayınlanmış vLLM logları, özellikle expert paralelliğinde, GPU başına 2–10 GiB daha fazlasını gösteriyor; bu tahmin o iletişim ve expert yönlendirme tamponlarını henüz modellemiyor.",
+  "results.hostTables": "vLLM bu modelin arama tablolarını (yaklaşık {ram}) GPU'larda değil sunucunun RAM'inde tutar; GPU değerleri bu yüzden onları içermez. Her sunucuda bu kadar boş RAM gerekir. Tabloları GPU'lara almak için --engram-config '{\"cpu_offload\": false}' ekleyin.",
   "stat.weights": "Ağırlıklar",
   "stat.kvTotal": "KV cache (toplam)",
   "stat.kvSeq": "KV / dizi",

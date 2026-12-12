@@ -4,7 +4,7 @@
 // rules (docs/audit-2026-10-15/kv-vllm-tablolari.md) and the configs as published.
 // Run: node scripts/test-audit2.ts
 import { readFileSync } from "node:fs";
-import { BYTES_PER_GIB, calculate, expertWeightBytes, kvBytesPerSeq, kvBytesPerToken, kvReservedPerSeq, weightsBytes, type ModelArch } from "../src/lib/calc.ts";
+import { BYTES_PER_GIB, calculate, expertWeightBytes, kvBytesPerSeq, kvBytesPerToken, kvReservedPerSeq, weightsBytes, weightsOnGpu, type ModelArch } from "../src/lib/calc.ts";
 import { compareLog } from "../src/lib/vllmLog.ts";
 import { archFromConfig, mirrorIds, paramsFromName, parseConfigJson, placeholderArch, resolveModel, unpackedParams } from "../src/lib/hf.ts";
 import { batchFor, GPUS } from "../src/lib/gpus.ts";
@@ -250,6 +250,22 @@ console.log("\n--- D3: active parameters ---");
   const back = decodeState(encodeState({ ...DEFAULT_STATE, arch: v4 }))!.arch!;
   check("a link keeps the speculative and lookup counts", back.specParams === Math.round(v4.specParams!) &&
     decodeState(encodeState({ ...DEFAULT_STATE, arch: q38 })).arch?.lookupParams === q38.lookupParams);
+  // vLLM pins that table in the server's memory (vllm/config/engram.py): the FP8
+  // checkpoint loaded 63.31 GiB on each of two A100 80GB (vllm#54559), where the
+  // table's half would have put 24 GiB more. Gemma's per-layer embeddings stay on the GPU.
+  const q38fp8: ModelArch = { ...q38, shipped: { dtype: "fp8", bytes: 185_523_317_458 } }; // Qwen/Qwen3.8-Flash-Next-FP8's files
+  const a100 = weightsOnGpu(q38fp8, "fp8", 2) / BYTES_PER_GIB;
+  check("Qwen3.8-Flash-Next-FP8 at TP 2 loads what vLLM logs a rank, within 5%", Math.abs(a100 / 63.31 - 1) <= 0.05, `${a100.toFixed(2)} GiB vs 63.31`);
+  // Qwen4 keeps a 20.5B table there too. vLLM's recipe (recipes.vllm.ai/Qwen/Qwen4-35B-A3B,
+  // read 2026-12-12) gives both halves: 72.7 GB on the GPU and 41 in RAM, FP8 39.7 and 20.5.
+  const q4 = active("Qwen_Qwen4-35B-A3B", 56_823_261_843);
+  for (const [dtype, files, gpuGB, ramGB] of [["bf16", 113_646_722_552, 72.7, 41], ["fp8", 60_165_780_266, 39.7, 20.5]] as const) {
+    const r = calculate({ arch: { ...q4, shipped: { dtype, bytes: files } }, weightDtype: dtype, kvDtype: "bf16", contextLength: 8192, concurrency: 1 });
+    const gpu = (r.weightsGiB * BYTES_PER_GIB) / 1e9, ram = ((r.hostGiB ?? 0) * BYTES_PER_GIB) / 1e9;
+    check(`Qwen4-35B-A3B ${dtype}: the weights on the GPU are vLLM's ${gpuGB} GB, within 5%`, Math.abs(gpu / gpuGB - 1) <= 0.05, gpu.toFixed(1));
+    check(`Qwen4-35B-A3B ${dtype}: the table in RAM is vLLM's ${ramGB} GB, within 5%`, Math.abs(ram / ramGB - 1) <= 0.05, ram.toFixed(1));
+  }
+  check("Gemma 4 E2B's per-layer embeddings are on the GPU", weightsOnGpu(e2b, "bf16", 1) === weightsBytes(e2b, "bf16"));
 }
 
 console.log("\n--- C6: speculative layers out of the weights ---");

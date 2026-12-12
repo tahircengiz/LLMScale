@@ -87,6 +87,13 @@ export function lookupParams(c: Config | null | undefined): number {
   return n;
 }
 
+/** Whether vLLM keeps those tables in the server's memory instead of on the GPUs:
+ *  by default it pins Qwen4Exp's and DeepSeek V4.1's there, on NVIDIA and AMD
+ *  (vllm/config/engram.py, cpu_offload), and has no such setting for Gemma's. */
+export function lookupOnHost(c: Config | null | undefined): boolean {
+  return lookupParams(c) > 0 && (Array.isArray(c?.engram_layer_ids) || Array.isArray(c?.ple_layer_ids));
+}
+
 /** Parameters of the speculative-decoding layers (specLayers): what vLLM leaves
  *  out of the weights it loads. 0 when there are none. They are taken as layers of
  *  the model's average size — DeepSeek's, V4's and Qwen3.5's carry experts like the

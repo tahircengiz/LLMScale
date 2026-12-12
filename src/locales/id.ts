@@ -233,6 +233,7 @@ const id = {
   "results.compressedNote41": "DeepSeek V4.1 menyimpan sebagian besar konteksnya dalam bentuk terkompresi, di beberapa lapisan sumber yang salinannya dibaca oleh lapisan di atasnya: satu entri per 2 token atau per token. Dari cache KV setiap permintaan, {grow} adalah konteks terkompresi itu. Sisanya, {fixed}, tidak bertambah seiring konteks: {w} token terakhir setiap lapisan, yang disisihkan vLLM untuk {tokens} token yang dapat sedang diproses oleh dua batch, dan state kerja para kompresor.",
   "results.overheadNote.none": "Overhead per GPU sebagaimana dihitung vLLM 0.31 pada kartu di bawah 70 GB: satu putaran pembuatan profil atas {tokens} token dalam batch dan buffer untuk {seqs} urutan. Pilih kartu untuk melihat default-nya sendiri.",
   "results.overheadNote.multi": "Pada beberapa GPU, angka ini adalah batas bawah: log vLLM yang dipublikasikan untuk model MoE besar yang dibagi ke beberapa GPU, terutama dengan expert parallelism, menunjukkan tambahan 2 hingga 10 GiB per GPU, berupa buffer komunikasi dan perutean ahli yang belum dimodelkan oleh estimasi ini.",
+  "results.hostTables": "vLLM menyimpan tabel pencarian model ini, sekitar {ram}, di memori server, bukan di GPU, sehingga angka GPU tidak menyertakannya. Setiap server memerlukan RAM kosong sebesar itu. Untuk menaruh tabel di GPU, tambahkan --engram-config '{\"cpu_offload\": false}'.",
   "stat.weights": "Bobot",
   "stat.kvTotal": "Cache KV (total)",
   "stat.kvSeq": "KV / urutan",

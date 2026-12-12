@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { BYTES_PER_GIB, calculate, kvBytesPerToken, weightsBytes } from "../lib/calc";
+import { BYTES_PER_GIB, calculate, hostTableBytes, kvBytesPerToken, weightsBytes } from "../lib/calc";
 import { fetchAnatomy, type Anatomy } from "../lib/anatomy";
 import { DEFAULT_IDS, pageSnapshot } from "../lib/compareSnapshot";
 import { extractCaps, scoreFit, TASKS, type Caps } from "../lib/fit";
@@ -162,7 +162,7 @@ export function ComparePage() {
                 <TxtRow label={t("compare.row.heads")} tip={t("compare.tip.heads")} cols={cols} get={(a) => `${a.arch.numAttentionHeads} / ${a.arch.numKeyValueHeads}${a.arch.numKeyValueHeads < a.arch.numAttentionHeads ? " (GQA)" : ""}`} />
                 <NumRow label={t("compare.row.headDim")} tip={t("compare.tip.headDim")} cols={cols} get={(a) => a.headDim} fmt={String} />
                 <NumRow label={t("compare.row.vocab")} tip={t("compare.tip.vocab")} cols={cols} get={(a) => a.arch.vocabSize} fmt={formatInt} />
-                <TxtRow label={t("compare.row.weights")} tip={t("compare.tip.weights")} cols={cols} get={(a) => formatGiB(weightsBytes(a.arch, a.weightDtype ?? "bf16") / BYTES_PER_GIB)} />
+                <TxtRow label={t("compare.row.weights")} tip={t("compare.tip.weights")} cols={cols} get={weightsCell} />
                 <TxtRow label={t("compare.row.kvtoken")} tip={t("compare.tip.kvtoken")} cols={cols} get={(a) => (a.arch.ownRuntime ? "—" : formatBytes(kvBytesPerToken(a.arch, "fp16")))} />
                 {/* Both rows are vLLM's cache; a model on its own code (calc.ts, ModelArch.ownRuntime) has neither. */}
                 <TxtRow label={t("compare.row.vram8k")} tip={t("compare.tip.vram8k")} cols={cols} get={(a) => (a.arch.ownRuntime ? "—" : formatGiB(vram8k(a)))} />
@@ -186,6 +186,15 @@ export function ComparePage() {
 }
 
 const CAP_ROWS = ["instruct", "code", "math", "reasoning", "vision", "multilingual", "embedding"] as const;
+
+/** The weights on the GPUs, and beside them the lookup tables vLLM keeps in the
+ *  server's memory (calc.ts, hostTableBytes), which the VRAM row leaves out. */
+function weightsCell(a: Anatomy): string {
+  const dtype = a.weightDtype ?? "bf16";
+  const host = hostTableBytes(a.arch, dtype);
+  const gpu = formatGiB((weightsBytes(a.arch, dtype) - host) / BYTES_PER_GIB);
+  return host > 0 ? `${gpu} + ${formatGiB(host / BYTES_PER_GIB)} RAM` : gpu;
+}
 
 function vram8k(a: Anatomy): number {
   return calculate({

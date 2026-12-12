@@ -233,6 +233,7 @@ const zh = {
   "results.compressedNote41": "DeepSeek V4.1 将大部分上下文压缩存储在少数几个源层中，其上方的层读取这些源层的副本：每 2 个 token 或每个 token 一个条目。每个请求的 KV 缓存中，{grow} 是这部分压缩上下文。其余 {fixed} 不随上下文增长：包括每层最后 {w} 个 token（vLLM 为两个批次可能同时处理的 {tokens} 个 token 预留这部分空间），以及各压缩器的工作状态。",
   "results.overheadNote.none": "每个 GPU 的开销，按 vLLM 0.31 在 70 GB 以下显卡上的计算方式：对 {tokens} 个批处理 token 做一次性能分析运行，加上 {seqs} 个序列的缓冲区。选择一张显卡即可使用其自身的默认值。",
   "results.overheadNote.multi": "在多个 GPU 上，这是下限：已公开的 vLLM 日志显示，切分到多个 GPU 上的大型 MoE 模型（尤其是使用专家并行时）每个 GPU 多出 2 到 10 GiB，用于通信和专家路由缓冲区，而本估算尚未对其建模。",
+  "results.hostTables": "vLLM 将该模型的查找表（约 {ram}）放在服务器内存中，而不是 GPU 上，因此 GPU 数值不包含它们。每台服务器都需要这么多空闲内存。如需改为放在 GPU 上，请添加 --engram-config '{\"cpu_offload\": false}'。",
   "stat.weights": "权重",
   "stat.kvTotal": "KV 缓存（总计）",
   "stat.kvSeq": "KV / 序列",
