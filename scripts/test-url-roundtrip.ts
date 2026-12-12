@@ -75,7 +75,7 @@ const lostKeys = (a: ModelArch, hfId = "") => {
 const common: ModelArch = {
   numParams: 123_456_789_012, numLayers: 61, hiddenSize: 7168, numAttentionHeads: 128, numKeyValueHeads: 8,
   headDim: 192, vocabSize: 129_280, maxContext: 163_840, intermediateSize: 18_432, activeParams: 37_123_456_789.4,
-  specParams: 11_234_567_890.6, lookupParams: 2_345_678_901, unmodelled: ["rope_scaling.type", "attn_logit_softcapping"],
+  specParams: 11_234_567_890.6, lookupParams: 2_345_678_901, lookupOnHost: true, unmodelled: ["rope_scaling.type", "attn_logit_softcapping"],
   placeholder: true, notInVllm: { arch: "SomeForCausalLM", until: "0.30.2", linear: true }, ownRuntime: "modeling_d3.D3Model", attnLayers: 13,
   slidingLayers: 40, slidingWindow: 4096, vHeadDim: 128, crossAttn: { layers: 8, tokens: 6404 }, globalAttn: { kvHeads: 4, headDim: 512 },
   stateBytesPerSeq: 12_345_678, stateLayers: 48, numExperts: 256, expertsPerToken: 8, moeIntermediateSize: 2048,
@@ -172,6 +172,7 @@ function randomArch(): ModelArch {
   if (maybe(0.05)) a.crossAttn = { layers: int(1, 10), tokens: pick([1601, 6404]) };
   if (maybe(0.1)) a.specParams = Math.round(a.numParams * 0.02);
   if (maybe(0.1)) a.lookupParams = Math.round(a.numParams * 0.05);
+  if (a.lookupParams && maybe(0.5)) a.lookupOnHost = true;
   if (maybe(0.1)) a.vision = { patches: pick([4096, 16384]), tokens: pick([1024, 4096]), hidden: pick([1152, 1280]) };
   if (maybe(0.3)) a.tieEmbeddings = true;
   if (maybe(0.15)) a.shipped = { dtype: pick(["fp8", "int4", "int8"] as Dtype[]), bytes: Math.round(a.numParams * (0.5 + rnd())) };

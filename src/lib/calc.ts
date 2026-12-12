@@ -60,6 +60,8 @@ export interface ModelArch {
    *  embeddings, DeepSeek V4.1's Engram, Gemma's per-layer embeddings): held, not
    *  read per step. */
   lookupParams?: number;
+  /** vLLM keeps those tables in the server's memory, not on the GPUs (moe.ts). */
+  lookupOnHost?: boolean;
   /**
    * Multi-head latent attention (DeepSeek V2/V3 and friends). When both are
    * present the KV cache is NOT the usual per-head tensor pair: MLA caches one
@@ -195,8 +197,11 @@ export interface CalcInput {
 
 export interface CalcResult {
   /** The weights across the GPUs as vLLM loads them on the card the batch is for:
-   *  the checkpoint, plus the tile padding of MXFP4 experts (mxfp4Pad). */
+   *  the checkpoint, plus the tile padding of MXFP4 experts (mxfp4Pad), less the
+   *  lookup tables it keeps in the server's memory. */
   weightsGiB: number;
+  /** Those tables, where there are any: one copy a server, in no GPU figure here. */
+  hostGiB?: number;
   /** Total KV cache reserved across every GPU in the deployment (includes replicated
    *  cache where TP exceeds KV heads, and full MLA / compressed latents per GPU). */
   kvCacheGiB: number;
@@ -769,9 +774,11 @@ export function calculate(input: CalcInput): CalcResult {
   // The weights as vLLM loads them on this card: the files, and MXFP4 experts padded.
   const held = weightsOnGpu(arch, weightDtype, gpus, input.batch) * gpus;
   const perGpu = (held / gpus + kvPerGpu) / BYTES_PER_GIB + o.totalGiB;
+  const host = hostTableBytes(arch, weightDtype, input.batch);
 
   const result: CalcResult = {
     weightsGiB: held / BYTES_PER_GIB,
+    ...(host > 0 ? { hostGiB: host / BYTES_PER_GIB } : {}),
     kvCacheGiB: kvCluster / BYTES_PER_GIB,
     kvPerSeqGiB: kvPerSeq / BYTES_PER_GIB,
     kvPerTokenBytes: kvPerToken,
@@ -898,7 +905,7 @@ export function expertWeightBytes(arch: ModelArch, dtype: Dtype): number {
   const loaded = arch.numParams - specOf(arch);
   const tables = QUANT_BITS[dtype] && arch.vocabSize && arch.hiddenSize ? arch.vocabSize * arch.hiddenSize * (arch.tieEmbeddings ? 1 : 2) : 0;
   const lookup = tables > 0 ? lookupOf(arch) : 0;
-  const wide = 2 * tables + (lookup * (QUANT_BITS[dtype] ?? 0)) / 8;
+  const wide = 2 * tables + (lookup > 0 ? lookupBytes(arch, dtype) : 0);
   const perParam = tables > 0 && tables < loaded - params && wide < all ? (all - wide) / (loaded - tables - lookup) : all / loaded;
   return Math.min(all, params * perParam);
 }
@@ -942,7 +949,7 @@ export function mxfp4Pad(arch: ModelArch, kernel: BatchShape["mxfp4"], shards: n
  *  come out 19 GiB larger on an A100. */
 export function weightsOnGpu(arch: ModelArch, dtype: Dtype, shards: number, batch?: BatchShape): number {
   const n = Math.max(1, shards);
-  const share = weightsBytes(arch, dtype) / n;
+  const share = (weightsBytes(arch, dtype) - hostTableBytes(arch, dtype, batch)) / n;
   const pad = dtype === "int4" ? mxfp4Pad(arch, batch?.mxfp4, n) : 1;
   return pad === 1 ? share : share + (expertWeightBytes(arch, dtype) / n) * (pad - 1);
 }
@@ -953,6 +960,19 @@ function specOf(arch: ModelArch): number {
 }
 function lookupOf(arch: ModelArch): number {
   return arch.lookupParams && arch.lookupParams < arch.numParams - specOf(arch) ? arch.lookupParams : 0;
+}
+/** The lookup tables' bytes within weightsBytes, at the rate it counts them. */
+function lookupBytes(arch: ModelArch, dtype: Dtype): number {
+  const bits = QUANT_BITS[dtype];
+  return lookupOf(arch) * (bits ? bits / 8 : DTYPE_BYTES[dtype]);
+}
+
+/** Bytes of lookup tables vLLM keeps in the server's memory (moe.ts, lookupOnHost):
+ *  every tensor-parallel rank pins its slice there, and replicas on one server share
+ *  them (vllm/config/engram.py, dp_shared_memory). DeepSeek-V4.1-Flash's are 189 GiB
+ *  of its 475. 0 on a machine whose GPU uses that same memory. */
+export function hostTableBytes(arch: ModelArch, dtype: Dtype, batch?: BatchShape): number {
+  return arch.lookupOnHost && !batch?.unified ? lookupBytes(arch, dtype) : 0;
 }
 
 /**
@@ -1015,7 +1035,7 @@ function layoutBasis(input: Omit<CalcInput, "concurrency">) {
   const batch = input.batch ?? SMALL_CARD_BATCH;
   const overhead = new Map<number, number>();
   const request = new Map<number, number>();
-  const weights = weightsBytes(arch, weightDtype);
+  const weights = weightsBytes(arch, weightDtype) - hostTableBytes(arch, weightDtype, batch);
   const expertBytes = expertWeightBytes(arch, weightDtype);
   // Single vocabulary table bytes (embed_tokens or lm_head): quantized checkpoints
   // keep both tables at 16-bit (2 B/param), matching weightsBytes / expertWeightBytes.

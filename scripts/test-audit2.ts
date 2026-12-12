@@ -4,7 +4,7 @@
 // rules (docs/audit-2026-10-15/kv-vllm-tablolari.md) and the configs as published.
 // Run: node scripts/test-audit2.ts
 import { readFileSync } from "node:fs";
-import { BYTES_PER_GIB, calculate, expertWeightBytes, kvBytesPerSeq, kvBytesPerToken, kvReservedPerSeq, weightsBytes, type ModelArch } from "../src/lib/calc.ts";
+import { BYTES_PER_GIB, calculate, expertWeightBytes, kvBytesPerSeq, kvBytesPerToken, kvReservedPerSeq, weightsBytes, weightsOnGpu, type ModelArch } from "../src/lib/calc.ts";
 import { compareLog } from "../src/lib/vllmLog.ts";
 import { archFromConfig, mirrorIds, paramsFromName, parseConfigJson, placeholderArch, resolveModel, unpackedParams } from "../src/lib/hf.ts";
 import { batchFor, GPUS } from "../src/lib/gpus.ts";
@@ -250,6 +250,13 @@ console.log("\n--- D3: active parameters ---");
   const back = decodeState(encodeState({ ...DEFAULT_STATE, arch: v4 }))!.arch!;
   check("a link keeps the speculative and lookup counts", back.specParams === Math.round(v4.specParams!) &&
     decodeState(encodeState({ ...DEFAULT_STATE, arch: q38 })).arch?.lookupParams === q38.lookupParams);
+  // vLLM pins that table in the server's memory (vllm/config/engram.py): the FP8
+  // checkpoint loaded 63.31 GiB on each of two A100 80GB (vllm#54559), where the
+  // table's half would have put 24 GiB more. Gemma's per-layer embeddings stay on the GPU.
+  const q38fp8: ModelArch = { ...q38, shipped: { dtype: "fp8", bytes: 185_523_317_458 } }; // Qwen/Qwen3.8-Flash-Next-FP8's files
+  const a100 = weightsOnGpu(q38fp8, "fp8", 2) / BYTES_PER_GIB;
+  check("Qwen3.8-Flash-Next-FP8 at TP 2 loads what vLLM logs a rank, within 5%", Math.abs(a100 / 63.31 - 1) <= 0.05, `${a100.toFixed(2)} GiB vs 63.31`);
+  check("Gemma 4 E2B's per-layer embeddings are on the GPU", weightsOnGpu(e2b, "bf16", 1) === weightsBytes(e2b, "bf16"));
 }
 
 console.log("\n--- C6: speculative layers out of the weights ---");

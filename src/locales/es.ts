@@ -233,6 +233,7 @@ const es = {
   "results.compressedNote41": "DeepSeek V4.1 mantiene comprimida la mayor parte de su contexto, en unas pocas capas fuente cuya copia leen las capas superiores: una entrada cada 2 tokens o por cada token. De la caché KV de cada solicitud, {grow} es ese contexto comprimido. Los {fixed} restantes no crecen con el contexto: los últimos {w} tokens de cada capa, que vLLM reserva para los {tokens} tokens que pueden tener en curso dos lotes, y el estado de trabajo de los compresores.",
   "results.overheadNote.none": "Sobrecarga por GPU tal como la dimensiona vLLM 0.31 en una tarjeta de menos de 70 GB: una pasada de generación de perfiles sobre {tokens} tokens en lote y búferes para {seqs} secuencias. Elige una tarjeta para ver sus propios valores predeterminados.",
   "results.overheadNote.multi": "En varias GPU es un límite inferior: los registros publicados de vLLM con modelos MoE grandes divididos entre GPU, sobre todo con paralelismo de expertos, muestran de 2 a 10 GiB más por GPU, en búferes de comunicación y de enrutamiento de expertos que esta estimación aún no modela.",
+  "results.hostTables": "vLLM mantiene las tablas de consulta de este modelo, unos {ram}, en la memoria del servidor y no en las GPU, por lo que las cifras de GPU no las incluyen. Cada servidor necesita esa cantidad de RAM libre. Para poner las tablas en las GPU, añade --engram-config '{\"cpu_offload\": false}'.",
   "stat.weights": "Pesos",
   "stat.kvTotal": "Caché KV (total)",
   "stat.kvSeq": "KV / secuencia",

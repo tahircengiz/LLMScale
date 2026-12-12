@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Dtype, ModelArch } from "../lib/calc";
+import { BYTES_PER_GIB, hostTableBytes, type Dtype, type ModelArch } from "../lib/calc";
 import { resolveModel } from "../lib/hf";
 import { findKnownByHfId } from "../lib/models";
-import { GPUS, GPU_CATEGORIES, runsVllm, type Gpu } from "../lib/gpus";
+import { batchFor, GPUS, GPU_CATEGORIES, runsVllm, type Gpu } from "../lib/gpus";
 import { planOptions, type Infeasible, type Limit, type Workload } from "../lib/planner";
 import { layoutKey, layoutLabel } from "../lib/parallel";
-import { formatInt } from "../lib/format";
+import { formatGiB, formatInt } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { langHome } from "../lib/langPath";
 import { ModelPicker, type ResolvedMeta } from "../components/ModelPicker";
@@ -112,6 +112,8 @@ export function PlanPage() {
     [arch, weightDtype, kvDtype, maxLen, w, gpu],
   );
   const best = plan?.options[0];
+  /** Lookup tables the plan's GPUs do not hold (calc.ts). */
+  const hostBytes = plan && arch && gpu ? hostTableBytes(arch, weightDtype, batchFor(gpu)) : 0;
   const home = langHome(import.meta.env.BASE_URL, lang);
   // The vLLM page sets up one replica, laid out as the plan lays it out.
   const vllmLink = best && gpu
@@ -300,6 +302,9 @@ export function PlanPage() {
                   ))}
                 </ul>
               </div>
+            )}
+            {hostBytes > 0 && (
+              <p className="mt-4 text-[11px] leading-relaxed text-slate-500">{t("results.hostTables", { ram: formatGiB(hostBytes / BYTES_PER_GIB) })}</p>
             )}
             <p className="mt-4 text-[11px] leading-relaxed text-slate-500">{t("plan.note")}</p>
           </Card>

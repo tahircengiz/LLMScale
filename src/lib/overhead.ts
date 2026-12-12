@@ -47,6 +47,9 @@ export interface BatchShape {
    *  them (calc.ts, mxfp4Pad): FlashInfer TRT-LLM on B200/B300, the Triton kernels
    *  on Hopper, Marlin on Turing to Ada and on SM120 Blackwell, ROCm's on AMD. */
   mxfp4?: "trtllm" | "triton" | "marlin" | "rocm";
+  /** The GPU uses the machine's own memory (DGX Spark, Strix Halo, Apple): what vLLM
+   *  keeps in the server's memory takes the same room (calc.ts, hostTableBytes). */
+  unified?: true;
 }
 
 /** `vllm serve`'s defaults for a card of this much memory (EngineArgs in
@@ -56,8 +59,9 @@ export function vllmBatch(cardGiB: number, name = ""): BatchShape {
   const graphCap = /\b(g?b[23]00)\b/i.test(name) ? 1024 : 512;
   const sparseMla = sparseMlaFamily(name);
   const mxfp4 = mxfp4Kernel(name);
+  const unified = /\bApple\b|Ryzen AI|DGX Spark|GB10\b|Jetson/i.test(name);
   const shape = (tokens: number, seqs: number): BatchShape => ({
-    tokens, seqs, graphCap, ...(sparseMla ? { sparseMla } : {}), ...(mxfp4 ? { mxfp4 } : {}),
+    tokens, seqs, graphCap, ...(sparseMla ? { sparseMla } : {}), ...(mxfp4 ? { mxfp4 } : {}), ...(unified ? { unified } : {}),
   });
   if (cardGiB >= 160) return shape(16384, 1024);
   if (cardGiB >= 70 && !/a100/i.test(name)) return shape(8192, 1024);

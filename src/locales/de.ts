@@ -235,6 +235,7 @@ const de = {
   "results.compressedNote41": "DeepSeek V4.1 hält den Großteil seines Kontexts komprimiert, in wenigen Quellschichten, deren Kopie die darüberliegenden Schichten lesen: ein Eintrag pro 2 Token oder pro Token. Vom KV-Cache jeder Anfrage entfallen {grow} auf diesen komprimierten Kontext. Die übrigen {fixed} wachsen nicht mit dem Kontext: die letzten {w} Token jeder Schicht, die vLLM für die {tokens} Token reserviert, die zwei Batches gleichzeitig in Bearbeitung haben können, und der Arbeitszustand der Kompressoren.",
   "results.overheadNote.none": "Overhead pro GPU, wie vLLM 0.31 ihn auf einer Karte unter 70 GB dimensioniert: ein Profiling-Durchlauf über {tokens} Token im Batch und Puffer für {seqs} Sequenzen. Wählen Sie eine Karte, um ihre eigenen Standardwerte zu sehen.",
   "results.overheadNote.multi": "Auf mehreren GPUs ist das eine Untergrenze: Veröffentlichte vLLM-Logs großer MoE-Modelle, die auf mehrere GPUs verteilt sind, vor allem mit Expertenparallelität, zeigen 2 bis 10 GiB mehr pro GPU – in Kommunikations- und Expert-Routing-Puffern, die diese Schätzung noch nicht modelliert.",
+  "results.hostTables": "vLLM hält die Nachschlagetabellen dieses Modells, etwa {ram}, im Arbeitsspeicher des Servers statt auf den GPUs; die GPU-Werte enthalten sie daher nicht. Jeder Server braucht so viel freien RAM. Sollen die Tabellen stattdessen auf die GPUs, ergänzen Sie --engram-config '{\"cpu_offload\": false}'.",
   "stat.weights": "Gewichte",
   "stat.kvTotal": "KV-Cache (gesamt)",
   "stat.kvSeq": "KV / Sequenz",

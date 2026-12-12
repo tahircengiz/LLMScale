@@ -93,6 +93,9 @@ export function Results({
         })}
         {result.gpus > 1 && moe && <> {t("results.overheadNote.multi")}</>}
       </p>
+      {result.hostGiB !== undefined && (
+        <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">{t("results.hostTables", { ram: formatGiB(result.hostGiB) })}</p>
+      )}
 
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat label={t("stat.weights")} value={formatGiB(result.weightsGiB)} />

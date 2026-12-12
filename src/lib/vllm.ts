@@ -2,10 +2,11 @@
 // Rules are grounded in the current vLLM V1 docs (engine args, optimization,
 // tool calling, quantized KV cache). Reason/warning strings are i18n keys.
 
-import { calculate, expertWeightBytes, layoutFor, layoutsOn, maxConcurrency, usesCompressedAttn, type Layout, type LayoutFit } from "./calc.ts";
+import { BYTES_PER_GIB, calculate, expertWeightBytes, hostTableBytes, layoutFor, layoutsOn, maxConcurrency, usesCompressedAttn, type Layout, type LayoutFit } from "./calc.ts";
 import { VLLM_UTIL, vllmBatch, type BatchShape } from "./overhead.ts";
 import { layoutArgs, layoutKey, layoutLabel, sameLayout, tpValid, type LayoutShape } from "./parallel.ts";
 import { layoutSpeed, type StepDevice } from "./perf.ts";
+import { formatGiB } from "./format.ts";
 import type { Parsers } from "./serving.ts";
 import type { Dtype, ModelArch } from "./calc";
 
@@ -166,6 +167,7 @@ export function recommend(i: VllmInput): VllmRec {
     // The card's sparse-MLA row and MXFP4 kernel, as the calculator has them.
     ...(card.sparseMla ? { sparseMla: card.sparseMla } : {}),
     ...(card.mxfp4 ? { mxfp4: card.mxfp4 } : {}),
+    ...(card.unified ? { unified: card.unified } : {}),
   };
   const sizing = { arch: i.arch, weightDtype: wDtype, kvDtype, contextLength: i.maxModelLen, batch };
   /** One sequence at the full length: what the layouts and the fit check are sized for. */
@@ -314,6 +316,10 @@ export function recommend(i: VllmInput): VllmRec {
         : { key: "vllm.w.fitNone", vars },
     );
   }
+
+  // The lookup tables vLLM pins in the server's memory, which the check above leaves out.
+  const hostBytes = hostTableBytes(i.arch, wDtype, batch);
+  if (hostBytes > 0) warnings.push({ key: "results.hostTables", vars: { ram: formatGiB(hostBytes / BYTES_PER_GIB) } });
 
   // --- assemble shell command ---
   const lines = [`vllm serve ${i.hfId}`];

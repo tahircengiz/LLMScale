@@ -29,10 +29,13 @@ import {
   usesCompressedAttn,
   usesMla,
   weightsBytes,
+  weightsOnGpu,
 } from "../src/lib/calc.ts";
 import { batchFor, GPUS, usableGiB } from "../src/lib/gpus.ts";
+import { formatGiB } from "../src/lib/format.ts";
 import { archFromConfig } from "../src/lib/hf.ts";
 import { decodeState, DEFAULT_STATE, encodeState } from "../src/lib/urlState.ts";
+import { recommend } from "../src/lib/vllm.ts";
 
 let fails = 0;
 function check(name: string, cond: boolean, detail = "") {
@@ -132,6 +135,35 @@ check("…the card's 16B, with the vision encoder and the input embedding beside
 check("the weights are the files less the DSpark layers", within(weightsBytes(full, "fp8"), FILES - DSPARK_BYTES, 0.01), `${gib(weightsBytes(full, "fp8"))} GiB, the files ${gib(FILES - DSPARK_BYTES)}`);
 // The tables are FP8, the experts FP4: the tables' bytes must not count as the experts'.
 check("the routed experts' bytes are theirs alone", within(expertWeightBytes(full, "fp8"), EXPERT_BYTES, 0.05), `${gib(expertWeightBytes(full, "fp8"))} GiB, the files ${gib(EXPERT_BYTES)}`);
+
+// vLLM pins the Engram tables in the server's memory unless --engram-config says
+// otherwise (vllm/config/engram.py: cpu_offload = True), on NVIDIA and AMD alike:
+// 23.60 GiB of each a rank at TP 4, "Model loading took 71.16 GiB" on 4× GB300
+// (vllm#66898), and on MI308X 47.2 GiB a rank less than with the tables on the GPUs
+// (vllm#59045).
+console.log("\n--- the Engram tables stay in the server's memory ---");
+const ENGRAM_BYTES = 202_758_032_400;
+const gpu = (id: string) => GPUS.find((g) => g.id === id)!;
+const onFour = weightsOnGpu(full, "fp8", 4, batchFor(gpu("b300-288"))) / BYTES_PER_GIB;
+check("TP 4 loads what vLLM logs a rank", within(onFour, 71.16, 0.02), `${onFour.toFixed(2)} GiB vs 71.16`);
+const eight = (id: string) => calculate({ arch: full, weightDtype: "fp8", kvDtype: "fp8", contextLength: 8192, concurrency: 1, gpus: 8, batch: batchFor(gpu(id)) });
+const h200 = eight("h200-141");
+check("the weights on the GPUs are the files less the tables and the DSpark layers", within(h200.weightsGiB, (FILES - DSPARK_BYTES - ENGRAM_BYTES) / BYTES_PER_GIB, 0.02), `${h200.weightsGiB.toFixed(1)} GiB`);
+check("the server's memory holds the tables", within(h200.hostGiB, ENGRAM_BYTES / BYTES_PER_GIB, 0.04), `${h200.hostGiB?.toFixed(1)} GiB, the files ${gib(ENGRAM_BYTES)}`);
+check("the total is the GPUs' alone", Math.abs(h200.totalGiB - 8 * h200.perGpuGiB) < 1e-9);
+const tp8 = layoutsOn({ arch: full, weightDtype: "fp8", kvDtype: "fp8", contextLength: 8192, concurrency: 1, batch: batchFor(gpu("h200-141")) }, usableGiB(gpu("h200-141")), 8).find((l) => l.layout.tp === 8)!;
+check("a layout counts them the same way", Math.abs(tp8.layout.perGpuGiB - h200.perGpuGiB) < 1e-6, `${tp8.layout.perGpuGiB.toFixed(2)} vs ${h200.perGpuGiB.toFixed(2)}`);
+// A DGX Spark's or a Strix Halo's GPU uses the server's memory itself: nothing is saved there.
+const spark = eight("nv-dgxspark-128");
+check("a unified-memory machine holds them beside the rest", spark.hostGiB === undefined && Math.abs(spark.weightsGiB - weightsBytes(full, "fp8") / BYTES_PER_GIB) < 1e-6, `${spark.weightsGiB.toFixed(1)} GiB`);
+const mixed = GPUS.filter((g) => !!batchFor(g).unified !== !!g.unified).map((g) => g.name);
+check("every unified-memory device is known as one, and no other", mixed.length === 0, mixed.join(", "));
+const said = (gpuName: string) => recommend({ hfId: "deepseek-ai/DeepSeek-V4.1-Flash", arch: full, priority: "balanced", task: "chat",
+  gpuVramGiB: 141, gpuName, gpuCount: 8, maxModelLen: 8192, weightDtype: "fp8" }).warnings.find((w) => w.key === "results.hostTables")?.vars?.ram;
+check("the vLLM page says how much server memory that takes", said("H200 141GB") === formatGiB(h200.hostGiB!) && said("NVIDIA DGX Spark (GB10)") === undefined, `${said("H200 141GB")}`);
+const linked = decodeState(encodeState({ ...DEFAULT_STATE, arch: full })).arch;
+// The link rounds the counts to whole parameters.
+check("a shared link keeps them there", !!linked && within(weightsOnGpu(linked, "fp8", 4), weightsOnGpu(full, "fp8", 4), 1e-9));
 
 console.log("\n--- a shared link ---");
 const back = decodeState(encodeState({ ...DEFAULT_STATE, arch: flash }));

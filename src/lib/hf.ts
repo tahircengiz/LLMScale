@@ -5,7 +5,7 @@
 
 import type { Dtype, ModelArch } from "./calc";
 import { findKnownByHfId } from "./models.ts";
-import { activeParamsOf, denseParamsOf, expertCount, expertsPerToken, expertWidth, lookupParams, specParamsOf, withoutSpecLayers } from "./moe.ts";
+import { activeParamsOf, denseParamsOf, expertCount, expertsPerToken, expertWidth, lookupOnHost, lookupParams, specParamsOf, withoutSpecLayers } from "./moe.ts";
 import { vllmRefuses } from "./vllmSupport.ts";
 import { compressedLayers, crossAttention, layerPlan, mimoAttention, nasAttention, sparseIndexer, textConfig, unmodelledCacheKeys } from "./layers.ts";
 import { digestTensors, specTensors } from "./tensors.ts";
@@ -393,6 +393,8 @@ export function countParams(arch: ModelArch, c: any): void {
   set("activeParams", activeParamsOf(arch, c));
   set("specParams", specParamsOf(arch, c));
   set("lookupParams", lookupParams(textConfig(c)));
+  if (lookupOnHost(textConfig(c))) arch.lookupOnHost = true;
+  else delete arch.lookupOnHost;
 }
 
 /** JSON as Python writes it: NVIDIA's Nemotron-H configs carry a bare `Infinity`

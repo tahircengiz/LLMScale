@@ -89,6 +89,8 @@ export function encodeState(s: AppState): string {
     // decode reads lookup tables in full.
     if (s.arch.specParams) p.set("xp", String(Math.round(s.arch.specParams)));
     if (s.arch.lookupParams) p.set("lk", String(Math.round(s.arch.lookupParams)));
+    // …and without this one those tables move from the server's memory onto the GPUs.
+    if (s.arch.lookupOnHost) p.set("lh", "1");
     // The same for everything else the sizing reads (calc.ts, perf.ts): without
     // them a reload or a shared link counts every layer at full context again,
     // sizes a quantized checkpoint per parameter, and reads every MoE expert as
@@ -286,6 +288,7 @@ export function decodeState(search: string): Partial<AppState> {
       activeParams: pos(p.get("ap")),
       specParams: pos(p.get("xp")),
       lookupParams: pos(p.get("lk")),
+      lookupOnHost: p.get("lh") === "1" ? true : undefined,
       vocabSize: pos(p.get("v")),
       intermediateSize: pos(p.get("i")),
       moeIntermediateSize: pos(p.get("mi")),
