@@ -144,10 +144,10 @@ export function LineChart({
 }) {
   const W = 460;
   const H = height;
-  const padL = 46;
+  const padL = 62; // a 10-character label, "1008.0 GiB"
   const padB = 26;
   const padT = 8;
-  const padR = 8;
+  const padR = 14; // half of "128k", centred on the last tick
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const sx = (x: number) => padL + (xMax > 0 ? (x / xMax) * plotW : 0);
