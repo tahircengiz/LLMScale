@@ -71,14 +71,21 @@ export function SizingPage() {
   }).current;
 
   useEffect(() => {
-    if (state.hfId && !state.arch) {
+    if (state.hfId) {
       resolveModel(state.hfId).then((r) => {
-        setMeta({
-          source: r.source, gated: r.gated, modelType: r.modelType, isMoE: r.isMoE,
-          tags: r.tags, pipelineTag: r.pipelineTag, weightDtype: r.weightDtype, kvDtype: r.kvDtype, warningKey: r.warningKey,
-        });
+        // A reload or a full link already carries the architecture, so only the badges
+        // and warnings are read for it — unless the read disagrees on whether there is
+        // an architecture at all (the Hub out of reach, or a placeholder in the link).
+        if (!state.arch || !r.arch === !!state.arch.placeholder) {
+          const read: ResolvedMeta = {
+            source: r.source, gated: r.gated, modelType: r.modelType, isMoE: r.isMoE,
+            tags: r.tags, pipelineTag: r.pipelineTag, weightDtype: r.weightDtype, kvDtype: r.kvDtype, warningKey: r.warningKey,
+          };
+          // Still the opening value: no other model was picked while this one was read.
+          setMeta((m) => (m === meta ? read : m));
+        }
         const arch = r.arch ?? placeholderArch(r.numParams);
-        setState((s) => ({
+        setState((s) => (s.arch ? s : {
           ...s,
           arch,
           ...(r.weightDtype && !urlPinned.wd ? { weightDtype: r.weightDtype } : {}),

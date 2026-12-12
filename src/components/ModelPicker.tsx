@@ -83,6 +83,12 @@ export function ModelPicker({
     setQuery(hfId);
   }, [hfId]);
 
+  /** The running search is over: no "searching…", and its answer is dropped if it still comes. */
+  function endSearch() {
+    seq.current++;
+    setSearching(false);
+  }
+
   // Debounced HF search.
   useEffect(() => {
     if (tab !== "search") return;
@@ -110,7 +116,10 @@ export function ModelPicker({
         if (id === seq.current) setSearching(false);
       }
     }, 280);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      endSearch();
+    };
   }, [query, tab]);
 
   async function pick(id: string) {
@@ -142,6 +151,8 @@ export function ModelPicker({
         // offered; it shows the resolution warning instead.
         if (!hideCustom) setTab("custom");
       }
+      // The box may already hold exactly this id; the effect above would not run again.
+      endSearch();
       setResults([]);
       pickedId.current = id;
       setQuery(id);
