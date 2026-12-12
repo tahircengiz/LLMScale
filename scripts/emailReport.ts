@@ -67,11 +67,11 @@ export function renderEmailHtml(r: Report): string {
     }).join("");
   };
 
-  const section = (title: string, rows: Tally[], empty: string, colour = COBALT) => `
+  const section = (title: string, rows: Tally[], empty: string, colour = COBALT, limit = 6) => `
     <tr><td style="padding:14px 0 2px;font-size:14px;font-weight:650;color:${INK};
                    border-top:1px solid ${LINE}">${esc(title)}</td></tr>
     <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-      ${barRows(rows, empty, colour)}</table></td></tr>`;
+      ${barRows(rows, empty, colour, limit)}</table></td></tr>`;
 
   const inline = (rows: Tally[], limit = 5) =>
     rows.slice(0, limit).map((x) => `${esc(x.label)} <span style="color:${MUT}">${x.sessions}</span>`).join(" &nbsp;·&nbsp; ") || "—";
@@ -96,6 +96,7 @@ export function renderEmailHtml(r: Report): string {
   ${section("Seçtikleri modeller", r.modelsChosen, "Bu hafta kimse bir model seçmedi.")}
   ${section("Seçtikleri donanım", r.devicesChosen, "Bu hafta kimse bir cihaz seçmedi.")}
   ${section("Hangi araçlar", r.surfaces, "Sayfa görüntülemesi yok.", GREEN)}
+  ${section("Yönlendiren siteler", r.referrers, "Yönlendiren site yok, bütün ziyaretler doğrudan.", COBALT, 12)}
 
   <tr><td style="padding:14px 0 2px;font-size:14px;font-weight:650;color:${INK};
                  border-top:1px solid ${LINE}">Nereden geldiler</td></tr>
