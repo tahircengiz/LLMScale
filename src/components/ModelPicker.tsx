@@ -71,9 +71,17 @@ export function ModelPicker({
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const seq = useRef(0);
-  // The id a pick() just wrote into `query`; the search effect skips it so the
-  // results dropdown doesn't reopen right after a model is selected.
+  // The loaded model's id as written into `query`; the search effect skips it so
+  // the results dropdown doesn't reopen right after a model is selected.
   const pickedId = useRef<string | null>(null);
+
+  // A model also arrives without a pick(): a `?m=` link, a reload, a page's example
+  // button. Its name goes in the box all the same. Before the search effect, which
+  // has to find it in pickedId.
+  useEffect(() => {
+    pickedId.current = hfId || null;
+    setQuery(hfId);
+  }, [hfId]);
 
   // Debounced HF search.
   useEffect(() => {
@@ -177,6 +185,8 @@ export function ModelPicker({
         dir="ltr"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
+        // The box usually holds the loaded model's name: typing starts a new search.
+        onFocus={(e) => e.target.select()}
         placeholder={t("model.search.placeholder")}
         // Nothing has been picked yet, so the field that needs filling carries a
         // standing highlight instead of the neutral control ring. It drops back
