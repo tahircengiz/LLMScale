@@ -122,6 +122,7 @@ export function ConfigPage() {
             weightDtype: r.weightDtype,
             kvDtype: r.kvDtype,
             warningKey: r.warningKey,
+            security: r.security,
           },
         });
       })

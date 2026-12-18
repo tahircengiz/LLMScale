@@ -80,7 +80,7 @@ export function PlanPage() {
   useEffect(() => {
     if (hfId && !arch)
       resolveModel(hfId).then((r) => {
-        setMeta({ source: r.source, gated: r.gated, modelType: r.modelType, isMoE: r.isMoE, weightDtype: r.weightDtype, warningKey: r.warningKey });
+        setMeta({ source: r.source, gated: r.gated, modelType: r.modelType, isMoE: r.isMoE, weightDtype: r.weightDtype, warningKey: r.warningKey, security: r.security });
         setArch(r.arch ?? null);
         if (r.weightDtype && !init.wd) setWeightDtype(r.weightDtype);
       });

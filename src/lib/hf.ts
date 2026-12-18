@@ -9,6 +9,13 @@ import { activeParamsOf, denseParamsOf, expertCount, expertsPerToken, expertWidt
 import { vllmRefuses } from "./vllmSupport.ts";
 import { compressedLayers, crossAttention, layerPlan, mimoAttention, nasAttention, sparseIndexer, textConfig, unmodelledCacheKeys } from "./layers.ts";
 import { digestTensors, specTensors } from "./tensors.ts";
+import {
+  buildSecuritySummary,
+  parseSecurityRepoStatus,
+  type HfSecurityRepoStatus,
+  type HfSecuritySummary,
+} from "./hfSecurity.ts";
+export type { HfSecurityRepoStatus, HfSecuritySummary } from "./hfSecurity.ts";
 
 const HF = "https://huggingface.co";
 
@@ -65,6 +72,8 @@ export interface HfModelInfo {
   /** Bytes in the top-level weight files that hold only speculative-decoding layers
    *  (an mtp.safetensors), counted in weightFileBytes too. */
   specFileBytes?: number;
+  /** Repository-level HF Hub security scan status (`?securityStatus=true`). */
+  securityRepoStatus?: HfSecurityRepoStatus;
 }
 
 /** Bytes in a repository's weight files: its top-level .safetensors, without an
@@ -120,6 +129,8 @@ export interface ResolvedModel {
   cfg?: any;
   /** The public copy the config came from, for a gated model (warning "archFromMirror"). */
   mirror?: string;
+  /** Live HF Hub security scan & serialization telemetry (present when Hub metadata loaded). */
+  security?: HfSecuritySummary;
 }
 
 /** Public copies of a gated repo's config: Unsloth republishes most gated Llama
@@ -170,8 +181,9 @@ export async function searchModels(query: string, limit = 15): Promise<HfSearchR
 
 /** Fetch model metadata (param count + gated flag) — works even for gated models. */
 export async function fetchModelInfo(hfId: string): Promise<HfModelInfo> {
-  // blobs=true adds each file's size, which sizes a quantized checkpoint exactly.
-  const res = await fetchWithTimeout(`${HF}/api/models/${hfId}?blobs=true`, 8000);
+  // blobs=true adds each file's size (sizes quantized checkpoints exactly);
+  // securityStatus=true includes HF's securityRepoStatus in the same round-trip.
+  const res = await fetchWithTimeout(`${HF}/api/models/${hfId}?blobs=true&securityStatus=true`, 8000);
   if (!res.ok) throw new Error(`Model not found: ${res.status}`);
   const d = await res.json();
   // GGUF repos expose params under `gguf.total` instead of `safetensors.total`.
@@ -207,6 +219,7 @@ export async function fetchModelInfo(hfId: string): Promise<HfModelInfo> {
     specFileBytes: Array.isArray(d?.siblings)
       ? specFileBytes(d.siblings.map((x: any) => ({ name: String(x.rfilename), size: x.size })))
       : undefined,
+    securityRepoStatus: parseSecurityRepoStatus(d?.securityRepoStatus),
   };
 }
 
@@ -635,6 +648,9 @@ export async function resolveModel(hfId: string): Promise<ResolvedModel> {
   const weightDtype = detectWeightDtype(hfId, cfg, info?.paramDtype);
   const hfQuant = info?.files?.includes("hf_quant_config.json") ? await fetchHfQuantConfig(hfId) : null;
   const kvDtype = detectKvDtype(cfg, hfQuant);
+  const security = info
+    ? buildSecuritySummary({ repoStatus: info.securityRepoStatus, files: info.files, cfg, gated })
+    : undefined;
 
   if (cfg) {
     const arch = archFromConfig(cfg, numParams || known?.numParams || 0);
@@ -668,6 +684,7 @@ export async function resolveModel(hfId: string): Promise<ResolvedModel> {
         kvDtype,
         info,
         cfg,
+        security,
       };
     }
   }
@@ -697,6 +714,7 @@ export async function resolveModel(hfId: string): Promise<ResolvedModel> {
           warningKey: "archFromBase",
           info,
           cfg: baseCfg,
+          security,
         };
       }
     }
@@ -719,6 +737,7 @@ export async function resolveModel(hfId: string): Promise<ResolvedModel> {
       warningKey: gated ? "gatedBundled" : undefined,
       info,
       cfg,
+      security,
     };
   }
 
@@ -740,6 +759,7 @@ export async function resolveModel(hfId: string): Promise<ResolvedModel> {
       warningKey: "archFromBase",
       info,
       cfg,
+      security,
     };
   }
 
@@ -771,6 +791,7 @@ export async function resolveModel(hfId: string): Promise<ResolvedModel> {
       mirror: id,
       info,
       cfg: mirrorCfg,
+      security,
     };
   }
 
@@ -788,5 +809,6 @@ export async function resolveModel(hfId: string): Promise<ResolvedModel> {
     warningKey: gated ? "gatedUnknown" : "configFailed",
     info,
     cfg,
+    security,
   };
 }

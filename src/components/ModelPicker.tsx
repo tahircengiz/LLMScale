@@ -6,6 +6,7 @@ import {
   searchModels,
   type ArchSource,
   type HfSearchResult,
+  type HfSecuritySummary,
   type WarningKey,
 } from "../lib/hf";
 import { KNOWN_MODELS } from "../lib/models";
@@ -14,6 +15,7 @@ import { track } from "../lib/analytics";
 import { joinList, useLang } from "../lib/i18n";
 import { usesCompressedAttn, usesDsa, usesMla } from "../lib/calc";
 import { Badge, Field, NumberInput, SectionTitle, Segmented } from "./ui";
+import { HfScanBar } from "./HfScanBar";
 
 type Tab = "search" | "presets" | "custom";
 
@@ -41,6 +43,7 @@ export interface ResolvedMeta {
   weightDtype?: Dtype;
   kvDtype?: Dtype;
   warningKey?: WarningKey;
+  security?: HfSecuritySummary;
 }
 
 export function ModelPicker({
@@ -137,6 +140,7 @@ export function ModelPicker({
         weightDtype: r.weightDtype,
         kvDtype: r.kvDtype,
         warningKey: r.warningKey,
+        security: r.security,
       };
       track("model-view", { model: id, source: r.source, moe: Boolean(r.isMoE) });
       if (r.arch) {
@@ -356,6 +360,7 @@ export function ModelPicker({
           )}
         </div>
       )}
+      {hfId && meta?.security && <HfScanBar hfId={hfId} security={meta.security} compact={compact} />}
       {meta?.warningKey && (
         <p className="mt-2 text-xs text-warn">{t(`warning.${meta.warningKey}`)}</p>
       )}

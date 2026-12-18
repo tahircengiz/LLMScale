@@ -80,6 +80,7 @@ export function SizingPage() {
           const read: ResolvedMeta = {
             source: r.source, gated: r.gated, modelType: r.modelType, isMoE: r.isMoE,
             tags: r.tags, pipelineTag: r.pipelineTag, weightDtype: r.weightDtype, kvDtype: r.kvDtype, warningKey: r.warningKey,
+            security: r.security,
           };
           // Still the opening value: no other model was picked while this one was read.
           setMeta((m) => (m === meta ? read : m));

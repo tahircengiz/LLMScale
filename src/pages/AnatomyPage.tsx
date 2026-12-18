@@ -57,6 +57,7 @@ export function AnatomyPage() {
           weightDtype: a.weightDtype,
           kvDtype: a.kvDtype,
           warningKey: a.warningKey,
+          security: a.security,
         });
       })
       .finally(() => alive && setLoading(false));

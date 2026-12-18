@@ -112,6 +112,7 @@ export function ServingPage() {
                 weightDtype: r.weightDtype,
                 kvDtype: r.kvDtype,
                 warningKey: r.warningKey,
+                security: r.security,
               }
             : null,
         });

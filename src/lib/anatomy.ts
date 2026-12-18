@@ -3,7 +3,7 @@
 // dependency-free and unit-tested; fetchAnatomy plumbs the live data in.
 
 import { resolveHeadDim, type Dtype, type ModelArch } from "./calc.ts";
-import { placeholderArch, resolveModel, type WarningKey } from "./hf.ts";
+import { placeholderArch, resolveModel, type HfSecuritySummary, type WarningKey } from "./hf.ts";
 import { textConfig } from "./layers.ts";
 import { expertCount, expertsPerToken } from "./moe.ts";
 
@@ -136,6 +136,7 @@ export interface Anatomy {
 
   dtypeParts: DtypePart[];
   paramDist: ParamDist;
+  security?: HfSecuritySummary;
 }
 
 /**
@@ -204,5 +205,6 @@ export async function fetchAnatomy(hfId: string): Promise<Anatomy> {
     pipelineTag: info?.pipelineTag ?? r.pipelineTag,
     dtypeParts: dtypePartsOf(info?.dtypeParams),
     paramDist,
+    security: r.security,
   };
 }

@@ -81,7 +81,7 @@ export function VllmPage() {
       setHfId(id);
       setMeta({
         source: r.source, gated: r.gated, modelType: r.modelType, isMoE: r.isMoE,
-        tags: r.tags, pipelineTag: r.pipelineTag, weightDtype: r.weightDtype, warningKey: r.warningKey,
+        tags: r.tags, pipelineTag: r.pipelineTag, weightDtype: r.weightDtype, warningKey: r.warningKey, security: r.security,
       });
       setArch(r.arch ?? placeholderArch(r.numParams));
     });

@@ -65,6 +65,17 @@
     "ffn": 5703538176,
     "ffnLabel": "mlp",
     "total": 7615616512
+   },
+   "security": {
+    "tone": "pending",
+    "weightFormat": "safetensors",
+    "safetensorsCount": 4,
+    "ggufCount": 0,
+    "pickleFiles": [],
+    "hasAutoMap": false,
+    "pythonFiles": [],
+    "fileCount": 14,
+    "gated": false
    }
   },
   {
@@ -135,6 +146,17 @@
     "ffn": 5703538176,
     "ffnLabel": "mlp",
     "total": 7615616512
+   },
+   "security": {
+    "tone": "pending",
+    "weightFormat": "safetensors",
+    "safetensorsCount": 4,
+    "ggufCount": 0,
+    "pickleFiles": [],
+    "hasAutoMap": false,
+    "pythonFiles": [],
+    "fileCount": 14,
+    "gated": false
    }
   }
  ]
