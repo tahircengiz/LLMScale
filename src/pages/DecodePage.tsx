@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { KIND_INFO, parseModelName } from "../lib/modelName";
 import { useLang } from "../lib/i18n";
+import { langHome } from "../lib/langPath";
 import { Card, SectionTitle } from "../components/ui";
 import { tint } from "../lib/palette";
 
@@ -20,10 +21,13 @@ const EXAMPLES = [
 ];
 
 export function DecodePage() {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const [hfId, setHfId] = useState(EXAMPLES[0]);
   const [active, setActive] = useState<number | null>(null);
   const parsed = useMemo(() => parseModelName(hfId), [hfId]);
+  const trimmed = hfId.trim();
+  const home = langHome(import.meta.env.BASE_URL, lang);
+  const modelQuery = trimmed.includes("/") && !/\s/.test(trimmed) ? `?m=${encodeURIComponent(trimmed)}` : "";
 
   return (
     <div>
@@ -120,6 +124,35 @@ export function DecodePage() {
               );
             })}
           </div>
+
+          {modelQuery && (
+            <div className="mt-5 flex flex-wrap gap-2 border-t border-white/10 pt-4">
+              <a
+                href={`${home}${modelQuery}`}
+                className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-medium text-onbrand no-underline transition hover:bg-brand-500"
+              >
+                {t("nav.sizing")} →
+              </a>
+              <a
+                href={`${home}vllm.html${modelQuery}`}
+                className="rounded-lg bg-ink-850 px-3 py-1.5 text-xs font-medium text-slate-200 no-underline ring-1 ring-white/10 transition hover:bg-white/5"
+              >
+                {t("nav.vllm")}
+              </a>
+              <a
+                href={`${home}train.html${modelQuery}`}
+                className="rounded-lg bg-ink-850 px-3 py-1.5 text-xs font-medium text-slate-200 no-underline ring-1 ring-white/10 transition hover:bg-white/5"
+              >
+                {t("nav.train")}
+              </a>
+              <a
+                href={`${home}serving.html${modelQuery}`}
+                className="rounded-lg bg-ink-850 px-3 py-1.5 text-xs font-medium text-slate-200 no-underline ring-1 ring-white/10 transition hover:bg-white/5"
+              >
+                {t("nav.serving")}
+              </a>
+            </div>
+          )}
         </Card>
       ) : (
         <Card className="p-5">

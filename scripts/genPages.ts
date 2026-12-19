@@ -175,6 +175,11 @@ function modelPage(lang: Lang, m: KnownModel): string {
   <div class="big">${gib(lang, bf16.totalGiB)}</div>
   <p>${T.answer({ weights: gib(lang, bf16.weightsGiB), kv: gib(lang, bf16.kvCacheGiB), overhead: gib(lang, bf16.activationsGiB + bf16.runtimeGiB), int4: gib(lang, int4.totalGiB) })}</p>
   <ul class="spec"><li>${T.specLayers(m.numLayers)}</li><li>hidden ${m.hiddenSize}</li><li>${T.specHeads({ heads: m.numAttentionHeads, kvHeads: m.numKeyValueHeads })}</li><li>head_dim ${bf16.headDim}</li><li>${T.specMaxContext(ctxK(max))}</li>${m.isMoE ? "<li>MoE</li>" : ""}${usesMla(m) ? "<li>MLA</li>" : ""}</ul>
+  <ul class="links">
+    <li><a class="primary" href="${href(lang)}${q}">${T.links.size}</a></li>
+    <li><a href="${href(lang, "vllm.html")}${q}">${T.links.vllm}</a></li>
+    <li><a href="${href(lang, "train.html")}${q}">${T.links.train}</a></li>
+  </ul>
 </div>
 <h2>${T.h2Memory(name)}</h2>
 ${table}
@@ -200,6 +205,7 @@ ${usersBlock}
   <li><a href="${href(lang, "anatomy.html")}${q}">${T.links.anatomy}</a></li>
   <li><a href="${href(lang, "config.html")}${q}">${T.links.config}</a></li>
   <li><a href="${href(lang, "serving.html")}${q}">${T.links.serving}</a></li>
+  <li><a href="https://huggingface.co/${encodeURI(m.hfId)}" rel="noreferrer">${esc(m.hfId)}</a></li>
 </ul>
 ${family.length ? `<h2>${T.h2Family(m.family)}</h2>
 <ul class="links">${family.map((x) => `<li>${modelLink(lang, x)}</li>`).join("")}</ul>` : ""}`;
@@ -266,6 +272,9 @@ function gpuPage(lang: Lang, g: Gpu): string {
   <div class="cap">${esc(cat)} · ${T.usableMemory}</div>
   <div class="big">${gib(lang, usable)}</div>
   <p>${T.answer({ models: rows.length, bf16: count(0), int4: count(2) })}</p>
+  <ul class="links">
+    <li><a class="primary" href="${href(lang)}?g=${encodeURIComponent(g.id)}">${T.open}</a></li>
+  </ul>
 </div>
 <h2>${T.h2Fit(g.name)}</h2>
 ${table}

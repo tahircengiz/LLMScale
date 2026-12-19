@@ -139,7 +139,7 @@ const fig = engineFigures(oss.displayName, oss.hfId, oss, oss.maxContext);
 // (its own files: 60.77 GiB), and its sliding layers cache only their 128-token
 // window (src/lib/calc.ts, layers.ts). The overhead holds the fused-MoE workspace
 // for its 4 routed experts a token (overhead.ts).
-check("figures match the feed's memory card", fig.includes("BF16: 220.1 GiB") && fig.includes("Apple M3 Ultra (512GB)") && fig.includes("INT4: 63.24 GiB") && fig.includes("A100 80GB"), fig.split("\n")[4]);
+check("figures match the feed's memory card", fig.includes("BF16: 220.1 GiB") && fig.includes("B300 (Blackwell Ultra) 270GB") && fig.includes("INT4: 63.24 GiB") && fig.includes("A100 80GB"), fig.split("\n")[4]);
 check("…and name the context they assume", fig.includes("one user at 8192 tokens"));
 
 console.log("\n--- gather and build ---");

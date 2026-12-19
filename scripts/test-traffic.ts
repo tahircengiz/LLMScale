@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildReport, contextBucket, concurrencyBucket, surfaceOf, type Row } from "./traffic.ts";
+import { buildReport, contextBucket, concurrencyBucket, isLikelyBot, surfaceOf, type Row } from "./traffic.ts";
 
 let fails = 0;
 function check(name: string, cond: boolean, detail = "") {
@@ -102,6 +102,8 @@ check("a model page is a model page", surfaceOf("/LLMScale/models/llama-3.3-70b.
 check("the models hub is not the calculator", surfaceOf("/LLMScale/models/") === "Model pages");
 check("a Turkish GPU page is a GPU page", surfaceOf("/LLMScale/tr/gpus/rtx4090-24.html") === "GPU pages");
 check("a concept guide is a concept page", surfaceOf("/LLMScale/concepts/kv-cache.html") === "Concept pages");
+check("a feed post is News feed", surfaceOf("/LLMScale/feed/2026-10-20-post.html") === "News feed");
+check("the feed hub is News feed", surfaceOf("/LLMScale/feed/") === "News feed");
 
 console.log("\n--- the first pageview carries no state ---");
 // This is what the real export looks like: the tracker fires once before the app
@@ -306,6 +308,29 @@ for (const flag of ["--email", "--markdown"]) {
 }
 check("a referrer cannot inject markup into the mail",
   !digest([row("Y", blankQuery, { referrer_domain: "<img src=x>" })], "--email").includes("<img"));
+
+console.log("\n--- bot segmentation and missing-guide opportunities ---");
+const botAndHuman: Row[] = [
+  // Square headless crawler hitting blank page
+  row("BOT1", "", { country: "SG", screen: "1366x1366", os: "Mac OS", browser: "chrome", language: "en-US" }),
+  // Linux 1080p passive crawler spoofing google.com
+  row("BOT2", "", { country: "US", screen: "1920x1080", os: "Linux", browser: "chrome", language: "en-US", referrer_domain: "google.com" }),
+  // Real human on Linux 1080p who activates and picks a model without a guide page
+  row("HUM1", "", { country: "DE", screen: "1920x1080", os: "Linux", browser: "chrome", language: "en-US" }),
+  row("HUM1", blankQuery, { country: "DE", screen: "1920x1080", os: "Linux", browser: "chrome", language: "en-US" }),
+  row("HUM1", q("org/Unbundled-Future-Model-14B", "rtx5090-32"), { country: "DE", screen: "1920x1080", os: "Linux", browser: "chrome", language: "en-US" }),
+  // Internal Teams session choosing a bundled model (should not appear in missingGuideModels or externalReferrers)
+  row("TEAM1", blankQuery, { country: "TR", referrer_domain: "teams.public.onecdn.static.microsoft" }),
+  row("TEAM1", q("Qwen/Qwen3-8B", "h100-80"), { country: "TR", referrer_domain: "teams.public.onecdn.static.microsoft" }),
+];
+const rBot = buildReport(botAndHuman, [DEFAULTS]);
+check("headless and passive crawlers are counted as likelyBots", rBot.likelyBots === 2 && rBot.likelyHumans === 2, `${rBot.likelyBots} bots / ${rBot.likelyHumans} humans`);
+check("engaged Linux 1080p visitor is never flagged as a bot", !isLikelyBot(botAndHuman.filter((x) => x.session_id === "HUM1"), true));
+check("humanBlankStart excludes crawlers from the denominator", rBot.blankStart === 4 && rBot.humanBlankStart === 2 && rBot.humanBlankActivated === 2);
+check("internal Teams sessions are separated from external referrers", rBot.internalSessions === 1 && rBot.externalReferrers.every((x) => !x.label.includes("teams.public")));
+check("unbundled HF picks appear in missingGuideModels while bundled presets do not",
+  find(rBot.missingGuideModels, "org/Unbundled-Future-Model-14B") === 1 && find(rBot.missingGuideModels, "Qwen/Qwen3-8B") === 0,
+  JSON.stringify(rBot.missingGuideModels));
 
 console.log("\n--- degenerate input ---");
 const r5 = buildReport([], DEFAULTS);

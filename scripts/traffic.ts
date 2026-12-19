@@ -37,6 +37,10 @@ export interface Row {
   referrer_domain?: string | null;
   country?: string | null;
   device?: string | null;
+  screen?: string | null;
+  os?: string | null;
+  browser?: string | null;
+  language?: string | null;
   event_name?: string | null;
   /** The host the browser reported. Umami hashes `session_id` without it, so a
    *  localhost preview and real browsing from the same machine land under the
@@ -73,11 +77,25 @@ export interface Report {
   blankStart: number;
   /** Of those, the ones that went on to pick a model or a device. */
   blankActivated: number;
+  /** Sessions matching empirical headless/crawler patterns (zero interaction). */
+  likelyBots: number;
+  /** Sessions not flagged as automated crawlers (`sessions - likelyBots`). */
+  likelyHumans: number;
+  /** Blank-start sessions excluding likely crawlers — honest human denominator. */
+  humanBlankStart: number;
+  /** Of `humanBlankStart`, those that went on to pick a model or device. */
+  humanBlankActivated: number;
+  /** Sessions referred by internal channels (e.g. Microsoft Teams). */
+  internalSessions: number;
   countries: Tally[];
   referrers: Tally[];
+  /** Referring sites excluding internal channels (Teams, localhost). */
+  externalReferrers: Tally[];
   surfaces: Tally[];
   /** Models a visitor actively selected — defaults and inherited links excluded. */
   modelsChosen: Tally[];
+  /** Chosen Hugging Face models that have no bundled guide page yet (`KNOWN_MODELS`). */
+  missingGuideModels: Tally[];
   /** Every model that appeared, chosen or merely arrived with. */
   modelsSeen: Tally[];
   devicesChosen: Tally[];
@@ -112,8 +130,42 @@ export function surfaceOf(urlPath: string): string {
   if (/\/models\/[^/]*$/.test(urlPath)) return "Model pages";
   if (/\/gpus\/[^/]*$/.test(urlPath)) return "GPU pages";
   if (/\/concepts\/[^/]*$/.test(urlPath)) return "Concept pages";
+  if (/\/feed\/[^/]*$/.test(urlPath)) return "News feed";
   const file = urlPath.replace(/\/+$/, "").split("/").pop() ?? "";
   return SURFACES[file.endsWith(".html") ? file : ""] ?? "Other";
+}
+
+const BOT_SCREENS = new Set(["1366x1366", "1280x1280", "800x600", "1080x600", "1280x1024"]);
+const ACTION_EVENTS = new Set(["activated", "model-view", "device-select", "lang-switch", "learn_cta"]);
+const INTERNAL_REFERRERS = new Set(["teams.public.onecdn.static.microsoft", "localhost", "127.0.0.1"]);
+
+export function isInternalReferrer(domain: string | null | undefined): boolean {
+  return Boolean(domain && INTERNAL_REFERRERS.has(domain.toLowerCase()));
+}
+
+/** Heuristic classifier for headless browsers, link scanners and crawlers.
+ *  Never flags a session that engaged, activated or picked a model/device. */
+export function isLikelyBot(events: readonly Row[], engaged: boolean): boolean {
+  if (engaged || events.length === 0) return false;
+  if (events.some((e) => e.event_name && ACTION_EVENTS.has(e.event_name))) return false;
+  const first = events[0];
+  const screen = first.screen ?? "";
+  const os = first.os ?? "";
+  const browser = first.browser ?? "";
+  const lang = first.language ?? "";
+  const country = first.country ?? "";
+  const ref = events.find((e) => e.referrer_domain)?.referrer_domain ?? "";
+  if (screen && BOT_SCREENS.has(screen)) return true;
+  if ((country === "NL" || country === "IE") && screen === "1920x1080" && lang === "en-US" && browser === "chrome" && !ref) {
+    return true;
+  }
+  if (os === "Linux" && screen === "1920x1080" && lang === "en-US" && browser === "chrome" && (!ref || ref === "google.com")) {
+    return true;
+  }
+  if (events.length === 1 && screen === "1920x1080" && !ref && /\/(?:models|gpus)\/[^/]+\.html$/.test(first.url_path)) {
+    return true;
+  }
+  return false;
 }
 
 export function modelLabel(hfId: string): string {
@@ -240,8 +292,10 @@ export function buildReport(rows: readonly Row[], defaults: DefaultState | Defau
 
   const countries = counter();
   const referrers = counter();
+  const externalReferrers = counter();
   const surfaces = counter();
   const modelsChosen = counter();
+  const missingGuideModels = counter();
   const modelsSeen = counter();
   const devicesChosen = counter();
   const precision = counter();
@@ -252,6 +306,10 @@ export function buildReport(rows: readonly Row[], defaults: DefaultState | Defau
   let sizingSessions = 0;
   let blankStart = 0;
   let blankActivated = 0;
+  let likelyBots = 0;
+  let humanBlankStart = 0;
+  let humanBlankActivated = 0;
+  let internalSessions = 0;
   let changedModel = 0;
   let changedDevice = 0;
   let endedOnDefault = 0;
@@ -268,6 +326,12 @@ export function buildReport(rows: readonly Row[], defaults: DefaultState | Defau
 
     countries.add(first.country ?? "", sessionId);
     referrers.add(first.referrer_domain ?? "", sessionId);
+    const firstRef = events.find((e) => e.referrer_domain)?.referrer_domain ?? "";
+    if (isInternalReferrer(firstRef)) {
+      internalSessions++;
+    } else if (first.referrer_domain) {
+      externalReferrers.add(first.referrer_domain, sessionId);
+    }
     for (const e of events) surfaces.add(surfaceOf(e.url_path), sessionId);
 
     // A session's entry and its settled state are the first and last events that
@@ -297,15 +361,17 @@ export function buildReport(rows: readonly Row[], defaults: DefaultState | Defau
     // Not "more than one row": the app rewrites the URL as soon as it boots, so
     // even a visitor who touches nothing produces a second pageview. Engagement
     // is a state that actually moved.
-    if (
+    const sessionEngaged =
       final.model !== entry.model ||
       final.device !== entry.device ||
       final.weightDtype !== entry.weightDtype ||
       final.context !== entry.context ||
-      final.concurrency !== entry.concurrency
-    ) {
+      final.concurrency !== entry.concurrency;
+    if (sessionEngaged) {
       engaged++;
     }
+    const bot = isLikelyBot(events, sessionEngaged);
+    if (bot) likelyBots++;
 
     // Only the sizing page opens on nothing, so only it can produce a blank
     // arrival. Scoping this matters: learn.html and decode.html write no query
@@ -324,7 +390,12 @@ export function buildReport(rows: readonly Row[], defaults: DefaultState | Defau
       onSizing.length > 0 && !sizingEntry.model && !sizingEntry.device && !sizingEntry.hasArch;
     if (blankOnSizing) {
       blankStart++;
-      if (sizingFinal.model || sizingFinal.device) blankActivated++;
+      const didActivate = Boolean(sizingFinal.model || sizingFinal.device);
+      if (didActivate) blankActivated++;
+      if (!bot) {
+        humanBlankStart++;
+        if (didActivate) humanBlankActivated++;
+      }
     }
 
     // The exclusion list is bypassed only for a value that was settled on the
@@ -361,6 +432,10 @@ export function buildReport(rows: readonly Row[], defaults: DefaultState | Defau
     if (final.model && modelIsOurs) endedOnDefault++;
     if (final.model && final.model !== entry.model && !modelIsOurs) {
       modelsChosen.add(modelLabel(final.model), sessionId);
+      // Surface single-model HF picks (excluding compare comma-lists) that lack a guide page.
+      if (final.model.includes("/") && !final.model.includes(",") && !findKnownByHfId(final.model)) {
+        missingGuideModels.add(final.model, sessionId);
+      }
     }
     if (final.device && final.device !== entry.device && !deviceIsOurs) {
       devicesChosen.add(deviceLabel(final.device), sessionId);
@@ -386,10 +461,17 @@ export function buildReport(rows: readonly Row[], defaults: DefaultState | Defau
     sizingSessions,
     blankStart,
     blankActivated,
+    likelyBots,
+    likelyHumans: bySession.size - likelyBots,
+    humanBlankStart,
+    humanBlankActivated,
+    internalSessions,
     countries: countries.tally(),
     referrers: referrers.tally(),
+    externalReferrers: externalReferrers.tally(),
     surfaces: surfaces.tally(),
     modelsChosen: modelsChosen.tally(),
+    missingGuideModels: missingGuideModels.tally(),
     modelsSeen: modelsSeen.tally(),
     devicesChosen: devicesChosen.tally(),
     precision: precision.tally(),

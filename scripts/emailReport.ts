@@ -76,10 +76,20 @@ export function renderEmailHtml(r: Report): string {
   const inline = (rows: Tally[], limit = 5) =>
     rows.slice(0, limit).map((x) => `${esc(x.label)} <span style="color:${MUT}">${x.sessions}</span>`).join(" &nbsp;·&nbsp; ") || "—";
 
+  const botNote = r.likelyBots
+    ? ` · tahmini ${r.likelyHumans} insan / ${r.likelyBots} bot`
+    : "";
+  const actSub = r.likelyBots
+    ? `tümünün ${pct(r.blankActivated, r.blankStart)}%'i · insanların ${pct(r.humanBlankActivated, r.humanBlankStart)}%'i`
+    : `bunların ${pct(r.blankActivated, r.blankStart)}%'i`;
+  const missingSection = r.missingGuideModels.length
+    ? section("Rehberi olmayan aranan modeller", r.missingGuideModels, "", GREEN, 6)
+    : "";
+
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
        style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
   <tr><td style="font-size:14px;color:${INK};padding-bottom:14px">
-    <strong style="font-size:16px">${s} oturum</strong> · ${day(r.from)} → ${day(r.to)} · ${r.countries.length} ülke
+    <strong style="font-size:16px">${s} oturum</strong> · ${day(r.from)} → ${day(r.to)} · ${r.countries.length} ülke${esc(botNote)}
   </td></tr>
 
   <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
@@ -87,13 +97,14 @@ export function renderEmailHtml(r: Report): string {
     ${tile("Cihaz seçti", r.changedDevice, `${pct(r.changedDevice, s)}%`, COBALT)}
   </tr><tr>
     ${tile("Boş sayfayla karşılaştı", r.blankStart, `hesap makinesini açan ${r.sizingSessions} oturumun ${pct(r.blankStart, r.sizingSessions)}%'i`, MUT)}
-    ${tile("Sonra seçim yaptı", r.blankActivated, `bunların ${pct(r.blankActivated, r.blankStart)}%'i`, GREEN)}
+    ${tile("Sonra seçim yaptı", r.blankActivated, actSub, GREEN)}
   </tr><tr>
     ${tile("Paylaşılan linkten", r.fromSharedLink, "başkasının ayarıyla geldi", GREEN)}
     ${tile("Hazır geleni kabul etti", r.endedOnDefault, "vLLM / fine-tune tohumu ya da 7 Eylül öncesi", MUT)}
   </tr></table></td></tr>
 
   ${section("Seçtikleri modeller", r.modelsChosen, "Bu hafta kimse bir model seçmedi.")}
+  ${missingSection}
   ${section("Seçtikleri donanım", r.devicesChosen, "Bu hafta kimse bir cihaz seçmedi.")}
   ${section("Hangi araçlar", r.surfaces, "Sayfa görüntülemesi yok.", GREEN)}
   ${section("Yönlendiren siteler", r.referrers, "Yönlendiren site yok, bütün ziyaretler doğrudan.", COBALT, 12)}

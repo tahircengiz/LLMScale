@@ -131,7 +131,7 @@ a backstop and prints what it dropped.
 SELECT json_agg(t) FROM (
   SELECT e.session_id::text AS session_id, e.created_at::text AS created_at,
          e.url_path, e.url_query, e.referrer_domain, e.event_name, e.hostname,
-         s.country, s.device
+         s.country, s.device, s.screen, s.os, s.browser, s.language
   FROM   website_event e
   JOIN   session s ON s.session_id = e.session_id
   WHERE  e.website_id = '<your website id>'

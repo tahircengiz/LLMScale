@@ -105,13 +105,13 @@ function render(r: Report, note: string): string {
 
   <div class="tiles">
     <div class="tile"><div class="lab">Sessions</div><div class="num">${s}</div>
-      <div class="sub2">${r.events} events recorded</div></div>
+      <div class="sub2">${r.events} events${r.likelyBots ? ` · ${r.likelyHumans} human / ${r.likelyBots} likely bot` : ""}</div></div>
     <div class="tile"><div class="lab">Engaged</div><div class="num ok">${r.engaged}</div>
       <div class="sub2">${pct(r.engaged, s)}% changed a setting</div></div>
     <div class="tile"><div class="lab">Landed empty</div><div class="num">${r.blankStart}</div>
       <div class="sub2">of ${r.sizingSessions} who opened the calculator</div></div>
     <div class="tile"><div class="lab">Then picked something</div><div class="num ok">${r.blankActivated}</div>
-      <div class="sub2">${pct(r.blankActivated, r.blankStart)}% of those activated</div></div>
+      <div class="sub2">${pct(r.blankActivated, r.blankStart)}% all${r.likelyBots ? ` · ${pct(r.humanBlankActivated, r.humanBlankStart)}% est. human` : ""}</div></div>
     <div class="tile"><div class="lab">Picked a model</div><div class="num">${r.changedModel}</div>
       <div class="sub2">${pct(r.changedModel, s)}% chose one themselves</div></div>
     <div class="tile"><div class="lab">From a shared link</div><div class="num">${r.fromSharedLink}</div>
@@ -123,6 +123,8 @@ function render(r: Report, note: string): string {
   <div class="grid">
     <section class="card"><h2>Models people chose</h2>
       ${bars(r.modelsChosen, s, "Nobody changed the model in this period.")}</section>
+    <section class="card"><h2>Missing model guide opportunities</h2>
+      ${bars(r.missingGuideModels, s, "Every chosen HF model already has a guide.")}</section>
     <section class="card"><h2>Hardware people asked about</h2>
       ${bars(r.devicesChosen, s, "Nobody changed the device in this period.")}</section>
     <section class="card"><h2>Where they came from</h2>
@@ -167,13 +169,22 @@ export function renderMarkdown(r: Report): string {
   const inline = (rows: Tally[], limit = 6) =>
     rows.slice(0, limit).map((x) => `${x.label} (${x.sessions})`).join(" · ") || "—";
 
+  const botLine = r.likelyBots
+    ? `\n| Likely humans / likely bots | **${r.likelyHumans}** / ${r.likelyBots} (${pct(r.likelyBots, s)}% bot)${r.internalSessions ? ` · ${r.internalSessions} internal` : ""} |`
+    : r.internalSessions
+      ? `\n| Internal referrals (Teams/local) | ${r.internalSessions} |`
+      : "";
+  const missingBlock = r.missingGuideModels.length
+    ? `\n\n### Missing model guide opportunities\n\n${list(r.missingGuideModels, "", 6)}`
+    : "";
+
   return `**${s} sessions** over ${day(r.from)} → ${day(r.to)}, from ${r.countries.length} countries.
 
 | | |
-|---|---|
+|---|---|${botLine}
 | Opened the calculator | ${r.sizingSessions} |
 | ...landing on the blank page | ${r.blankStart} (${pct(r.blankStart, r.sizingSessions)}%) |
-| ...and then picking something | **${r.blankActivated}** (${pct(r.blankActivated, r.blankStart)}%) |
+| ...and then picking something | **${r.blankActivated}** (${pct(r.blankActivated, r.blankStart)}%${r.likelyBots ? `, ${pct(r.humanBlankActivated, r.humanBlankStart)}% est. human` : ""}) |
 | Chose a model | **${r.changedModel}** (${pct(r.changedModel, s)}%) |
 | Chose a device | **${r.changedDevice}** (${pct(r.changedDevice, s)}%) |
 | Arrived on a shared link | ${r.fromSharedLink} |
@@ -181,7 +192,7 @@ export function renderMarkdown(r: Report): string {
 
 ### Models people chose
 
-${list(r.modelsChosen, "Nobody picked a model this week.")}
+${list(r.modelsChosen, "Nobody picked a model this week.")}${missingBlock}
 
 ### Hardware people chose
 

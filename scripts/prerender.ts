@@ -28,6 +28,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { PAGE_META } from "../src/lib/pageMeta.ts";
+import { DICTS } from "../src/locales/index.ts";
 import { DEFAULT_LANG, ENABLED_LANGS, LANG_META, htmlLangAttrs, type Lang } from "../src/lib/langs.ts";
 import type { CompareSnapshot } from "../src/lib/compareSnapshot.ts";
 import { COMPARE_FIXTURES, replayCompare, snapshotTag } from "./compareReplay.ts";
@@ -66,6 +67,32 @@ const PAGE_SOURCES: Record<string, string | string[]> = {
   "train.html": "src/pages/TrainPage.tsx",
   "vllm.html": "src/pages/VllmPage.tsx",
 };
+
+const ABOUT_KEYS: Record<string, string> = {
+  "index.html": "sizing",
+  "anatomy.html": "anatomy",
+  "compare.html": "compare",
+  "config.html": "config",
+  "decode.html": "decode",
+  "fit.html": "fit",
+  "gpu-compare.html": "gpucompare",
+  "plan.html": "plan",
+  "serving.html": "serving",
+  "train.html": "train",
+  "vllm.html": "vllm",
+};
+
+function faqEntities(lang: Lang, aboutKey: string): { "@type": "Question"; name: string; acceptedAnswer: { "@type": "Answer"; text: string } }[] {
+  const dict = DICTS[lang];
+  const out: { "@type": "Question"; name: string; acceptedAnswer: { "@type": "Answer"; text: string } }[] = [];
+  for (let i = 1; ; i++) {
+    const q = dict[`about.${aboutKey}.q${i}`];
+    const a = dict[`about.${aboutKey}.a${i}`];
+    if (!q || !a) break;
+    out.push({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } });
+  }
+  return out;
+}
 
 const escText = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const escAttr = (s: string) => escText(s).replace(/"/g, "&quot;");
@@ -252,6 +279,18 @@ for (const file of entries) {
       // A hand-written block: index.html's WebApplication, which the English page keeps.
       html = html.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/, (_m, open: string, json: string, close: string) =>
         open + JSON.stringify({ ...JSON.parse(json), dateModified: modified }).replace(/</g, "\\u003c") + close);
+    }
+    const aboutKey = ABOUT_KEYS[file];
+    if (aboutKey) {
+      const mainEntity = faqEntities(lang, aboutKey);
+      if (mainEntity.length > 0) {
+        head.push(ld({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          inLanguage: LANG_META[lang].hreflang,
+          mainEntity,
+        }));
+      }
     }
     html = replaceOnce(html, file, "</head>", `  ${LD_MARK}\n    ${head.join("\n    ")}\n  </head>`);
 
