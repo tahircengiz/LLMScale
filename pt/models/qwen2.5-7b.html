@@ -182,6 +182,8 @@ th[scope=row]{font-weight:600}
 ul.plain{padding-inline-start:1.1rem;margin:0 0 .9rem}
 ul.plain li{margin:.3rem 0}
 .links{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;margin:.4rem 0 0}
+.answer .links{margin-top:.9rem}
+.answer .links a:not(.primary){background:var(--card)}
 .links a{display:inline-block;background:var(--inset);border:1px solid var(--line);border-radius:.75rem;padding:.35rem .75rem;text-decoration:none;font-size:.875rem}
 .links a:hover{border-color:var(--brand)}
 .links a.primary{background:var(--brand-600);border-color:transparent;color:var(--onbrand)}
@@ -191,7 +193,7 @@ pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
 @media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/pt/"},{"@type":"ListItem","position":2,"name":"Modelos","item":"https://tahircengiz.github.io/LLMScale/pt/models/"},{"@type":"ListItem","position":3,"name":"Qwen2.5 7B Instruct","item":"https://tahircengiz.github.io/LLMScale/pt/models/qwen2.5-7b.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Qwen2.5 7B Instruct: de quanta VRAM ele precisa?","inLanguage":"pt","url":"https://tahircengiz.github.io/LLMScale/pt/models/qwen2.5-7b.html","about":"Qwen2.5 7B Instruct","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/pt/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-18T13:23:08+03:00"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Qwen2.5 7B Instruct: de quanta VRAM ele precisa?","inLanguage":"pt","url":"https://tahircengiz.github.io/LLMScale/pt/models/qwen2.5-7b.html","about":"Qwen2.5 7B Instruct","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/pt/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-19T21:46:22+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="Aviso sobre IA"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>Os dados, cálculos e traduções deste site foram feitos com ajuda de IA e podem conter erros. Antes de uma decisão importante, confira em uma segunda fonte. <a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(pt)%3A%20%2FLLMScale%2Fpt%2Fmodels%2Fqwen2.5-7b.html" rel="noreferrer">Sugerir uma correção</a></p><button type="button" aria-label="Fechar aviso"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>
@@ -214,6 +216,11 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <div class="big">16,37 GiB</div>
   <p>14,19 GiB de pesos, 448 MiB de cache KV e 1,75 GiB de sobrecarga do vLLM. Em INT4, a mesma carga de trabalho precisa de 7,45 GiB.</p>
   <ul class="spec"><li>28 camadas</li><li>hidden 3584</li><li>28/4 cabeças</li><li>head_dim 128</li><li>32k contexto máx.</li></ul>
+  <ul class="links">
+    <li><a class="primary" href="/LLMScale/pt/?m=Qwen%2FQwen2.5-7B-Instruct">Dimensione para a sua carga de trabalho</a></li>
+    <li><a href="/LLMScale/pt/vllm.html?m=Qwen%2FQwen2.5-7B-Instruct">Parâmetros do vLLM</a></li>
+    <li><a href="/LLMScale/pt/train.html?m=Qwen%2FQwen2.5-7B-Instruct">Memória para ajuste fino</a></li>
+  </ul>
 </div>
 <h2>Memória do Qwen2.5 7B Instruct por precisão e contexto</h2>
 <div class="scroll"><table>
@@ -222,7 +229,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 </table></div>
 <p class="note">Um usuário, cache KV em FP16 e a sobrecarga do vLLM em uma GPU, com seus valores padrão para uma placa de menos de 70 GB. Quantizar reduz os pesos, não o cache KV, então a economia diminui à medida que o contexto cresce.</p>
 <h2>Em quais GPUs individuais ele cabe</h2>
-<ul class="plain"><li><strong>BF16</strong> (16,37 GiB): NVIDIA L4, Apple M4, NVIDIA A30, <a href="/LLMScale/pt/gpus/rtx3090-24.html">RTX 3090 / Ti</a></li><li><strong>FP8</strong> (10,30 GiB): <a href="/LLMScale/pt/gpus/rtx3060-12.html">RTX 3060</a>, NVIDIA T4, <a href="/LLMScale/pt/gpus/rtx4060ti-16.html">RTX 4060 Ti 16GB</a>, RTX 4070 Ti Super</li><li><strong>INT4</strong> (7,45 GiB): <a href="/LLMScale/pt/gpus/rtx3060-12.html">RTX 3060</a>, NVIDIA T4, <a href="/LLMScale/pt/gpus/rtx4060ti-16.html">RTX 4060 Ti 16GB</a>, RTX 4070 Ti Super</li></ul>
+<ul class="plain"><li><strong>BF16</strong> (16,37 GiB): <a href="/LLMScale/pt/gpus/l4-24.html">NVIDIA L4</a>, Apple M4, NVIDIA A30, <a href="/LLMScale/pt/gpus/rtx3090-24.html">RTX 3090 / Ti</a></li><li><strong>FP8</strong> (10,30 GiB): <a href="/LLMScale/pt/gpus/rtx3060-12.html">RTX 3060</a>, NVIDIA T4, <a href="/LLMScale/pt/gpus/rtx4060ti-16.html">RTX 4060 Ti 16GB</a>, RTX 4070 Ti Super</li><li><strong>INT4</strong> (7,45 GiB): <a href="/LLMScale/pt/gpus/rtx3060-12.html">RTX 3060</a>, NVIDIA T4, <a href="/LLMScale/pt/gpus/rtx4060ti-16.html">RTX 4060 Ti 16GB</a>, RTX 4070 Ti Super</li></ul>
 <p class="note">Com contexto de 8k para um usuário, das placas menores para as maiores. Uma placa dedicada entra no cálculo com 92% da sua memória, o padrão do vLLM; um dispositivo de memória unificada, com a parte que sua GPU consegue endereçar; e cada um leva a sobrecarga do vLLM com seus próprios valores padrão.</p>
 <h2>Quantos usuários cabem</h2>
 <div class="scroll"><table>
@@ -233,7 +240,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <h2>Ajuste fino do Qwen2.5 7B Instruct</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Método</th><th scope="col">Memória</th><th scope="col">Menor GPU</th></tr></thead>
-<tbody><tr><th scope="row">Ajuste fino completo</th><td>116,0 GiB</td><td><a href="/LLMScale/pt/gpus/h200-141.html">H200 141GB</a></td></tr><tr><th scope="row">LoRA (rank 16, atenção)</th><td>16,88 GiB</td><td>NVIDIA L4</td></tr><tr><th scope="row">QLoRA (classificação 16, atenção)</th><td>7,86 GiB</td><td><a href="/LLMScale/pt/gpus/rtx3060-12.html">RTX 3060</a></td></tr></tbody>
+<tbody><tr><th scope="row">Ajuste fino completo</th><td>116,0 GiB</td><td><a href="/LLMScale/pt/gpus/h200-141.html">H200 141GB</a></td></tr><tr><th scope="row">LoRA (rank 16, atenção)</th><td>16,88 GiB</td><td><a href="/LLMScale/pt/gpus/l4-24.html">NVIDIA L4</a></td></tr><tr><th scope="row">QLoRA (classificação 16, atenção)</th><td>7,86 GiB</td><td><a href="/LLMScale/pt/gpus/rtx3060-12.html">RTX 3060</a></td></tr></tbody>
 </table></div>
 <p class="note">Comprimento da sequência 2.048, tamanho do lote 1, checkpointing de gradiente ativado, Adam. O ajuste fino completo guarda 16 bytes por parâmetro antes das ativações; o QLoRA armazena a base congelada em NF4 de 4 bits.</p>
 <h2>De onde vêm os números</h2>
@@ -247,9 +254,10 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <li><a href="/LLMScale/pt/anatomy.html?m=Qwen%2FQwen2.5-7B-Instruct">Anatomia do modelo</a></li>
   <li><a href="/LLMScale/pt/config.html?m=Qwen%2FQwen2.5-7B-Instruct">O config.json dele, explicado</a></li>
   <li><a href="/LLMScale/pt/serving.html?m=Qwen%2FQwen2.5-7B-Instruct">O que seus arquivos dizem sobre como disponibilizá-lo</a></li>
+  <li><a href="https://huggingface.co/Qwen/Qwen2.5-7B-Instruct" rel="noreferrer">Qwen/Qwen2.5-7B-Instruct</a></li>
 </ul>
 <h2>Outros modelos Qwen</h2>
-<ul class="links"><li><a href="/LLMScale/pt/models/qwen2.5-0.5b.html">Qwen2.5 0.5B Instruct</a></li><li><a href="/LLMScale/pt/models/qwen2.5-coder-7b.html">Qwen2.5 Coder 7B</a></li><li><a href="/LLMScale/pt/models/qwen3-8b.html">Qwen3 8B</a></li><li><a href="/LLMScale/pt/models/qwen2.5-14b.html">Qwen2.5 14B Instruct</a></li><li><a href="/LLMScale/pt/models/qwen3-30b-a3b.html">Qwen3 30B A3B</a></li><li><a href="/LLMScale/pt/models/qwen3-coder-30b-a3b.html">Qwen3 Coder 30B A3B</a></li><li><a href="/LLMScale/pt/models/qwen2.5-32b.html">Qwen2.5 32B Instruct</a></li><li><a href="/LLMScale/pt/models/qwen3-32b.html">Qwen3 32B</a></li><li><a href="/LLMScale/pt/models/qwen2.5-72b.html">Qwen2.5 72B Instruct</a></li></ul>
+<ul class="links"><li><a href="/LLMScale/pt/models/qwen2.5-0.5b.html">Qwen2.5 0.5B Instruct</a></li><li><a href="/LLMScale/pt/models/qwen2.5-coder-7b.html">Qwen2.5 Coder 7B</a></li><li><a href="/LLMScale/pt/models/qwen3-8b.html">Qwen3 8B</a></li><li><a href="/LLMScale/pt/models/qwen3.5-9b.html">Qwen3.5 9B</a></li><li><a href="/LLMScale/pt/models/qwen2.5-14b.html">Qwen2.5 14B Instruct</a></li><li><a href="/LLMScale/pt/models/qwen3.8-27b.html">Qwen3.8 27B</a></li><li><a href="/LLMScale/pt/models/qwen3-30b-a3b.html">Qwen3 30B A3B</a></li><li><a href="/LLMScale/pt/models/qwen3-coder-30b-a3b.html">Qwen3 Coder 30B A3B</a></li><li><a href="/LLMScale/pt/models/qwen2.5-32b.html">Qwen2.5 32B Instruct</a></li><li><a href="/LLMScale/pt/models/qwen3-32b.html">Qwen3 32B</a></li><li><a href="/LLMScale/pt/models/qwen3.6-35b-a3b.html">Qwen3.6 35B A3B</a></li><li><a href="/LLMScale/pt/models/qwen2.5-72b.html">Qwen2.5 72B Instruct</a></li><li><a href="/LLMScale/pt/models/qwen3.8-flash-next.html">Qwen3.8 Flash Next</a></li></ul>
 </div>
 </main>
 <footer class="ffoot">

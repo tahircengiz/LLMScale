@@ -182,6 +182,8 @@ th[scope=row]{font-weight:600}
 ul.plain{padding-inline-start:1.1rem;margin:0 0 .9rem}
 ul.plain li{margin:.3rem 0}
 .links{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;margin:.4rem 0 0}
+.answer .links{margin-top:.9rem}
+.answer .links a:not(.primary){background:var(--card)}
 .links a{display:inline-block;background:var(--inset);border:1px solid var(--line);border-radius:.75rem;padding:.35rem .75rem;text-decoration:none;font-size:.875rem}
 .links a:hover{border-color:var(--brand)}
 .links a.primary{background:var(--brand-600);border-color:transparent;color:var(--onbrand)}
@@ -191,7 +193,7 @@ pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
 @media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/"},{"@type":"ListItem","position":2,"name":"Models","item":"https://tahircengiz.github.io/LLMScale/models/"},{"@type":"ListItem","position":3,"name":"Gemma 2 9B IT","item":"https://tahircengiz.github.io/LLMScale/models/gemma-2-9b.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Gemma 2 9B IT: how much VRAM does it need?","inLanguage":"en","url":"https://tahircengiz.github.io/LLMScale/models/gemma-2-9b.html","about":"Gemma 2 9B IT","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-18T13:23:08+03:00"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Gemma 2 9B IT: how much VRAM does it need?","inLanguage":"en","url":"https://tahircengiz.github.io/LLMScale/models/gemma-2-9b.html","about":"Gemma 2 9B IT","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-19T21:46:22+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="AI notice"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>Data, calculations and translations on this site are AI-assisted and may contain errors. Please check a second source before important decisions. <a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(en)%3A%20%2FLLMScale%2Fmodels%2Fgemma-2-9b.html" rel="noreferrer">Suggest a correction</a></p><button type="button" aria-label="Dismiss notice"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>
@@ -214,6 +216,11 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <div class="big">22.48 GiB</div>
   <p>17.21 GiB of weights, 2.63 GiB of KV cache and 2.64 GiB of vLLM's overhead. At INT4 the same workload needs 11.09 GiB.</p>
   <ul class="spec"><li>42 layers</li><li>hidden 3584</li><li>16/8 heads</li><li>head_dim 256</li><li>8k max context</li></ul>
+  <ul class="links">
+    <li><a class="primary" href="/LLMScale/?m=google%2Fgemma-2-9b-it">Size it for your workload</a></li>
+    <li><a href="/LLMScale/vllm.html?m=google%2Fgemma-2-9b-it">vLLM parameters</a></li>
+    <li><a href="/LLMScale/train.html?m=google%2Fgemma-2-9b-it">Fine-tuning memory</a></li>
+  </ul>
 </div>
 <h2>Gemma 2 9B IT memory by precision and context</h2>
 <div class="scroll"><table>
@@ -222,7 +229,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 </table></div>
 <p class="note">One user, FP16 KV cache and vLLM's overhead on one GPU at its defaults for a card under 70 GB. Quantizing shrinks the weights, not the KV cache, so the saving narrows as the context grows.</p>
 <h2>Which single GPUs hold it</h2>
-<ul class="plain"><li><strong>BF16</strong> (22.48 GiB): <a href="/LLMScale/gpus/rtx5090-32.html">RTX 5090</a>, Apple M4 Pro, A100 40GB, <a href="/LLMScale/gpus/l40s-48.html">NVIDIA L40S</a></li><li><strong>FP8</strong> (14.73 GiB): NVIDIA L4, Apple M4, NVIDIA A30, <a href="/LLMScale/gpus/rtx3090-24.html">RTX 3090 / Ti</a></li><li><strong>INT4</strong> (11.09 GiB): NVIDIA T4, <a href="/LLMScale/gpus/rtx4060ti-16.html">RTX 4060 Ti 16GB</a>, RTX 4070 Ti Super, RTX 4080 / Super</li></ul>
+<ul class="plain"><li><strong>BF16</strong> (22.48 GiB): <a href="/LLMScale/gpus/rtx5090-32.html">RTX 5090</a>, Apple M4 Pro, A100 40GB, <a href="/LLMScale/gpus/l40s-48.html">NVIDIA L40S</a></li><li><strong>FP8</strong> (14.73 GiB): <a href="/LLMScale/gpus/l4-24.html">NVIDIA L4</a>, Apple M4, NVIDIA A30, <a href="/LLMScale/gpus/rtx3090-24.html">RTX 3090 / Ti</a></li><li><strong>INT4</strong> (11.09 GiB): NVIDIA T4, <a href="/LLMScale/gpus/rtx4060ti-16.html">RTX 4060 Ti 16GB</a>, RTX 4070 Ti Super, RTX 4080 / Super</li></ul>
 <p class="note">At 8k context for one user, the smallest cards first. A discrete card is budgeted at vLLM's default 92% of its memory, a unified-memory device at the share its GPU can address, and each carries vLLM's overhead at its own defaults.</p>
 <h2>How many users fit</h2>
 <div class="scroll"><table>
@@ -247,9 +254,10 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <li><a href="/LLMScale/anatomy.html?m=google%2Fgemma-2-9b-it">Model anatomy</a></li>
   <li><a href="/LLMScale/config.html?m=google%2Fgemma-2-9b-it">Its config.json, explained</a></li>
   <li><a href="/LLMScale/serving.html?m=google%2Fgemma-2-9b-it">What its files say about serving it</a></li>
+  <li><a href="https://huggingface.co/google/gemma-2-9b-it" rel="noreferrer">google/gemma-2-9b-it</a></li>
 </ul>
 <h2>Other Gemma models</h2>
-<ul class="links"><li><a href="/LLMScale/models/gemma-3-1b.html">Gemma 3 1B IT</a></li><li><a href="/LLMScale/models/gemma-3-4b.html">Gemma 3 4B IT</a></li><li><a href="/LLMScale/models/gemma-3-12b.html">Gemma 3 12B IT</a></li><li><a href="/LLMScale/models/gemma-2-27b.html">Gemma 2 27B IT</a></li><li><a href="/LLMScale/models/gemma-3-27b.html">Gemma 3 27B IT</a></li></ul>
+<ul class="links"><li><a href="/LLMScale/models/gemma-3-1b.html">Gemma 3 1B IT</a></li><li><a href="/LLMScale/models/gemma-3-4b.html">Gemma 3 4B IT</a></li><li><a href="/LLMScale/models/gemma-4-12b.html">Gemma 4 12B IT</a></li><li><a href="/LLMScale/models/gemma-3-12b.html">Gemma 3 12B IT</a></li><li><a href="/LLMScale/models/gemma-4-26b-a4b.html">Gemma 4 26B A4B IT</a></li><li><a href="/LLMScale/models/gemma-2-27b.html">Gemma 2 27B IT</a></li><li><a href="/LLMScale/models/gemma-3-27b.html">Gemma 3 27B IT</a></li><li><a href="/LLMScale/models/gemma-4-31b.html">Gemma 4 31B IT</a></li></ul>
 </div>
 </main>
 <footer class="ffoot">

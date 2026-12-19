@@ -182,6 +182,8 @@ th[scope=row]{font-weight:600}
 ul.plain{padding-inline-start:1.1rem;margin:0 0 .9rem}
 ul.plain li{margin:.3rem 0}
 .links{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;margin:.4rem 0 0}
+.answer .links{margin-top:.9rem}
+.answer .links a:not(.primary){background:var(--card)}
 .links a{display:inline-block;background:var(--inset);border:1px solid var(--line);border-radius:.75rem;padding:.35rem .75rem;text-decoration:none;font-size:.875rem}
 .links a:hover{border-color:var(--brand)}
 .links a.primary{background:var(--brand-600);border-color:transparent;color:var(--onbrand)}
@@ -191,7 +193,7 @@ pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
 @media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/hi/"},{"@type":"ListItem","position":2,"name":"मॉडल","item":"https://tahircengiz.github.io/LLMScale/hi/models/"},{"@type":"ListItem","position":3,"name":"Gemma 3 1B IT","item":"https://tahircengiz.github.io/LLMScale/hi/models/gemma-3-1b.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Gemma 3 1B IT को कितनी VRAM चाहिए?","inLanguage":"hi","url":"https://tahircengiz.github.io/LLMScale/hi/models/gemma-3-1b.html","about":"Gemma 3 1B IT","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/hi/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-18T13:23:08+03:00"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Gemma 3 1B IT को कितनी VRAM चाहिए?","inLanguage":"hi","url":"https://tahircengiz.github.io/LLMScale/hi/models/gemma-3-1b.html","about":"Gemma 3 1B IT","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/hi/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-19T21:46:22+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="AI सूचना"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>इस साइट का डेटा, गणनाएँ और अनुवाद AI की मदद से तैयार किए गए हैं और इनमें गलतियाँ हो सकती हैं। कोई महत्वपूर्ण निर्णय लेने से पहले किसी दूसरे स्रोत से जाँच लें। <a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(hi)%3A%20%2FLLMScale%2Fhi%2Fmodels%2Fgemma-3-1b.html" rel="noreferrer">सुधार सुझाएँ</a></p><button type="button" aria-label="सूचना बंद करें"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>
@@ -214,6 +216,11 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <div class="big">3.27 GiB</div>
   <p>1.86 GiB वज़न, 140 MiB KV कैश और 1.27 GiB vLLM का ओवरहेड। INT4 में इसी वर्कलोड को 2.31 GiB चाहिए।</p>
   <ul class="spec"><li>26 लेयर</li><li>hidden 1152</li><li>4/1 head</li><li>head_dim 256</li><li>32k अधिकतम संदर्भ</li></ul>
+  <ul class="links">
+    <li><a class="primary" href="/LLMScale/hi/?m=google%2Fgemma-3-1b-it">अपने वर्कलोड के लिए गणना करें</a></li>
+    <li><a href="/LLMScale/hi/vllm.html?m=google%2Fgemma-3-1b-it">vLLM पैरामीटर</a></li>
+    <li><a href="/LLMScale/hi/train.html?m=google%2Fgemma-3-1b-it">फाइन-ट्यूनिंग मेमोरी</a></li>
+  </ul>
 </div>
 <h2>सटीकता और संदर्भ के अनुसार Gemma 3 1B IT की मेमोरी</h2>
 <div class="scroll"><table>
@@ -233,7 +240,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <h2>Gemma 3 1B IT की फाइन-ट्यूनिंग</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">विधि</th><th scope="col">मेमोरी</th><th scope="col">सबसे छोटा GPU</th></tr></thead>
-<tbody><tr><th scope="row">पूर्ण फाइन-ट्यूनिंग</th><td>18.01 GiB</td><td>NVIDIA L4</td></tr><tr><th scope="row">LoRA (रैंक 16, ध्यान लेयर)</th><td>5.02 GiB</td><td><a href="/LLMScale/hi/gpus/rtx3060-12.html">RTX 3060</a></td></tr><tr><th scope="row">QLoRA (रैंक 16, ध्यान लेयर)</th><td>4.06 GiB</td><td><a href="/LLMScale/hi/gpus/rtx3060-12.html">RTX 3060</a></td></tr></tbody>
+<tbody><tr><th scope="row">पूर्ण फाइन-ट्यूनिंग</th><td>18.01 GiB</td><td><a href="/LLMScale/hi/gpus/l4-24.html">NVIDIA L4</a></td></tr><tr><th scope="row">LoRA (रैंक 16, ध्यान लेयर)</th><td>5.02 GiB</td><td><a href="/LLMScale/hi/gpus/rtx3060-12.html">RTX 3060</a></td></tr><tr><th scope="row">QLoRA (रैंक 16, ध्यान लेयर)</th><td>4.06 GiB</td><td><a href="/LLMScale/hi/gpus/rtx3060-12.html">RTX 3060</a></td></tr></tbody>
 </table></div>
 <p class="note">अनुक्रम लंबाई 2,048, बैच आकार 1, ग्रेडिएंट चेकपॉइंटिंग चालू, Adam। पूर्ण फाइन-ट्यूनिंग सक्रियण से पहले प्रति पैरामीटर 16 बाइट रखती है; QLoRA फ्रीज किए गए बेस मॉडल को 4-बिट NF4 में रखता है।</p>
 <h2>ये संख्याएं कहाँ से आती हैं</h2>
@@ -247,9 +254,10 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <li><a href="/LLMScale/hi/anatomy.html?m=google%2Fgemma-3-1b-it">मॉडल संरचना</a></li>
   <li><a href="/LLMScale/hi/config.html?m=google%2Fgemma-3-1b-it">इसकी config.json की व्याख्या</a></li>
   <li><a href="/LLMScale/hi/serving.html?m=google%2Fgemma-3-1b-it">इसकी फ़ाइलें इसे सर्व करने के बारे में क्या कहती हैं</a></li>
+  <li><a href="https://huggingface.co/google/gemma-3-1b-it" rel="noreferrer">google/gemma-3-1b-it</a></li>
 </ul>
 <h2>अन्य Gemma मॉडल</h2>
-<ul class="links"><li><a href="/LLMScale/hi/models/gemma-3-4b.html">Gemma 3 4B IT</a></li><li><a href="/LLMScale/hi/models/gemma-2-9b.html">Gemma 2 9B IT</a></li><li><a href="/LLMScale/hi/models/gemma-3-12b.html">Gemma 3 12B IT</a></li><li><a href="/LLMScale/hi/models/gemma-2-27b.html">Gemma 2 27B IT</a></li><li><a href="/LLMScale/hi/models/gemma-3-27b.html">Gemma 3 27B IT</a></li></ul>
+<ul class="links"><li><a href="/LLMScale/hi/models/gemma-3-4b.html">Gemma 3 4B IT</a></li><li><a href="/LLMScale/hi/models/gemma-2-9b.html">Gemma 2 9B IT</a></li><li><a href="/LLMScale/hi/models/gemma-4-12b.html">Gemma 4 12B IT</a></li><li><a href="/LLMScale/hi/models/gemma-3-12b.html">Gemma 3 12B IT</a></li><li><a href="/LLMScale/hi/models/gemma-4-26b-a4b.html">Gemma 4 26B A4B IT</a></li><li><a href="/LLMScale/hi/models/gemma-2-27b.html">Gemma 2 27B IT</a></li><li><a href="/LLMScale/hi/models/gemma-3-27b.html">Gemma 3 27B IT</a></li><li><a href="/LLMScale/hi/models/gemma-4-31b.html">Gemma 4 31B IT</a></li></ul>
 </div>
 </main>
 <footer class="ffoot">

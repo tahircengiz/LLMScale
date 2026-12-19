@@ -182,6 +182,8 @@ th[scope=row]{font-weight:600}
 ul.plain{padding-inline-start:1.1rem;margin:0 0 .9rem}
 ul.plain li{margin:.3rem 0}
 .links{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;margin:.4rem 0 0}
+.answer .links{margin-top:.9rem}
+.answer .links a:not(.primary){background:var(--card)}
 .links a{display:inline-block;background:var(--inset);border:1px solid var(--line);border-radius:.75rem;padding:.35rem .75rem;text-decoration:none;font-size:.875rem}
 .links a:hover{border-color:var(--brand)}
 .links a.primary{background:var(--brand-600);border-color:transparent;color:var(--onbrand)}
@@ -191,7 +193,7 @@ pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
 @media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/ja/"},{"@type":"ListItem","position":2,"name":"モデル","item":"https://tahircengiz.github.io/LLMScale/ja/models/"},{"@type":"ListItem","position":3,"name":"Gemma 3 4B IT","item":"https://tahircengiz.github.io/LLMScale/ja/models/gemma-3-4b.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Gemma 3 4B IT に必要な VRAM はどれくらい？","inLanguage":"ja","url":"https://tahircengiz.github.io/LLMScale/ja/models/gemma-3-4b.html","about":"Gemma 3 4B IT","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/ja/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-18T13:23:08+03:00"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Gemma 3 4B IT に必要な VRAM はどれくらい？","inLanguage":"ja","url":"https://tahircengiz.github.io/LLMScale/ja/models/gemma-3-4b.html","about":"Gemma 3 4B IT","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/ja/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-19T21:46:22+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="AI に関するお知らせ"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>このサイトのデータ、計算、翻訳は AI の支援を受けて作成されており、誤りが含まれる可能性があります。重要な判断の前に、別の情報源で確認してください。<a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(ja)%3A%20%2FLLMScale%2Fja%2Fmodels%2Fgemma-3-4b.html" rel="noreferrer">修正を提案</a></p><button type="button" aria-label="お知らせを閉じる"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>
@@ -214,6 +216,11 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <div class="big">10.57 GiB</div>
   <p>内訳は重み 8.01 GiB、KV キャッシュ 762 MiB、vLLM のオーバーヘッド 1.82 GiB です。INT4 では同じワークロードに 5.61 GiB が必要です。</p>
   <ul class="spec"><li>34 層</li><li>hidden 2560</li><li>8/4 ヘッド</li><li>head_dim 256</li><li>最大コンテキスト 128k</li></ul>
+  <ul class="links">
+    <li><a class="primary" href="/LLMScale/ja/?m=google%2Fgemma-3-4b-it">ワークロードに合わせて見積もる</a></li>
+    <li><a href="/LLMScale/ja/vllm.html?m=google%2Fgemma-3-4b-it">vLLM パラメータ</a></li>
+    <li><a href="/LLMScale/ja/train.html?m=google%2Fgemma-3-4b-it">ファインチューニング時のメモリ</a></li>
+  </ul>
 </div>
 <h2>Gemma 3 4B IT の必要メモリ（精度・コンテキスト別）</h2>
 <div class="scroll"><table>
@@ -233,7 +240,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <h2>Gemma 3 4B IT のファインチューニング</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">手法</th><th scope="col">メモリ</th><th scope="col">最小の GPU</th></tr></thead>
-<tbody><tr><th scope="row">フル ファインチューニング</th><td>67.41 GiB</td><td>RTX PRO 5000 Blackwell (72GB)</td></tr><tr><th scope="row">LoRA（ランク 16、アテンション）</th><td>11.47 GiB</td><td>NVIDIA T4</td></tr><tr><th scope="row">QLoRA（ランク 16、アテンション）</th><td>6.46 GiB</td><td><a href="/LLMScale/ja/gpus/rtx3060-12.html">RTX 3060</a></td></tr></tbody>
+<tbody><tr><th scope="row">フル ファインチューニング</th><td>67.41 GiB</td><td><a href="/LLMScale/ja/gpus/rtxpro5000-72.html">RTX PRO 5000 Blackwell (72GB)</a></td></tr><tr><th scope="row">LoRA（ランク 16、アテンション）</th><td>11.47 GiB</td><td>NVIDIA T4</td></tr><tr><th scope="row">QLoRA（ランク 16、アテンション）</th><td>6.46 GiB</td><td><a href="/LLMScale/ja/gpus/rtx3060-12.html">RTX 3060</a></td></tr></tbody>
 </table></div>
 <p class="note">シーケンス長 2,048、バッチサイズ 1、gradient checkpointing 有効、Adam。フル ファインチューニングでは、アクティベーションを除いてパラメータあたり 16 バイトを保持します。QLoRA は凍結したベースモデルを 4 ビットの NF4 で格納します。</p>
 <h2>数値の根拠</h2>
@@ -247,9 +254,10 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <li><a href="/LLMScale/ja/anatomy.html?m=google%2Fgemma-3-4b-it">モデルの構造</a></li>
   <li><a href="/LLMScale/ja/config.html?m=google%2Fgemma-3-4b-it">config.json の解説</a></li>
   <li><a href="/LLMScale/ja/serving.html?m=google%2Fgemma-3-4b-it">ファイルから見るサービングの概要</a></li>
+  <li><a href="https://huggingface.co/google/gemma-3-4b-it" rel="noreferrer">google/gemma-3-4b-it</a></li>
 </ul>
 <h2>その他の Gemma モデル</h2>
-<ul class="links"><li><a href="/LLMScale/ja/models/gemma-3-1b.html">Gemma 3 1B IT</a></li><li><a href="/LLMScale/ja/models/gemma-2-9b.html">Gemma 2 9B IT</a></li><li><a href="/LLMScale/ja/models/gemma-3-12b.html">Gemma 3 12B IT</a></li><li><a href="/LLMScale/ja/models/gemma-2-27b.html">Gemma 2 27B IT</a></li><li><a href="/LLMScale/ja/models/gemma-3-27b.html">Gemma 3 27B IT</a></li></ul>
+<ul class="links"><li><a href="/LLMScale/ja/models/gemma-3-1b.html">Gemma 3 1B IT</a></li><li><a href="/LLMScale/ja/models/gemma-2-9b.html">Gemma 2 9B IT</a></li><li><a href="/LLMScale/ja/models/gemma-4-12b.html">Gemma 4 12B IT</a></li><li><a href="/LLMScale/ja/models/gemma-3-12b.html">Gemma 3 12B IT</a></li><li><a href="/LLMScale/ja/models/gemma-4-26b-a4b.html">Gemma 4 26B A4B IT</a></li><li><a href="/LLMScale/ja/models/gemma-2-27b.html">Gemma 2 27B IT</a></li><li><a href="/LLMScale/ja/models/gemma-3-27b.html">Gemma 3 27B IT</a></li><li><a href="/LLMScale/ja/models/gemma-4-31b.html">Gemma 4 31B IT</a></li></ul>
 </div>
 </main>
 <footer class="ffoot">

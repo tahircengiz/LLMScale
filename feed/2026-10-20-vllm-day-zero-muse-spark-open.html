@@ -163,6 +163,8 @@ th[scope=row]{font-weight:600}
 ul.plain{padding-inline-start:1.1rem;margin:0 0 .9rem}
 ul.plain li{margin:.3rem 0}
 .links{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;margin:.4rem 0 0}
+.answer .links{margin-top:.9rem}
+.answer .links a:not(.primary){background:var(--card)}
 .links a{display:inline-block;background:var(--inset);border:1px solid var(--line);border-radius:.75rem;padding:.35rem .75rem;text-decoration:none;font-size:.875rem}
 .links a:hover{border-color:var(--brand)}
 .links a.primary{background:var(--brand-600);border-color:transparent;color:var(--onbrand)}
@@ -312,7 +314,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <figcaption>ALoDLM-8B · 8.19B parameters · 8k context, one user</figcaption>
 <table>
 <thead><tr><th scope="col">Precision</th><th scope="col">Memory</th><th scope="col">Fits on</th></tr></thead>
-<tbody><tr><th scope="row">BF16</th><td><span class="meter" aria-hidden="true"><span style="width:100%"></span></span>17.34 GiB</td><td><a href="/LLMScale/gpus/rtx3090-24.html">RTX 3090 / Ti</a></td></tr><tr><th scope="row">FP8</th><td><span class="meter" aria-hidden="true"><span style="width:56%"></span></span>9.71 GiB</td><td><a href="/LLMScale/gpus/rtx3060-12.html">RTX 3060</a></td></tr><tr><th scope="row">INT4</th><td><span class="meter" aria-hidden="true"><span style="width:34%"></span></span>5.90 GiB</td><td><a href="/LLMScale/gpus/rtx3060-12.html">RTX 3060</a></td></tr></tbody>
+<tbody><tr><th scope="row">BF16</th><td><span class="meter" aria-hidden="true"><span style="width:100%"></span></span>17.34 GiB</td><td><a href="/LLMScale/gpus/l4-24.html">NVIDIA L4</a></td></tr><tr><th scope="row">FP8</th><td><span class="meter" aria-hidden="true"><span style="width:56%"></span></span>9.71 GiB</td><td><a href="/LLMScale/gpus/rtx3060-12.html">RTX 3060</a></td></tr><tr><th scope="row">INT4</th><td><span class="meter" aria-hidden="true"><span style="width:34%"></span></span>5.90 GiB</td><td><a href="/LLMScale/gpus/rtx3060-12.html">RTX 3060</a></td></tr></tbody>
 </table>
 <p class="memnote">FP16 KV cache and vLLM's overhead on each device at its defaults. “Fits on”: the smallest device that holds it alone, or how many of the largest it takes. <a href="/LLMScale/?m=amazon%2FALoDLM-8B">Change the context, users or GPU in the calculator</a></p>
 </figure>

@@ -182,6 +182,8 @@ th[scope=row]{font-weight:600}
 ul.plain{padding-inline-start:1.1rem;margin:0 0 .9rem}
 ul.plain li{margin:.3rem 0}
 .links{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;margin:.4rem 0 0}
+.answer .links{margin-top:.9rem}
+.answer .links a:not(.primary){background:var(--card)}
 .links a{display:inline-block;background:var(--inset);border:1px solid var(--line);border-radius:.75rem;padding:.35rem .75rem;text-decoration:none;font-size:.875rem}
 .links a:hover{border-color:var(--brand)}
 .links a.primary{background:var(--brand-600);border-color:transparent;color:var(--onbrand)}
@@ -191,7 +193,7 @@ pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
 @media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/pt/"},{"@type":"ListItem","position":2,"name":"Modelos","item":"https://tahircengiz.github.io/LLMScale/pt/models/"},{"@type":"ListItem","position":3,"name":"Llama 4 Scout 17B-16E Instruct","item":"https://tahircengiz.github.io/LLMScale/pt/models/llama-4-scout.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Llama 4 Scout 17B-16E Instruct: de quanta VRAM ele precisa?","inLanguage":"pt","url":"https://tahircengiz.github.io/LLMScale/pt/models/llama-4-scout.html","about":"Llama 4 Scout 17B-16E Instruct","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/pt/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-18T13:23:08+03:00"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Llama 4 Scout 17B-16E Instruct: de quanta VRAM ele precisa?","inLanguage":"pt","url":"https://tahircengiz.github.io/LLMScale/pt/models/llama-4-scout.html","about":"Llama 4 Scout 17B-16E Instruct","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/pt/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-19T21:46:22+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="Aviso sobre IA"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>Os dados, cálculos e traduções deste site foram feitos com ajuda de IA e podem conter erros. Antes de uma decisão importante, confira em uma segunda fonte. <a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(pt)%3A%20%2FLLMScale%2Fpt%2Fmodels%2Fllama-4-scout.html" rel="noreferrer">Sugerir uma correção</a></p><button type="button" aria-label="Fechar aviso"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>
@@ -214,6 +216,11 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <div class="big">205,4 GiB</div>
   <p>202,4 GiB de pesos, 1,50 GiB de cache KV e 1,55 GiB de sobrecarga do vLLM. Em INT4, a mesma carga de trabalho precisa de 59,64 GiB.</p>
   <ul class="spec"><li>48 camadas</li><li>hidden 5120</li><li>40/8 cabeças</li><li>head_dim 128</li><li>10M contexto máx.</li><li>MoE</li></ul>
+  <ul class="links">
+    <li><a class="primary" href="/LLMScale/pt/?m=meta-llama%2FLlama-4-Scout-17B-16E-Instruct">Dimensione para a sua carga de trabalho</a></li>
+    <li><a href="/LLMScale/pt/vllm.html?m=meta-llama%2FLlama-4-Scout-17B-16E-Instruct">Parâmetros do vLLM</a></li>
+    <li><a href="/LLMScale/pt/train.html?m=meta-llama%2FLlama-4-Scout-17B-16E-Instruct">Memória para ajuste fino</a></li>
+  </ul>
 </div>
 <h2>Memória do Llama 4 Scout 17B-16E Instruct por precisão e contexto</h2>
 <div class="scroll"><table>
@@ -222,7 +229,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 </table></div>
 <p class="note">Um usuário, cache KV em FP16 e a sobrecarga do vLLM em uma GPU, com seus valores padrão para uma placa de menos de 70 GB. Quantizar reduz os pesos, não o cache KV, então a economia diminui à medida que o contexto cresce.</p>
 <h2>Em quais GPUs individuais ele cabe</h2>
-<ul class="plain"><li><strong>BF16</strong> (205,4 GiB): AMD MI325X, B300 (Blackwell Ultra) 270GB, AMD MI355X, <a href="/LLMScale/pt/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></li><li><strong>FP8</strong> (106,2 GiB): <a href="/LLMScale/pt/gpus/nv-dgxspark-128.html">NVIDIA DGX Spark (GB10)</a>, <a href="/LLMScale/pt/gpus/h200-141.html">H200 141GB</a>, Apple M2 Ultra, <a href="/LLMScale/pt/gpus/b200-192.html">B200 180GB</a></li><li><strong>INT4</strong> (59,64 GiB): RTX PRO 5000 Blackwell (72GB), <a href="/LLMScale/pt/gpus/a100-80.html">A100 80GB</a>, <a href="/LLMScale/pt/gpus/h100-80.html">H100 SXM 80GB</a>, H100 PCIe 80GB</li></ul>
+<ul class="plain"><li><strong>BF16</strong> (205,4 GiB): AMD MI325X, <a href="/LLMScale/pt/gpus/b300-288.html">B300 (Blackwell Ultra) 270GB</a>, <a href="/LLMScale/pt/gpus/mi355x-288.html">AMD MI355X</a>, <a href="/LLMScale/pt/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></li><li><strong>FP8</strong> (106,2 GiB): <a href="/LLMScale/pt/gpus/nv-dgxspark-128.html">NVIDIA DGX Spark (GB10)</a>, <a href="/LLMScale/pt/gpus/h200-141.html">H200 141GB</a>, Apple M2 Ultra, <a href="/LLMScale/pt/gpus/b200-192.html">B200 180GB</a></li><li><strong>INT4</strong> (59,64 GiB): <a href="/LLMScale/pt/gpus/rtxpro5000-72.html">RTX PRO 5000 Blackwell (72GB)</a>, <a href="/LLMScale/pt/gpus/a100-80.html">A100 80GB</a>, <a href="/LLMScale/pt/gpus/h100-80.html">H100 SXM 80GB</a>, H100 PCIe 80GB</li></ul>
 <p class="note">Com contexto de 8k para um usuário, das placas menores para as maiores. Uma placa dedicada entra no cálculo com 92% da sua memória, o padrão do vLLM; um dispositivo de memória unificada, com a parte que sua GPU consegue endereçar; e cada um leva a sobrecarga do vLLM com seus próprios valores padrão.</p>
 <h2>Quantos usuários cabem</h2>
 <div class="scroll"><table>
@@ -247,6 +254,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <li><a href="/LLMScale/pt/anatomy.html?m=meta-llama%2FLlama-4-Scout-17B-16E-Instruct">Anatomia do modelo</a></li>
   <li><a href="/LLMScale/pt/config.html?m=meta-llama%2FLlama-4-Scout-17B-16E-Instruct">O config.json dele, explicado</a></li>
   <li><a href="/LLMScale/pt/serving.html?m=meta-llama%2FLlama-4-Scout-17B-16E-Instruct">O que seus arquivos dizem sobre como disponibilizá-lo</a></li>
+  <li><a href="https://huggingface.co/meta-llama/Llama-4-Scout-17B-16E-Instruct" rel="noreferrer">meta-llama/Llama-4-Scout-17B-16E-Instruct</a></li>
 </ul>
 <h2>Outros modelos Llama</h2>
 <ul class="links"><li><a href="/LLMScale/pt/models/llama-3.2-1b.html">Llama 3.2 1B Instruct</a></li><li><a href="/LLMScale/pt/models/llama-3.2-3b.html">Llama 3.2 3B Instruct</a></li><li><a href="/LLMScale/pt/models/llama-3.1-8b.html">Llama 3.1 8B Instruct</a></li><li><a href="/LLMScale/pt/models/llama-3.3-70b.html">Llama 3.3 70B Instruct</a></li><li><a href="/LLMScale/pt/models/llama-3.1-70b.html">Llama 3.1 70B Instruct</a></li><li><a href="/LLMScale/pt/models/llama-3.1-405b.html">Llama 3.1 405B Instruct</a></li></ul>

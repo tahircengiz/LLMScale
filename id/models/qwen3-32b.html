@@ -182,6 +182,8 @@ th[scope=row]{font-weight:600}
 ul.plain{padding-inline-start:1.1rem;margin:0 0 .9rem}
 ul.plain li{margin:.3rem 0}
 .links{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;margin:.4rem 0 0}
+.answer .links{margin-top:.9rem}
+.answer .links a:not(.primary){background:var(--card)}
 .links a{display:inline-block;background:var(--inset);border:1px solid var(--line);border-radius:.75rem;padding:.35rem .75rem;text-decoration:none;font-size:.875rem}
 .links a:hover{border-color:var(--brand)}
 .links a.primary{background:var(--brand-600);border-color:transparent;color:var(--onbrand)}
@@ -191,7 +193,7 @@ pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
 @media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/id/"},{"@type":"ListItem","position":2,"name":"Model","item":"https://tahircengiz.github.io/LLMScale/id/models/"},{"@type":"ListItem","position":3,"name":"Qwen3 32B","item":"https://tahircengiz.github.io/LLMScale/id/models/qwen3-32b.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Qwen3 32B: berapa banyak VRAM yang dibutuhkan?","inLanguage":"id","url":"https://tahircengiz.github.io/LLMScale/id/models/qwen3-32b.html","about":"Qwen3 32B","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/id/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-18T13:23:08+03:00"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Qwen3 32B: berapa banyak VRAM yang dibutuhkan?","inLanguage":"id","url":"https://tahircengiz.github.io/LLMScale/id/models/qwen3-32b.html","about":"Qwen3 32B","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/id/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-19T21:46:22+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="Pemberitahuan AI"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>Data, perhitungan, dan terjemahan di situs ini disiapkan dengan bantuan AI dan mungkin mengandung kesalahan. Sebelum mengambil keputusan penting, sebaiknya Anda memeriksanya dengan sumber lain. <a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(id)%3A%20%2FLLMScale%2Fid%2Fmodels%2Fqwen3-32b.html" rel="noreferrer">Usulkan koreksi</a></p><button type="button" aria-label="Tutup pemberitahuan"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>
@@ -214,6 +216,11 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <div class="big">65,64 GiB</div>
   <p>61,02 GiB untuk bobot, 2,00 GiB untuk cache KV, dan 2,62 GiB untuk overhead vLLM. Pada INT4, beban kerja yang sama membutuhkan 22,96 GiB.</p>
   <ul class="spec"><li>64 lapisan</li><li>hidden 5120</li><li>64/8 head</li><li>head_dim 128</li><li>40k konteks maks.</li></ul>
+  <ul class="links">
+    <li><a class="primary" href="/LLMScale/id/?m=Qwen%2FQwen3-32B">Hitung kebutuhannya untuk beban kerja Anda</a></li>
+    <li><a href="/LLMScale/id/vllm.html?m=Qwen%2FQwen3-32B">Parameter vLLM</a></li>
+    <li><a href="/LLMScale/id/train.html?m=Qwen%2FQwen3-32B">Memori fine-tuning</a></li>
+  </ul>
 </div>
 <h2>Memori Qwen3 32B menurut presisi dan konteks</h2>
 <div class="scroll"><table>
@@ -222,7 +229,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 </table></div>
 <p class="note">Satu pengguna, cache KV FP16, dan overhead vLLM pada satu GPU dengan nilai default-nya untuk kartu di bawah 70 GB. Kuantisasi memperkecil bobot, bukan cache KV, sehingga penghematannya menyusut seiring bertambahnya konteks.</p>
 <h2>GPU tunggal mana yang dapat menampungnya</h2>
-<ul class="plain"><li><strong>BF16</strong> (65,64 GiB): RTX PRO 5000 Blackwell (72GB), <a href="/LLMScale/id/gpus/a100-80.html">A100 80GB</a>, <a href="/LLMScale/id/gpus/h100-80.html">H100 SXM 80GB</a>, H100 PCIe 80GB</li><li><strong>FP8</strong> (36,58 GiB): <a href="/LLMScale/id/gpus/l40s-48.html">NVIDIA L40S</a>, <a href="/LLMScale/id/gpus/rtx6000ada-48.html">RTX 6000 Ada</a>, <a href="/LLMScale/id/gpus/a6000-48.html">RTX A6000</a>, AMD Ryzen AI Max+ 395 (64GB)</li><li><strong>INT4</strong> (22,96 GiB): <a href="/LLMScale/id/gpus/rtx5090-32.html">RTX 5090</a>, Apple M4 Pro, A100 40GB, <a href="/LLMScale/id/gpus/l40s-48.html">NVIDIA L40S</a></li></ul>
+<ul class="plain"><li><strong>BF16</strong> (65,64 GiB): <a href="/LLMScale/id/gpus/rtxpro5000-72.html">RTX PRO 5000 Blackwell (72GB)</a>, <a href="/LLMScale/id/gpus/a100-80.html">A100 80GB</a>, <a href="/LLMScale/id/gpus/h100-80.html">H100 SXM 80GB</a>, H100 PCIe 80GB</li><li><strong>FP8</strong> (36,58 GiB): <a href="/LLMScale/id/gpus/l40s-48.html">NVIDIA L40S</a>, <a href="/LLMScale/id/gpus/rtx6000ada-48.html">RTX 6000 Ada</a>, <a href="/LLMScale/id/gpus/a6000-48.html">RTX A6000</a>, <a href="/LLMScale/id/gpus/amd-strixhalo-64.html">AMD Ryzen AI Max+ 395 (64GB)</a></li><li><strong>INT4</strong> (22,96 GiB): <a href="/LLMScale/id/gpus/rtx5090-32.html">RTX 5090</a>, Apple M4 Pro, A100 40GB, <a href="/LLMScale/id/gpus/l40s-48.html">NVIDIA L40S</a></li></ul>
 <p class="note">Pada konteks 8k untuk satu pengguna, kartu terkecil lebih dulu. Kartu diskrit dianggarkan pada 92% memorinya (default vLLM), perangkat memori terpadu pada porsi yang dapat dialamatkan GPU-nya, dan masing-masing membawa overhead vLLM dengan nilai default-nya sendiri.</p>
 <h2>Berapa pengguna yang muat</h2>
 <div class="scroll"><table>
@@ -233,7 +240,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <h2>Fine-tuning Qwen3 32B</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Metode</th><th scope="col">Memori</th><th scope="col">GPU terkecil</th></tr></thead>
-<tbody><tr><th scope="row">Fine-tuning penuh</th><td>491,6 GiB</td><td>beberapa GPU, di-shard</td></tr><tr><th scope="row">LoRA (peringkat 16, perhatian)</th><td>65,03 GiB</td><td>RTX PRO 5000 Blackwell (72GB)</td></tr><tr><th scope="row">QLoRA (peringkat 16, perhatian)</th><td>21,90 GiB</td><td>NVIDIA A30</td></tr></tbody>
+<tbody><tr><th scope="row">Fine-tuning penuh</th><td>491,6 GiB</td><td>beberapa GPU, di-shard</td></tr><tr><th scope="row">LoRA (peringkat 16, perhatian)</th><td>65,03 GiB</td><td><a href="/LLMScale/id/gpus/rtxpro5000-72.html">RTX PRO 5000 Blackwell (72GB)</a></td></tr><tr><th scope="row">QLoRA (peringkat 16, perhatian)</th><td>21,90 GiB</td><td>NVIDIA A30</td></tr></tbody>
 </table></div>
 <p class="note">Panjang urutan 2.048, ukuran batch 1, checkpointing gradien aktif, Adam. Fine-tuning penuh menyimpan 16 byte per parameter sebelum aktivasi; QLoRA menyimpan model dasar yang dibekukan dalam NF4 4-bit.</p>
 <h2>Dari mana angka-angka ini berasal</h2>
@@ -247,9 +254,10 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <li><a href="/LLMScale/id/anatomy.html?m=Qwen%2FQwen3-32B">Anatomi model</a></li>
   <li><a href="/LLMScale/id/config.html?m=Qwen%2FQwen3-32B">Penjelasan config.json-nya</a></li>
   <li><a href="/LLMScale/id/serving.html?m=Qwen%2FQwen3-32B">Apa kata file-nya tentang cara menyajikannya</a></li>
+  <li><a href="https://huggingface.co/Qwen/Qwen3-32B" rel="noreferrer">Qwen/Qwen3-32B</a></li>
 </ul>
 <h2>Model Qwen lainnya</h2>
-<ul class="links"><li><a href="/LLMScale/id/models/qwen2.5-0.5b.html">Qwen2.5 0.5B Instruct</a></li><li><a href="/LLMScale/id/models/qwen2.5-coder-7b.html">Qwen2.5 Coder 7B</a></li><li><a href="/LLMScale/id/models/qwen2.5-7b.html">Qwen2.5 7B Instruct</a></li><li><a href="/LLMScale/id/models/qwen3-8b.html">Qwen3 8B</a></li><li><a href="/LLMScale/id/models/qwen2.5-14b.html">Qwen2.5 14B Instruct</a></li><li><a href="/LLMScale/id/models/qwen3-30b-a3b.html">Qwen3 30B A3B</a></li><li><a href="/LLMScale/id/models/qwen3-coder-30b-a3b.html">Qwen3 Coder 30B A3B</a></li><li><a href="/LLMScale/id/models/qwen2.5-32b.html">Qwen2.5 32B Instruct</a></li><li><a href="/LLMScale/id/models/qwen2.5-72b.html">Qwen2.5 72B Instruct</a></li></ul>
+<ul class="links"><li><a href="/LLMScale/id/models/qwen2.5-0.5b.html">Qwen2.5 0.5B Instruct</a></li><li><a href="/LLMScale/id/models/qwen2.5-coder-7b.html">Qwen2.5 Coder 7B</a></li><li><a href="/LLMScale/id/models/qwen2.5-7b.html">Qwen2.5 7B Instruct</a></li><li><a href="/LLMScale/id/models/qwen3-8b.html">Qwen3 8B</a></li><li><a href="/LLMScale/id/models/qwen3.5-9b.html">Qwen3.5 9B</a></li><li><a href="/LLMScale/id/models/qwen2.5-14b.html">Qwen2.5 14B Instruct</a></li><li><a href="/LLMScale/id/models/qwen3.8-27b.html">Qwen3.8 27B</a></li><li><a href="/LLMScale/id/models/qwen3-30b-a3b.html">Qwen3 30B A3B</a></li><li><a href="/LLMScale/id/models/qwen3-coder-30b-a3b.html">Qwen3 Coder 30B A3B</a></li><li><a href="/LLMScale/id/models/qwen2.5-32b.html">Qwen2.5 32B Instruct</a></li><li><a href="/LLMScale/id/models/qwen3.6-35b-a3b.html">Qwen3.6 35B A3B</a></li><li><a href="/LLMScale/id/models/qwen2.5-72b.html">Qwen2.5 72B Instruct</a></li><li><a href="/LLMScale/id/models/qwen3.8-flash-next.html">Qwen3.8 Flash Next</a></li></ul>
 </div>
 </main>
 <footer class="ffoot">

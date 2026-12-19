@@ -182,6 +182,8 @@ th[scope=row]{font-weight:600}
 ul.plain{padding-inline-start:1.1rem;margin:0 0 .9rem}
 ul.plain li{margin:.3rem 0}
 .links{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;margin:.4rem 0 0}
+.answer .links{margin-top:.9rem}
+.answer .links a:not(.primary){background:var(--card)}
 .links a{display:inline-block;background:var(--inset);border:1px solid var(--line);border-radius:.75rem;padding:.35rem .75rem;text-decoration:none;font-size:.875rem}
 .links a:hover{border-color:var(--brand)}
 .links a.primary{background:var(--brand-600);border-color:transparent;color:var(--onbrand)}
@@ -191,7 +193,7 @@ pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
 @media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/ru/"},{"@type":"ListItem","position":2,"name":"Модели","item":"https://tahircengiz.github.io/LLMScale/ru/models/"},{"@type":"ListItem","position":3,"name":"Qwen3 Coder 30B A3B","item":"https://tahircengiz.github.io/LLMScale/ru/models/qwen3-coder-30b-a3b.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Qwen3 Coder 30B A3B: сколько VRAM нужно?","inLanguage":"ru","url":"https://tahircengiz.github.io/LLMScale/ru/models/qwen3-coder-30b-a3b.html","about":"Qwen3 Coder 30B A3B","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/ru/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-18T13:23:08+03:00"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Qwen3 Coder 30B A3B: сколько VRAM нужно?","inLanguage":"ru","url":"https://tahircengiz.github.io/LLMScale/ru/models/qwen3-coder-30b-a3b.html","about":"Qwen3 Coder 30B A3B","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/ru/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-19T21:46:22+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="Уведомление об ИИ"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>Данные, расчеты и переводы на сайте подготовлены с помощью ИИ и могут содержать ошибки. Перед важным решением сверьтесь с другим источником. <a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(ru)%3A%20%2FLLMScale%2Fru%2Fmodels%2Fqwen3-coder-30b-a3b.html" rel="noreferrer">Предложить исправление</a></p><button type="button" aria-label="Закрыть уведомление"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>
@@ -214,6 +216,11 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <div class="big">59,07 GiB</div>
   <p>Веса — 56,87 GiB, KV-кэш — 768 MiB, накладные расходы vLLM — 1,44 GiB. В INT4 той же нагрузке нужно 18,15 GiB.</p>
   <ul class="spec"><li>48 слоев</li><li>hidden 2048</li><li>32/4 головы</li><li>head_dim 128</li><li>макс. контекст 256k</li><li>MoE</li></ul>
+  <ul class="links">
+    <li><a class="primary" href="/LLMScale/ru/?m=Qwen%2FQwen3-Coder-30B-A3B-Instruct">Рассчитать под вашу нагрузку</a></li>
+    <li><a href="/LLMScale/ru/vllm.html?m=Qwen%2FQwen3-Coder-30B-A3B-Instruct">Параметры vLLM</a></li>
+    <li><a href="/LLMScale/ru/train.html?m=Qwen%2FQwen3-Coder-30B-A3B-Instruct">Память для дообучения</a></li>
+  </ul>
 </div>
 <h2>Память для Qwen3 Coder 30B A3B по точности и контексту</h2>
 <div class="scroll"><table>
@@ -222,7 +229,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 </table></div>
 <p class="note">Один пользователь, KV-кэш в FP16 и накладные расходы vLLM на одном GPU с настройками по умолчанию для видеокарты до 70 GB. Квантование уменьшает веса, но не KV-кэш, поэтому выигрыш сокращается по мере роста контекста.</p>
 <h2>Какие GPU вмещают модель в одиночку</h2>
-<ul class="plain"><li><strong>BF16</strong> (59,07 GiB): RTX PRO 5000 Blackwell (72GB), <a href="/LLMScale/ru/gpus/a100-80.html">A100 80GB</a>, <a href="/LLMScale/ru/gpus/h100-80.html">H100 SXM 80GB</a>, H100 PCIe 80GB</li><li><strong>FP8</strong> (31,21 GiB): Apple M4 Pro, A100 40GB, <a href="/LLMScale/ru/gpus/l40s-48.html">NVIDIA L40S</a>, <a href="/LLMScale/ru/gpus/rtx6000ada-48.html">RTX 6000 Ada</a></li><li><strong>INT4</strong> (18,15 GiB): NVIDIA L4, Apple M4, NVIDIA A30, <a href="/LLMScale/ru/gpus/rtx3090-24.html">RTX 3090 / Ti</a></li></ul>
+<ul class="plain"><li><strong>BF16</strong> (59,07 GiB): <a href="/LLMScale/ru/gpus/rtxpro5000-72.html">RTX PRO 5000 Blackwell (72GB)</a>, <a href="/LLMScale/ru/gpus/a100-80.html">A100 80GB</a>, <a href="/LLMScale/ru/gpus/h100-80.html">H100 SXM 80GB</a>, H100 PCIe 80GB</li><li><strong>FP8</strong> (31,21 GiB): Apple M4 Pro, A100 40GB, <a href="/LLMScale/ru/gpus/l40s-48.html">NVIDIA L40S</a>, <a href="/LLMScale/ru/gpus/rtx6000ada-48.html">RTX 6000 Ada</a></li><li><strong>INT4</strong> (18,15 GiB): <a href="/LLMScale/ru/gpus/l4-24.html">NVIDIA L4</a>, Apple M4, NVIDIA A30, <a href="/LLMScale/ru/gpus/rtx3090-24.html">RTX 3090 / Ti</a></li></ul>
 <p class="note">Контекст 8k, один пользователь; сначала самые маленькие видеокарты. Для дискретной видеокарты закладывается 92 % ее памяти (значение vLLM по умолчанию), для устройства с унифицированной памятью — доля, которую может адресовать его GPU; к каждому добавляются накладные расходы vLLM с его собственными настройками по умолчанию.</p>
 <h2>Сколько пользователей поместится</h2>
 <div class="scroll"><table>
@@ -233,7 +240,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <h2>Дообучение Qwen3 Coder 30B A3B</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Метод</th><th scope="col">Память</th><th scope="col">Наименьший GPU</th></tr></thead>
-<tbody><tr><th scope="row">Полное дообучение</th><td>457,5 GiB</td><td>несколько GPU, с шардированием</td></tr><tr><th scope="row">LoRA (ранг 16, внимание)</th><td>59,60 GiB</td><td>AMD MI210</td></tr><tr><th scope="row">QLoRA (ранг 16, внимание)</th><td>18,27 GiB</td><td>NVIDIA L4</td></tr></tbody>
+<tbody><tr><th scope="row">Полное дообучение</th><td>457,5 GiB</td><td>несколько GPU, с шардированием</td></tr><tr><th scope="row">LoRA (ранг 16, внимание)</th><td>59,60 GiB</td><td>AMD MI210</td></tr><tr><th scope="row">QLoRA (ранг 16, внимание)</th><td>18,27 GiB</td><td><a href="/LLMScale/ru/gpus/l4-24.html">NVIDIA L4</a></td></tr></tbody>
 </table></div>
 <p class="note">Длина последовательности 2048, размер батча 1, gradient checkpointing включен, Adam. Полное дообучение хранит 16 байт на параметр без учета активаций; QLoRA хранит замороженную базовую модель в 4-битном NF4.</p>
 <h2>Откуда берутся цифры</h2>
@@ -247,9 +254,10 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <li><a href="/LLMScale/ru/anatomy.html?m=Qwen%2FQwen3-Coder-30B-A3B-Instruct">Анатомия модели</a></li>
   <li><a href="/LLMScale/ru/config.html?m=Qwen%2FQwen3-Coder-30B-A3B-Instruct">Разбор ее config.json</a></li>
   <li><a href="/LLMScale/ru/serving.html?m=Qwen%2FQwen3-Coder-30B-A3B-Instruct">Что ее файлы говорят об обслуживании</a></li>
+  <li><a href="https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct" rel="noreferrer">Qwen/Qwen3-Coder-30B-A3B-Instruct</a></li>
 </ul>
 <h2>Другие модели Qwen</h2>
-<ul class="links"><li><a href="/LLMScale/ru/models/qwen2.5-0.5b.html">Qwen2.5 0.5B Instruct</a></li><li><a href="/LLMScale/ru/models/qwen2.5-coder-7b.html">Qwen2.5 Coder 7B</a></li><li><a href="/LLMScale/ru/models/qwen2.5-7b.html">Qwen2.5 7B Instruct</a></li><li><a href="/LLMScale/ru/models/qwen3-8b.html">Qwen3 8B</a></li><li><a href="/LLMScale/ru/models/qwen2.5-14b.html">Qwen2.5 14B Instruct</a></li><li><a href="/LLMScale/ru/models/qwen3-30b-a3b.html">Qwen3 30B A3B</a></li><li><a href="/LLMScale/ru/models/qwen2.5-32b.html">Qwen2.5 32B Instruct</a></li><li><a href="/LLMScale/ru/models/qwen3-32b.html">Qwen3 32B</a></li><li><a href="/LLMScale/ru/models/qwen2.5-72b.html">Qwen2.5 72B Instruct</a></li></ul>
+<ul class="links"><li><a href="/LLMScale/ru/models/qwen2.5-0.5b.html">Qwen2.5 0.5B Instruct</a></li><li><a href="/LLMScale/ru/models/qwen2.5-coder-7b.html">Qwen2.5 Coder 7B</a></li><li><a href="/LLMScale/ru/models/qwen2.5-7b.html">Qwen2.5 7B Instruct</a></li><li><a href="/LLMScale/ru/models/qwen3-8b.html">Qwen3 8B</a></li><li><a href="/LLMScale/ru/models/qwen3.5-9b.html">Qwen3.5 9B</a></li><li><a href="/LLMScale/ru/models/qwen2.5-14b.html">Qwen2.5 14B Instruct</a></li><li><a href="/LLMScale/ru/models/qwen3.8-27b.html">Qwen3.8 27B</a></li><li><a href="/LLMScale/ru/models/qwen3-30b-a3b.html">Qwen3 30B A3B</a></li><li><a href="/LLMScale/ru/models/qwen2.5-32b.html">Qwen2.5 32B Instruct</a></li><li><a href="/LLMScale/ru/models/qwen3-32b.html">Qwen3 32B</a></li><li><a href="/LLMScale/ru/models/qwen3.6-35b-a3b.html">Qwen3.6 35B A3B</a></li><li><a href="/LLMScale/ru/models/qwen2.5-72b.html">Qwen2.5 72B Instruct</a></li><li><a href="/LLMScale/ru/models/qwen3.8-flash-next.html">Qwen3.8 Flash Next</a></li></ul>
 </div>
 </main>
 <footer class="ffoot">

@@ -182,6 +182,8 @@ th[scope=row]{font-weight:600}
 ul.plain{padding-inline-start:1.1rem;margin:0 0 .9rem}
 ul.plain li{margin:.3rem 0}
 .links{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;margin:.4rem 0 0}
+.answer .links{margin-top:.9rem}
+.answer .links a:not(.primary){background:var(--card)}
 .links a{display:inline-block;background:var(--inset);border:1px solid var(--line);border-radius:.75rem;padding:.35rem .75rem;text-decoration:none;font-size:.875rem}
 .links a:hover{border-color:var(--brand)}
 .links a.primary{background:var(--brand-600);border-color:transparent;color:var(--onbrand)}
@@ -191,7 +193,7 @@ pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
 @media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/hi/"},{"@type":"ListItem","position":2,"name":"मॉडल","item":"https://tahircengiz.github.io/LLMScale/hi/models/"},{"@type":"ListItem","position":3,"name":"Llama 3.1 70B Instruct","item":"https://tahircengiz.github.io/LLMScale/hi/models/llama-3.1-70b.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Llama 3.1 70B Instruct को कितनी VRAM चाहिए?","inLanguage":"hi","url":"https://tahircengiz.github.io/LLMScale/hi/models/llama-3.1-70b.html","about":"Llama 3.1 70B Instruct","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/hi/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-18T13:23:08+03:00"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Llama 3.1 70B Instruct को कितनी VRAM चाहिए?","inLanguage":"hi","url":"https://tahircengiz.github.io/LLMScale/hi/models/llama-3.1-70b.html","about":"Llama 3.1 70B Instruct","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/hi/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-19T21:46:22+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="AI सूचना"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>इस साइट का डेटा, गणनाएँ और अनुवाद AI की मदद से तैयार किए गए हैं और इनमें गलतियाँ हो सकती हैं। कोई महत्वपूर्ण निर्णय लेने से पहले किसी दूसरे स्रोत से जाँच लें। <a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(hi)%3A%20%2FLLMScale%2Fhi%2Fmodels%2Fllama-3.1-70b.html" rel="noreferrer">सुधार सुझाएँ</a></p><button type="button" aria-label="सूचना बंद करें"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>
@@ -214,6 +216,11 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <div class="big">137.6 GiB</div>
   <p>131.4 GiB वज़न, 2.50 GiB KV कैश और 3.73 GiB vLLM का ओवरहेड। INT4 में इसी वर्कलोड को 44.01 GiB चाहिए।</p>
   <ul class="spec"><li>80 लेयर</li><li>hidden 8192</li><li>64/8 head</li><li>head_dim 128</li><li>128k अधिकतम संदर्भ</li></ul>
+  <ul class="links">
+    <li><a class="primary" href="/LLMScale/hi/?m=meta-llama%2FLlama-3.1-70B-Instruct">अपने वर्कलोड के लिए गणना करें</a></li>
+    <li><a href="/LLMScale/hi/vllm.html?m=meta-llama%2FLlama-3.1-70B-Instruct">vLLM पैरामीटर</a></li>
+    <li><a href="/LLMScale/hi/train.html?m=meta-llama%2FLlama-3.1-70B-Instruct">फाइन-ट्यूनिंग मेमोरी</a></li>
+  </ul>
 </div>
 <h2>सटीकता और संदर्भ के अनुसार Llama 3.1 70B Instruct की मेमोरी</h2>
 <div class="scroll"><table>
@@ -222,7 +229,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 </table></div>
 <p class="note">एक उपयोगकर्ता, FP16 KV कैश, और एक GPU पर vLLM का ओवरहेड, 70 GB से कम मेमोरी वाले GPU के डिफ़ॉल्ट पर। क्वांटाइजेशन वज़न को छोटा करता है, KV कैश को नहीं, इसलिए संदर्भ बढ़ने के साथ बचत घटती जाती है।</p>
 <h2>कौन-से GPU इसे अकेले रख सकते हैं</h2>
-<ul class="plain"><li><strong>BF16</strong> (137.6 GiB): Apple M2 Ultra, <a href="/LLMScale/hi/gpus/b200-192.html">B200 180GB</a>, AMD MI300X, Apple M3 Ultra (256GB)</li><li><strong>FP8</strong> (73.89 GiB): H100 NVL 94GB, GH200 96GB, <a href="/LLMScale/hi/gpus/rtxpro6000-96.html">RTX PRO 6000 Blackwell</a>, RTX PRO 6000 Blackwell Server</li><li><strong>INT4</strong> (44.01 GiB): AMD Ryzen AI Max+ 395 (64GB), Apple M4 Max (64GB), NVIDIA Jetson AGX Orin (64GB), AMD MI210</li></ul>
+<ul class="plain"><li><strong>BF16</strong> (137.6 GiB): Apple M2 Ultra, <a href="/LLMScale/hi/gpus/b200-192.html">B200 180GB</a>, AMD MI300X, <a href="/LLMScale/hi/gpus/apple-m3ultra-256.html">Apple M3 Ultra (256GB)</a></li><li><strong>FP8</strong> (73.89 GiB): H100 NVL 94GB, GH200 96GB, <a href="/LLMScale/hi/gpus/rtxpro6000-96.html">RTX PRO 6000 Blackwell</a>, RTX PRO 6000 Blackwell Server</li><li><strong>INT4</strong> (44.01 GiB): <a href="/LLMScale/hi/gpus/amd-strixhalo-64.html">AMD Ryzen AI Max+ 395 (64GB)</a>, Apple M4 Max (64GB), NVIDIA Jetson AGX Orin (64GB), AMD MI210</li></ul>
 <p class="note">एक उपयोगकर्ता के लिए 8k संदर्भ पर, सबसे छोटे GPU पहले। डिस्क्रीट GPU के लिए उसकी मेमोरी का 92% (vLLM का डिफ़ॉल्ट) गिना जाता है, यूनिफाइड मेमोरी वाले डिवाइस के लिए वह हिस्सा जिसे उसका GPU एक्सेस कर सकता है, और हर एक पर उसके अपने डिफ़ॉल्ट के साथ vLLM का ओवरहेड जुड़ता है।</p>
 <h2>कितने उपयोगकर्ता फिट होते हैं</h2>
 <div class="scroll"><table>
@@ -247,6 +254,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <li><a href="/LLMScale/hi/anatomy.html?m=meta-llama%2FLlama-3.1-70B-Instruct">मॉडल संरचना</a></li>
   <li><a href="/LLMScale/hi/config.html?m=meta-llama%2FLlama-3.1-70B-Instruct">इसकी config.json की व्याख्या</a></li>
   <li><a href="/LLMScale/hi/serving.html?m=meta-llama%2FLlama-3.1-70B-Instruct">इसकी फ़ाइलें इसे सर्व करने के बारे में क्या कहती हैं</a></li>
+  <li><a href="https://huggingface.co/meta-llama/Llama-3.1-70B-Instruct" rel="noreferrer">meta-llama/Llama-3.1-70B-Instruct</a></li>
 </ul>
 <h2>अन्य Llama मॉडल</h2>
 <ul class="links"><li><a href="/LLMScale/hi/models/llama-3.2-1b.html">Llama 3.2 1B Instruct</a></li><li><a href="/LLMScale/hi/models/llama-3.2-3b.html">Llama 3.2 3B Instruct</a></li><li><a href="/LLMScale/hi/models/llama-3.1-8b.html">Llama 3.1 8B Instruct</a></li><li><a href="/LLMScale/hi/models/llama-3.3-70b.html">Llama 3.3 70B Instruct</a></li><li><a href="/LLMScale/hi/models/llama-4-scout.html">Llama 4 Scout 17B-16E Instruct</a></li><li><a href="/LLMScale/hi/models/llama-3.1-405b.html">Llama 3.1 405B Instruct</a></li></ul>

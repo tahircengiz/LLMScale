@@ -182,6 +182,8 @@ th[scope=row]{font-weight:600}
 ul.plain{padding-inline-start:1.1rem;margin:0 0 .9rem}
 ul.plain li{margin:.3rem 0}
 .links{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;margin:.4rem 0 0}
+.answer .links{margin-top:.9rem}
+.answer .links a:not(.primary){background:var(--card)}
 .links a{display:inline-block;background:var(--inset);border:1px solid var(--line);border-radius:.75rem;padding:.35rem .75rem;text-decoration:none;font-size:.875rem}
 .links a:hover{border-color:var(--brand)}
 .links a.primary{background:var(--brand-600);border-color:transparent;color:var(--onbrand)}
@@ -191,7 +193,7 @@ pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
 @media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/hi/"},{"@type":"ListItem","position":2,"name":"मॉडल","item":"https://tahircengiz.github.io/LLMScale/hi/models/"},{"@type":"ListItem","position":3,"name":"Mistral Nemo 12B Instruct","item":"https://tahircengiz.github.io/LLMScale/hi/models/mistral-nemo-12b.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Mistral Nemo 12B Instruct को कितनी VRAM चाहिए?","inLanguage":"hi","url":"https://tahircengiz.github.io/LLMScale/hi/models/mistral-nemo-12b.html","about":"Mistral Nemo 12B Instruct","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/hi/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-18T13:23:08+03:00"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Mistral Nemo 12B Instruct को कितनी VRAM चाहिए?","inLanguage":"hi","url":"https://tahircengiz.github.io/LLMScale/hi/models/mistral-nemo-12b.html","about":"Mistral Nemo 12B Instruct","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/hi/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-19T21:46:22+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="AI सूचना"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>इस साइट का डेटा, गणनाएँ और अनुवाद AI की मदद से तैयार किए गए हैं और इनमें गलतियाँ हो सकती हैं। कोई महत्वपूर्ण निर्णय लेने से पहले किसी दूसरे स्रोत से जाँच लें। <a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(hi)%3A%20%2FLLMScale%2Fhi%2Fmodels%2Fmistral-nemo-12b.html" rel="noreferrer">सुधार सुझाएँ</a></p><button type="button" aria-label="सूचना बंद करें"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>
@@ -214,6 +216,11 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <div class="big">26.23 GiB</div>
   <p>22.82 GiB वज़न, 1.25 GiB KV कैश और 2.17 GiB vLLM का ओवरहेड। INT4 में इसी वर्कलोड को 11.31 GiB चाहिए।</p>
   <ul class="spec"><li>40 लेयर</li><li>hidden 5120</li><li>32/8 head</li><li>head_dim 128</li><li>128k अधिकतम संदर्भ</li></ul>
+  <ul class="links">
+    <li><a class="primary" href="/LLMScale/hi/?m=mistralai%2FMistral-Nemo-Instruct-2407">अपने वर्कलोड के लिए गणना करें</a></li>
+    <li><a href="/LLMScale/hi/vllm.html?m=mistralai%2FMistral-Nemo-Instruct-2407">vLLM पैरामीटर</a></li>
+    <li><a href="/LLMScale/hi/train.html?m=mistralai%2FMistral-Nemo-Instruct-2407">फाइन-ट्यूनिंग मेमोरी</a></li>
+  </ul>
 </div>
 <h2>सटीकता और संदर्भ के अनुसार Mistral Nemo 12B Instruct की मेमोरी</h2>
 <div class="scroll"><table>
@@ -222,7 +229,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 </table></div>
 <p class="note">एक उपयोगकर्ता, FP16 KV कैश, और एक GPU पर vLLM का ओवरहेड, 70 GB से कम मेमोरी वाले GPU के डिफ़ॉल्ट पर। क्वांटाइजेशन वज़न को छोटा करता है, KV कैश को नहीं, इसलिए संदर्भ बढ़ने के साथ बचत घटती जाती है।</p>
 <h2>कौन-से GPU इसे अकेले रख सकते हैं</h2>
-<ul class="plain"><li><strong>BF16</strong> (26.23 GiB): <a href="/LLMScale/hi/gpus/rtx5090-32.html">RTX 5090</a>, Apple M4 Pro, A100 40GB, <a href="/LLMScale/hi/gpus/l40s-48.html">NVIDIA L40S</a></li><li><strong>FP8</strong> (16.07 GiB): NVIDIA L4, Apple M4, NVIDIA A30, <a href="/LLMScale/hi/gpus/rtx3090-24.html">RTX 3090 / Ti</a></li><li><strong>INT4</strong> (11.31 GiB): NVIDIA T4, <a href="/LLMScale/hi/gpus/rtx4060ti-16.html">RTX 4060 Ti 16GB</a>, RTX 4070 Ti Super, RTX 4080 / Super</li></ul>
+<ul class="plain"><li><strong>BF16</strong> (26.23 GiB): <a href="/LLMScale/hi/gpus/rtx5090-32.html">RTX 5090</a>, Apple M4 Pro, A100 40GB, <a href="/LLMScale/hi/gpus/l40s-48.html">NVIDIA L40S</a></li><li><strong>FP8</strong> (16.07 GiB): <a href="/LLMScale/hi/gpus/l4-24.html">NVIDIA L4</a>, Apple M4, NVIDIA A30, <a href="/LLMScale/hi/gpus/rtx3090-24.html">RTX 3090 / Ti</a></li><li><strong>INT4</strong> (11.31 GiB): NVIDIA T4, <a href="/LLMScale/hi/gpus/rtx4060ti-16.html">RTX 4060 Ti 16GB</a>, RTX 4070 Ti Super, RTX 4080 / Super</li></ul>
 <p class="note">एक उपयोगकर्ता के लिए 8k संदर्भ पर, सबसे छोटे GPU पहले। डिस्क्रीट GPU के लिए उसकी मेमोरी का 92% (vLLM का डिफ़ॉल्ट) गिना जाता है, यूनिफाइड मेमोरी वाले डिवाइस के लिए वह हिस्सा जिसे उसका GPU एक्सेस कर सकता है, और हर एक पर उसके अपने डिफ़ॉल्ट के साथ vLLM का ओवरहेड जुड़ता है।</p>
 <h2>कितने उपयोगकर्ता फिट होते हैं</h2>
 <div class="scroll"><table>
@@ -233,7 +240,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <h2>Mistral Nemo 12B Instruct की फाइन-ट्यूनिंग</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">विधि</th><th scope="col">मेमोरी</th><th scope="col">सबसे छोटा GPU</th></tr></thead>
-<tbody><tr><th scope="row">पूर्ण फाइन-ट्यूनिंग</th><td>185.3 GiB</td><td>Apple M3 Ultra (256GB)</td></tr><tr><th scope="row">LoRA (रैंक 16, ध्यान लेयर)</th><td>25.89 GiB</td><td><a href="/LLMScale/hi/gpus/rtx5090-32.html">RTX 5090</a></td></tr><tr><th scope="row">QLoRA (रैंक 16, ध्यान लेयर)</th><td>10.82 GiB</td><td><a href="/LLMScale/hi/gpus/rtx3060-12.html">RTX 3060</a></td></tr></tbody>
+<tbody><tr><th scope="row">पूर्ण फाइन-ट्यूनिंग</th><td>185.3 GiB</td><td><a href="/LLMScale/hi/gpus/apple-m3ultra-256.html">Apple M3 Ultra (256GB)</a></td></tr><tr><th scope="row">LoRA (रैंक 16, ध्यान लेयर)</th><td>25.89 GiB</td><td><a href="/LLMScale/hi/gpus/rtx5090-32.html">RTX 5090</a></td></tr><tr><th scope="row">QLoRA (रैंक 16, ध्यान लेयर)</th><td>10.82 GiB</td><td><a href="/LLMScale/hi/gpus/rtx3060-12.html">RTX 3060</a></td></tr></tbody>
 </table></div>
 <p class="note">अनुक्रम लंबाई 2,048, बैच आकार 1, ग्रेडिएंट चेकपॉइंटिंग चालू, Adam। पूर्ण फाइन-ट्यूनिंग सक्रियण से पहले प्रति पैरामीटर 16 बाइट रखती है; QLoRA फ्रीज किए गए बेस मॉडल को 4-बिट NF4 में रखता है।</p>
 <h2>ये संख्याएं कहाँ से आती हैं</h2>
@@ -247,6 +254,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <li><a href="/LLMScale/hi/anatomy.html?m=mistralai%2FMistral-Nemo-Instruct-2407">मॉडल संरचना</a></li>
   <li><a href="/LLMScale/hi/config.html?m=mistralai%2FMistral-Nemo-Instruct-2407">इसकी config.json की व्याख्या</a></li>
   <li><a href="/LLMScale/hi/serving.html?m=mistralai%2FMistral-Nemo-Instruct-2407">इसकी फ़ाइलें इसे सर्व करने के बारे में क्या कहती हैं</a></li>
+  <li><a href="https://huggingface.co/mistralai/Mistral-Nemo-Instruct-2407" rel="noreferrer">mistralai/Mistral-Nemo-Instruct-2407</a></li>
 </ul>
 <h2>अन्य Mistral मॉडल</h2>
 <ul class="links"><li><a href="/LLMScale/hi/models/mistral-7b-v0.3.html">Mistral 7B Instruct v0.3</a></li><li><a href="/LLMScale/hi/models/mixtral-8x7b.html">Mixtral 8x7B Instruct</a></li><li><a href="/LLMScale/hi/models/mixtral-8x22b.html">Mixtral 8x22B Instruct</a></li></ul>

@@ -182,6 +182,8 @@ th[scope=row]{font-weight:600}
 ul.plain{padding-inline-start:1.1rem;margin:0 0 .9rem}
 ul.plain li{margin:.3rem 0}
 .links{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;margin:.4rem 0 0}
+.answer .links{margin-top:.9rem}
+.answer .links a:not(.primary){background:var(--card)}
 .links a{display:inline-block;background:var(--inset);border:1px solid var(--line);border-radius:.75rem;padding:.35rem .75rem;text-decoration:none;font-size:.875rem}
 .links a:hover{border-color:var(--brand)}
 .links a.primary{background:var(--brand-600);border-color:transparent;color:var(--onbrand)}
@@ -191,7 +193,7 @@ pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
 @media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/"},{"@type":"ListItem","position":2,"name":"Models","item":"https://tahircengiz.github.io/LLMScale/models/"},{"@type":"ListItem","position":3,"name":"Gemma 3 4B IT","item":"https://tahircengiz.github.io/LLMScale/models/gemma-3-4b.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Gemma 3 4B IT: how much VRAM does it need?","inLanguage":"en","url":"https://tahircengiz.github.io/LLMScale/models/gemma-3-4b.html","about":"Gemma 3 4B IT","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-18T13:23:08+03:00"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Gemma 3 4B IT: how much VRAM does it need?","inLanguage":"en","url":"https://tahircengiz.github.io/LLMScale/models/gemma-3-4b.html","about":"Gemma 3 4B IT","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-19T21:46:22+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="AI notice"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>Data, calculations and translations on this site are AI-assisted and may contain errors. Please check a second source before important decisions. <a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(en)%3A%20%2FLLMScale%2Fmodels%2Fgemma-3-4b.html" rel="noreferrer">Suggest a correction</a></p><button type="button" aria-label="Dismiss notice"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>
@@ -214,6 +216,11 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <div class="big">10.57 GiB</div>
   <p>8.01 GiB of weights, 762 MiB of KV cache and 1.82 GiB of vLLM's overhead. At INT4 the same workload needs 5.61 GiB.</p>
   <ul class="spec"><li>34 layers</li><li>hidden 2560</li><li>8/4 heads</li><li>head_dim 256</li><li>128k max context</li></ul>
+  <ul class="links">
+    <li><a class="primary" href="/LLMScale/?m=google%2Fgemma-3-4b-it">Size it for your workload</a></li>
+    <li><a href="/LLMScale/vllm.html?m=google%2Fgemma-3-4b-it">vLLM parameters</a></li>
+    <li><a href="/LLMScale/train.html?m=google%2Fgemma-3-4b-it">Fine-tuning memory</a></li>
+  </ul>
 </div>
 <h2>Gemma 3 4B IT memory by precision and context</h2>
 <div class="scroll"><table>
@@ -233,7 +240,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <h2>Fine-tuning Gemma 3 4B IT</h2>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Method</th><th scope="col">Memory</th><th scope="col">Smallest GPU</th></tr></thead>
-<tbody><tr><th scope="row">Full fine-tune</th><td>67.41 GiB</td><td>RTX PRO 5000 Blackwell (72GB)</td></tr><tr><th scope="row">LoRA (rank 16, attention)</th><td>11.47 GiB</td><td>NVIDIA T4</td></tr><tr><th scope="row">QLoRA (rank 16, attention)</th><td>6.46 GiB</td><td><a href="/LLMScale/gpus/rtx3060-12.html">RTX 3060</a></td></tr></tbody>
+<tbody><tr><th scope="row">Full fine-tune</th><td>67.41 GiB</td><td><a href="/LLMScale/gpus/rtxpro5000-72.html">RTX PRO 5000 Blackwell (72GB)</a></td></tr><tr><th scope="row">LoRA (rank 16, attention)</th><td>11.47 GiB</td><td>NVIDIA T4</td></tr><tr><th scope="row">QLoRA (rank 16, attention)</th><td>6.46 GiB</td><td><a href="/LLMScale/gpus/rtx3060-12.html">RTX 3060</a></td></tr></tbody>
 </table></div>
 <p class="note">Sequence length 2,048, batch size 1, gradient checkpointing on, Adam. Full fine-tuning keeps 16 bytes per parameter before activations; QLoRA stores the frozen base in 4-bit NF4.</p>
 <h2>Where the numbers come from</h2>
@@ -247,9 +254,10 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <li><a href="/LLMScale/anatomy.html?m=google%2Fgemma-3-4b-it">Model anatomy</a></li>
   <li><a href="/LLMScale/config.html?m=google%2Fgemma-3-4b-it">Its config.json, explained</a></li>
   <li><a href="/LLMScale/serving.html?m=google%2Fgemma-3-4b-it">What its files say about serving it</a></li>
+  <li><a href="https://huggingface.co/google/gemma-3-4b-it" rel="noreferrer">google/gemma-3-4b-it</a></li>
 </ul>
 <h2>Other Gemma models</h2>
-<ul class="links"><li><a href="/LLMScale/models/gemma-3-1b.html">Gemma 3 1B IT</a></li><li><a href="/LLMScale/models/gemma-2-9b.html">Gemma 2 9B IT</a></li><li><a href="/LLMScale/models/gemma-3-12b.html">Gemma 3 12B IT</a></li><li><a href="/LLMScale/models/gemma-2-27b.html">Gemma 2 27B IT</a></li><li><a href="/LLMScale/models/gemma-3-27b.html">Gemma 3 27B IT</a></li></ul>
+<ul class="links"><li><a href="/LLMScale/models/gemma-3-1b.html">Gemma 3 1B IT</a></li><li><a href="/LLMScale/models/gemma-2-9b.html">Gemma 2 9B IT</a></li><li><a href="/LLMScale/models/gemma-4-12b.html">Gemma 4 12B IT</a></li><li><a href="/LLMScale/models/gemma-3-12b.html">Gemma 3 12B IT</a></li><li><a href="/LLMScale/models/gemma-4-26b-a4b.html">Gemma 4 26B A4B IT</a></li><li><a href="/LLMScale/models/gemma-2-27b.html">Gemma 2 27B IT</a></li><li><a href="/LLMScale/models/gemma-3-27b.html">Gemma 3 27B IT</a></li><li><a href="/LLMScale/models/gemma-4-31b.html">Gemma 4 31B IT</a></li></ul>
 </div>
 </main>
 <footer class="ffoot">

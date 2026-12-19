@@ -182,6 +182,8 @@ th[scope=row]{font-weight:600}
 ul.plain{padding-inline-start:1.1rem;margin:0 0 .9rem}
 ul.plain li{margin:.3rem 0}
 .links{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;margin:.4rem 0 0}
+.answer .links{margin-top:.9rem}
+.answer .links a:not(.primary){background:var(--card)}
 .links a{display:inline-block;background:var(--inset);border:1px solid var(--line);border-radius:.75rem;padding:.35rem .75rem;text-decoration:none;font-size:.875rem}
 .links a:hover{border-color:var(--brand)}
 .links a.primary{background:var(--brand-600);border-color:transparent;color:var(--onbrand)}
@@ -191,7 +193,7 @@ pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
 @media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/zh/"},{"@type":"ListItem","position":2,"name":"模型","item":"https://tahircengiz.github.io/LLMScale/zh/models/"},{"@type":"ListItem","position":3,"name":"Qwen2.5 72B Instruct","item":"https://tahircengiz.github.io/LLMScale/zh/models/qwen2.5-72b.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Qwen2.5 72B Instruct 需要多少显存？","inLanguage":"zh-Hans","url":"https://tahircengiz.github.io/LLMScale/zh/models/qwen2.5-72b.html","about":"Qwen2.5 72B Instruct","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/zh/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-18T13:23:08+03:00"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Qwen2.5 72B Instruct 需要多少显存？","inLanguage":"zh-Hans","url":"https://tahircengiz.github.io/LLMScale/zh/models/qwen2.5-72b.html","about":"Qwen2.5 72B Instruct","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/zh/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-19T21:46:22+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="AI 提示"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>本站的数据、计算和翻译借助 AI 完成，可能有误。做重要决定前，请用另一个来源核对。<a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(zh)%3A%20%2FLLMScale%2Fzh%2Fmodels%2Fqwen2.5-72b.html" rel="noreferrer">建议更正</a></p><button type="button" aria-label="关闭提示"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>
@@ -214,6 +216,11 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <div class="big">142.0 GiB</div>
   <p>权重 135.4 GiB，KV 缓存 2.50 GiB，vLLM 开销 4.12 GiB。同样的工作负载在 INT4 下需要 45.99 GiB。</p>
   <ul class="spec"><li>80 层</li><li>hidden 8192</li><li>64/8 头</li><li>head_dim 128</li><li>32k 最大上下文</li></ul>
+  <ul class="links">
+    <li><a class="primary" href="/LLMScale/zh/?m=Qwen%2FQwen2.5-72B-Instruct">按你的工作负载估算</a></li>
+    <li><a href="/LLMScale/zh/vllm.html?m=Qwen%2FQwen2.5-72B-Instruct">vLLM 参数</a></li>
+    <li><a href="/LLMScale/zh/train.html?m=Qwen%2FQwen2.5-72B-Instruct">微调显存</a></li>
+  </ul>
 </div>
 <h2>Qwen2.5 72B Instruct 在不同精度和上下文下的显存</h2>
 <div class="scroll"><table>
@@ -222,7 +229,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 </table></div>
 <p class="note">单用户、FP16 KV 缓存，加上 vLLM 在单个 GPU 上的开销（按 vLLM 对 70 GB 以下显卡的默认设置）。量化缩小的是权重而不是 KV 缓存，因此上下文越长，节省的比例越小。</p>
 <h2>哪些单个 GPU 能容纳它</h2>
-<ul class="plain"><li><strong>BF16</strong> (142.0 GiB)：Apple M2 Ultra、<a href="/LLMScale/zh/gpus/b200-192.html">B200 180GB</a>、AMD MI300X、Apple M3 Ultra (256GB)</li><li><strong>FP8</strong> (76.64 GiB)：H100 NVL 94GB、GH200 96GB、<a href="/LLMScale/zh/gpus/rtxpro6000-96.html">RTX PRO 6000 Blackwell</a>、RTX PRO 6000 Blackwell Server</li><li><strong>INT4</strong> (45.99 GiB)：Apple M4 Max (64GB)、NVIDIA Jetson AGX Orin (64GB)、AMD MI210、RTX PRO 5000 Blackwell (72GB)</li></ul>
+<ul class="plain"><li><strong>BF16</strong> (142.0 GiB)：Apple M2 Ultra、<a href="/LLMScale/zh/gpus/b200-192.html">B200 180GB</a>、AMD MI300X、<a href="/LLMScale/zh/gpus/apple-m3ultra-256.html">Apple M3 Ultra (256GB)</a></li><li><strong>FP8</strong> (76.64 GiB)：H100 NVL 94GB、GH200 96GB、<a href="/LLMScale/zh/gpus/rtxpro6000-96.html">RTX PRO 6000 Blackwell</a>、RTX PRO 6000 Blackwell Server</li><li><strong>INT4</strong> (45.99 GiB)：Apple M4 Max (64GB)、NVIDIA Jetson AGX Orin (64GB)、AMD MI210、<a href="/LLMScale/zh/gpus/rtxpro5000-72.html">RTX PRO 5000 Blackwell (72GB)</a></li></ul>
 <p class="note">按 8k 上下文、单用户计算，从最小的 GPU 开始排列。独立显卡按 vLLM 默认的 92% 显存计算，统一内存设备按其 GPU 可寻址的份额计算，且每种设备都按各自的默认设置计入 vLLM 开销。</p>
 <h2>能容纳多少用户</h2>
 <div class="scroll"><table>
@@ -247,9 +254,10 @@ code,pre{direction:ltr;unicode-bidi:isolate}
   <li><a href="/LLMScale/zh/anatomy.html?m=Qwen%2FQwen2.5-72B-Instruct">模型剖析</a></li>
   <li><a href="/LLMScale/zh/config.html?m=Qwen%2FQwen2.5-72B-Instruct">解读它的 config.json</a></li>
   <li><a href="/LLMScale/zh/serving.html?m=Qwen%2FQwen2.5-72B-Instruct">它的文件对推理服务说明了什么</a></li>
+  <li><a href="https://huggingface.co/Qwen/Qwen2.5-72B-Instruct" rel="noreferrer">Qwen/Qwen2.5-72B-Instruct</a></li>
 </ul>
 <h2>其他 Qwen 模型</h2>
-<ul class="links"><li><a href="/LLMScale/zh/models/qwen2.5-0.5b.html">Qwen2.5 0.5B Instruct</a></li><li><a href="/LLMScale/zh/models/qwen2.5-coder-7b.html">Qwen2.5 Coder 7B</a></li><li><a href="/LLMScale/zh/models/qwen2.5-7b.html">Qwen2.5 7B Instruct</a></li><li><a href="/LLMScale/zh/models/qwen3-8b.html">Qwen3 8B</a></li><li><a href="/LLMScale/zh/models/qwen2.5-14b.html">Qwen2.5 14B Instruct</a></li><li><a href="/LLMScale/zh/models/qwen3-30b-a3b.html">Qwen3 30B A3B</a></li><li><a href="/LLMScale/zh/models/qwen3-coder-30b-a3b.html">Qwen3 Coder 30B A3B</a></li><li><a href="/LLMScale/zh/models/qwen2.5-32b.html">Qwen2.5 32B Instruct</a></li><li><a href="/LLMScale/zh/models/qwen3-32b.html">Qwen3 32B</a></li></ul>
+<ul class="links"><li><a href="/LLMScale/zh/models/qwen2.5-0.5b.html">Qwen2.5 0.5B Instruct</a></li><li><a href="/LLMScale/zh/models/qwen2.5-coder-7b.html">Qwen2.5 Coder 7B</a></li><li><a href="/LLMScale/zh/models/qwen2.5-7b.html">Qwen2.5 7B Instruct</a></li><li><a href="/LLMScale/zh/models/qwen3-8b.html">Qwen3 8B</a></li><li><a href="/LLMScale/zh/models/qwen3.5-9b.html">Qwen3.5 9B</a></li><li><a href="/LLMScale/zh/models/qwen2.5-14b.html">Qwen2.5 14B Instruct</a></li><li><a href="/LLMScale/zh/models/qwen3.8-27b.html">Qwen3.8 27B</a></li><li><a href="/LLMScale/zh/models/qwen3-30b-a3b.html">Qwen3 30B A3B</a></li><li><a href="/LLMScale/zh/models/qwen3-coder-30b-a3b.html">Qwen3 Coder 30B A3B</a></li><li><a href="/LLMScale/zh/models/qwen2.5-32b.html">Qwen2.5 32B Instruct</a></li><li><a href="/LLMScale/zh/models/qwen3-32b.html">Qwen3 32B</a></li><li><a href="/LLMScale/zh/models/qwen3.6-35b-a3b.html">Qwen3.6 35B A3B</a></li><li><a href="/LLMScale/zh/models/qwen3.8-flash-next.html">Qwen3.8 Flash Next</a></li></ul>
 </div>
 </main>
 <footer class="ffoot">
