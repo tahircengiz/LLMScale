@@ -165,6 +165,11 @@ export function isLikelyBot(events: readonly Row[], engaged: boolean): boolean {
   if (events.length === 1 && screen === "1920x1080" && !ref && /\/(?:models|gpus)\/[^/]+\.html$/.test(first.url_path)) {
     return true;
   }
+  // Residential-proxy crawler wave (observed 2026-12-22): 1-row 1280x720 en-US
+  // Chrome direct hits sweeping static guide URLs with zero interaction.
+  if (events.length === 1 && screen === "1280x720" && lang === "en-US" && browser === "chrome" && !ref && /\/(?:models|gpus|concepts|feed)\//.test(first.url_path)) {
+    return true;
+  }
   return false;
 }
 

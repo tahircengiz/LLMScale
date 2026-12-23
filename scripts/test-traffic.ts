@@ -315,6 +315,8 @@ const botAndHuman: Row[] = [
   row("BOT1", "", { country: "SG", screen: "1366x1366", os: "Mac OS", browser: "chrome", language: "en-US" }),
   // Linux 1080p passive crawler spoofing google.com
   row("BOT2", "", { country: "US", screen: "1920x1080", os: "Linux", browser: "chrome", language: "en-US", referrer_domain: "google.com" }),
+  // Residential-proxy 1280x720 single-row guide crawler
+  row("BOT3", "", { country: "BR", url_path: "/LLMScale/pt/models/qwen2.5-14b.html", screen: "1280x720", os: "Windows 10", browser: "chrome", language: "en-US" }),
   // Real human on Linux 1080p who activates and picks a model without a guide page
   row("HUM1", "", { country: "DE", screen: "1920x1080", os: "Linux", browser: "chrome", language: "en-US" }),
   row("HUM1", blankQuery, { country: "DE", screen: "1920x1080", os: "Linux", browser: "chrome", language: "en-US" }),
@@ -324,7 +326,7 @@ const botAndHuman: Row[] = [
   row("TEAM1", q("Qwen/Qwen3-8B", "h100-80"), { country: "TR", referrer_domain: "teams.public.onecdn.static.microsoft" }),
 ];
 const rBot = buildReport(botAndHuman, [DEFAULTS]);
-check("headless and passive crawlers are counted as likelyBots", rBot.likelyBots === 2 && rBot.likelyHumans === 2, `${rBot.likelyBots} bots / ${rBot.likelyHumans} humans`);
+check("headless and passive crawlers are counted as likelyBots", rBot.likelyBots === 3 && rBot.likelyHumans === 2, `${rBot.likelyBots} bots / ${rBot.likelyHumans} humans`);
 check("engaged Linux 1080p visitor is never flagged as a bot", !isLikelyBot(botAndHuman.filter((x) => x.session_id === "HUM1"), true));
 check("humanBlankStart excludes crawlers from the denominator", rBot.blankStart === 4 && rBot.humanBlankStart === 2 && rBot.humanBlankActivated === 2);
 check("internal Teams sessions are separated from external referrers", rBot.internalSessions === 1 && rBot.externalReferrers.every((x) => !x.label.includes("teams.public")));

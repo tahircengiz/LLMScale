@@ -12,6 +12,11 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { ENABLED_LANGS, FEED_LANGS, LANG_META } from "../src/lib/langs.ts";
 import { FEED_HUB } from "../src/lib/feed.ts";
+import { calculate, usesMla, type Dtype } from "../src/lib/calc.ts";
+import { KNOWN_MODELS, type KnownModel } from "../src/lib/models.ts";
+import { batchFor, GPUS, needOn, usableGiB, type Gpu } from "../src/lib/gpus.ts";
+import { FEATURED_GPU_IDS, gpuPageFile, modelPageFile } from "../src/lib/staticPages.ts";
+import { formatGiB, formatParams } from "../src/lib/format.ts";
 
 /** The folders the other languages' pages live in: "tr/". */
 const OTHER_LANG_DIRS = ENABLED_LANGS.map((l) => LANG_META[l].prefix).filter(Boolean);
@@ -93,8 +98,65 @@ ${hubUrl("gpus") ? `Overview: ${hubUrl("gpus")}\n\n` : ""}${list(gpus)}
 ${newsSection}
 ## Optional
 
+- [Full engine reference (llms-full.txt)](${home.url}llms-full.txt): pre-computed BF16/FP8/INT4 VRAM tables for all ${KNOWN_MODELS.length} bundled models and ${FEATURED_GPU_IDS.length} featured GPUs in one Markdown file.
 - [Source code](https://github.com/tahircengiz/LLMScale): the calculator, its engine and its tests, under the GNU AGPL-3.0-only licence.
 `;
 
 writeFileSync(join(outDir, "llms.txt"), text);
-console.log(`ok    llms.txt  ${tools.length} tools, ${concepts.length} concepts, ${models.length} models, ${gpus.length} GPUs${news.length ? `, ${news.length} feed posts` : ""}`);
+
+// Companion llms-full.txt (https://llmstxt.org): pre-computed reference tables
+// from the same engine so AI systems can cite exact VRAM figures in one fetch.
+const refCtx = (m: KnownModel) => Math.min(8192, m.maxContext ?? 8192);
+const size = (m: KnownModel, d: Dtype, g?: Gpu) =>
+  calculate({ arch: m, weightDtype: d, kvDtype: "fp16", contextLength: refCtx(m), concurrency: 1, batch: g ? batchFor(g) : undefined });
+const allBySize = [...GPUS].sort((a, b) => usableGiB(a) - usableGiB(b));
+const sortedModels = [...KNOWN_MODELS].sort((a, b) => a.family.localeCompare(b.family) || a.numParams - b.numParams);
+const featuredGpus = FEATURED_GPU_IDS.map((id) => GPUS.find((g) => g.id === id)!).sort((a, b) => usableGiB(a) - usableGiB(b));
+
+const archTag = (m: KnownModel) => {
+  const tags: string[] = [];
+  if (m.isMoE) tags.push("MoE");
+  if (usesMla(m)) tags.push("MLA");
+  if (m.compressedAttn) tags.push("CompressedAttn");
+  if (m.sparseAttn) tags.push("SparseAttn");
+  if (m.stateLayers) tags.push("HybridState");
+  if (m.slidingLayers) tags.push("SlidingWindow");
+  if (m.lookupOnHost) tags.push("HostLookup");
+  return tags.length ? tags.join(", ") : "GQA";
+};
+
+const modelRows = sortedModels.map((m) => {
+  const ctx = refCtx(m);
+  const bf16 = size(m, "bf16").totalGiB;
+  const fp8 = size(m, "fp8").totalGiB;
+  const int4 = size(m, "int4").totalGiB;
+  const smallInt4 = allBySize.find((g) => !g.noVllm && needOn({ arch: m, weightDtype: "int4", kvDtype: "fp16", contextLength: ctx, concurrency: 1 }, g) <= usableGiB(g));
+  const active = m.activeParams ? formatParams(m.activeParams) : "—";
+  const maxCtx = m.maxContext ? `${Math.round(m.maxContext / 1024)}k` : "—";
+  return `| [${m.displayName}](${home.url}${modelPageFile(m.id)}) | \`${m.hfId}\` | ${formatParams(m.numParams)} | ${active} | ${archTag(m)} | ${formatGiB(bf16)} | ${formatGiB(fp8)} | ${formatGiB(int4)} | ${maxCtx} | ${smallInt4 ? smallInt4.name : "Multi-GPU"} |`;
+}).join("\n");
+
+const gpuRows = featuredGpus.map((g) => {
+  const u = usableGiB(g);
+  const fit = (d: Dtype) => KNOWN_MODELS.filter((m) => size(m, d, g).totalGiB <= u).length;
+  return `| [${g.name}](${home.url}${gpuPageFile(g.id)}) | ${g.category} | ${formatGiB(g.totalGiB ?? g.vramGiB)} | ${formatGiB(u)} | ${g.bandwidthGBs ? `${g.bandwidthGBs} GB/s` : "—"} | ${fit("bf16")} | ${fit("fp8")} | ${fit("int4")} |`;
+}).join("\n");
+
+const fullText = `${text}
+---
+
+## Pre-computed Model VRAM Table (1 user, 8k context, FP16 KV cache, vLLM defaults)
+
+| Model | Hugging Face ID | Params | Active | Architecture | BF16 | FP8 | INT4 | Max Context | Smallest Single GPU (INT4) |
+|---|---|---:|---:|---|---:|---:|---:|---:|---|
+${modelRows}
+
+## Pre-computed Featured GPU Table (models fitting out of ${KNOWN_MODELS.length} bundled models at 8k context)
+
+| GPU | Tier | Memory | Usable (vLLM) | Bandwidth | Fits BF16 | Fits FP8 | Fits INT4 |
+|---|---|---:|---:|---:|---:|---:|---:|
+${gpuRows}
+`;
+
+writeFileSync(join(outDir, "llms-full.txt"), fullText);
+console.log(`ok    llms.txt + llms-full.txt  ${tools.length} tools, ${concepts.length} concepts, ${models.length} models, ${gpus.length} GPUs${news.length ? `, ${news.length} feed posts` : ""}`);

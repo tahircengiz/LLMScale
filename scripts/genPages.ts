@@ -205,6 +205,8 @@ ${usersBlock}
   <li><a href="${href(lang, "anatomy.html")}${q}">${T.links.anatomy}</a></li>
   <li><a href="${href(lang, "config.html")}${q}">${T.links.config}</a></li>
   <li><a href="${href(lang, "serving.html")}${q}">${T.links.serving}</a></li>
+  <li><a href="${href(lang, "plan.html")}${q}">${esc(DICTS[lang]["nav.plan"])}</a></li>
+  <li><a href="${href(lang, "compare.html")}${q}">${esc(DICTS[lang]["nav.compare"])}</a></li>
   <li><a href="https://huggingface.co/${encodeURI(m.hfId)}" rel="noreferrer">${esc(m.hfId)}</a></li>
 </ul>
 ${family.length ? `<h2>${T.h2Family(m.family)}</h2>
@@ -274,6 +276,8 @@ function gpuPage(lang: Lang, g: Gpu): string {
   <p>${T.answer({ models: rows.length, bf16: count(0), int4: count(2) })}</p>
   <ul class="links">
     <li><a class="primary" href="${href(lang)}?g=${encodeURIComponent(g.id)}">${T.open}</a></li>
+    <li><a href="${href(lang, "plan.html")}?gpu=${encodeURIComponent(g.id)}">${esc(DICTS[lang]["nav.plan"])}</a></li>
+    <li><a href="${href(lang, "gpu-compare.html")}">${esc(DICTS[lang]["nav.gpucompare"])}</a></li>
   </ul>
 </div>
 <h2>${T.h2Fit(g.name)}</h2>
@@ -283,6 +287,8 @@ ${table}
 <h2>${T.h2Size(g.name)}</h2>
 <ul class="links">
   <li><a class="primary" href="${href(lang)}?g=${encodeURIComponent(g.id)}">${T.open}</a></li>
+  <li><a href="${href(lang, "plan.html")}?gpu=${encodeURIComponent(g.id)}">${esc(DICTS[lang]["nav.plan"])}</a></li>
+  <li><a href="${href(lang, "gpu-compare.html")}">${esc(DICTS[lang]["nav.gpucompare"])}</a></li>
 </ul>
 <h2>${T.h2Others}</h2>
 <ul class="links">${siblings.map((x) => `<li>${gpuLink(lang, x)}</li>`).join("")}</ul>`;

@@ -282,6 +282,24 @@ export const KNOWN_MODELS: KnownModel[] = [
     compressedAttn: { csa: 21, hca: 20, window: 128, indexDim: 128, topk: 512 },
   },
   {
+    // Engram lookup tables (196.6B) sit in host RAM rather than GPU VRAM (lookupOnHost).
+    id: "deepseek-v4.1-flash", displayName: "DeepSeek V4.1 Flash", family: "DeepSeek", hfId: "deepseek-ai/DeepSeek-V4.1-Flash",
+    isMoE: true, numParams: 763205315794, activeParams: 17348730599, specParams: 14154402795,
+    lookupParams: 196613849600, lookupOnHost: true,
+    numLayers: 40, hiddenSize: 5120, intermediateSize: 2304,
+    numAttentionHeads: 64, numKeyValueHeads: 1, headDim: 512, qkRopeHeadDim: 64,
+    vocabSize: 129280, maxContext: 1048576,
+    numExperts: 384, expertsPerToken: 6, moeIntermediateSize: 2304, tieEmbeddings: false,
+    compressedAttn: {
+      csa: 0, hca: 0, window: 128, indexDim: 128, topk: 512,
+      shared: [
+        { ratio: 1, sources: 1, keys: 1, readers: 20, indexers: 5 },
+        { ratio: 2, sources: 3, keys: 3, readers: 18, indexers: 3 },
+      ],
+      cuts: [0, 1, 2, 8, 14, 20],
+    },
+  },
+  {
     id: "kimi-k3", displayName: "Kimi K3", family: "Kimi", hfId: "moonshotai/Kimi-K3",
     isMoE: true, numParams: 2779931837184, activeParams: 100219703310,
     numLayers: 93, hiddenSize: 7168, intermediateSize: 33792,

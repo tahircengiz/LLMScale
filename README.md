@@ -5,8 +5,9 @@
 A fast, client-side calculator that models the terms `params × 2` misses, and
 names every assumption it makes.
 
-🔗 **[tahircengiz.github.io/LLMScale](https://tahircengiz.github.io/LLMScale/)** — no account, no backend, no install.
-In Turkish: **[/tr/](https://tahircengiz.github.io/LLMScale/tr/)**.
+🔗 **[tahircengiz.github.io/LLMScale](https://tahircengiz.github.io/LLMScale/)** — no account, no backend, no install.  
+Also on **[Hugging Face Spaces](https://huggingface.co/spaces/tacengiz/llmscale-vram-calculator)** · Machine-readable reference: **[`llms.txt`](https://tahircengiz.github.io/LLMScale/llms.txt)** · **[`llms-full.txt`](https://tahircengiz.github.io/LLMScale/llms-full.txt)**.  
+Available in 12 languages: English, [Türkçe](https://tahircengiz.github.io/LLMScale/tr/), [简体中文](https://tahircengiz.github.io/LLMScale/zh/), [हिन्दी](https://tahircengiz.github.io/LLMScale/hi/), [Español](https://tahircengiz.github.io/LLMScale/es/), [Français](https://tahircengiz.github.io/LLMScale/fr/), [Português](https://tahircengiz.github.io/LLMScale/pt/), [Bahasa Indonesia](https://tahircengiz.github.io/LLMScale/id/), [বাংলা](https://tahircengiz.github.io/LLMScale/bn/), [Русский](https://tahircengiz.github.io/LLMScale/ru/), [Deutsch](https://tahircengiz.github.io/LLMScale/de/), [日本語](https://tahircengiz.github.io/LLMScale/ja/).
 
 ![The VRAM calculator, sizing DeepSeek-V3 on an H200](docs/media/sizing.png)
 
@@ -16,7 +17,8 @@ In Turkish: **[/tr/](https://tahircengiz.github.io/LLMScale/tr/)**.
 |---|---|
 | **Weights** | at FP32, FP16/BF16, FP8, INT8 or INT4 — detected from the repo's `quantization_config`, its name, `torch_dtype` or safetensors header |
 | **KV cache** | scaled by context window × concurrent users, using each model's **real GQA layout** |
-| **MLA** | DeepSeek's multi-head latent attention caches one compressed latent per layer, not a K/V pair per head — worth ~25× on V3 |
+| **MLA / Sparse / Compressed** | DeepSeek's multi-head latent attention caches one compressed latent per layer (~25× smaller than naive math on V3); also models DeepSeek-V3.2 sparse attention and V4 / V4.1 compressed attention + host-resident Engram lookup tables |
+| **Hybrid & Sliding Window** | Linear-attention / Mamba layers (`Qwen3.5/3.6/3.8`, `Kimi-K3`) reserve fixed per-sequence state blocks; sliding-window layers (`Gemma 4`, `gpt-oss`) cap KV cache at the window |
 | **MoE** | every expert stays resident; decode speed reads only the *active* ones — from the model card for presets, worked out from `config.json` for any other model |
 | **Overhead** | vLLM 0.31's on each GPU — runtime buffers, the profiling pass's peak and CUDA graphs at the batch it profiles with on that card — checked against eleven real vLLM startups |
 | **GPU fit** | which cards hold it, how many users fit — at the full context and at a typical request size with a shared prefix — the maximum context for one user, time to first token, and decode speed as a curve over the batch |
@@ -27,7 +29,7 @@ database alongside a curated preset list. Repos with no config of their own —
 GGUF forks, for instance — are resolved through their `base_model` lineage, and
 the page says so.
 
-## Eleven tools
+## Twelve tools
 
 | | |
 |---|---|
@@ -54,14 +56,12 @@ the same engine, so a page cannot disagree with the calculator it links into:
 
 | | |
 |---|---|
-| **Model pages** | one per preset: memory by precision and context, the GPUs that hold it, concurrent users, fine-tuning memory |
-| **GPU pages** | the cards people search for: every preset at BF16, FP8 and INT4, with users and maximum context |
-| **Concept guides** | KV cache size; GQA, MQA and MLA; quantization and VRAM — every number in them computed, not typed |
+| **Model pages** | one per preset ([42 models](https://tahircengiz.github.io/LLMScale/models/) — incl. Qwen3.8, Gemma 4, DeepSeek-V4/V4.1, Kimi-K3, GLM-5.3, gpt-oss, Llama 4): memory by precision and context, the GPUs that hold it, concurrent users, fine-tuning memory |
+| **GPU pages** | the cards people search for ([24 GPUs](https://tahircengiz.github.io/LLMScale/gpus/) — RTX 4090/5090, L40S, RTX PRO 5000/6000, A100, H100, H200, B200, B300, MI355X, M3 Ultra, Strix Halo, DGX Spark): every preset at BF16, FP8 and INT4, with users and maximum context |
+| **Concept guides** | [KV cache size](https://tahircengiz.github.io/LLMScale/concepts/kv-cache.html); [GQA, MQA and MLA](https://tahircengiz.github.io/LLMScale/concepts/gqa-mqa-mla.html); [quantization and VRAM](https://tahircengiz.github.io/LLMScale/concepts/quantization.html) — every number in them computed, not typed |
 | **Feed** | a timeline in the manner of X or Threads — short posts on new models, serving engines and GPUs, each with its sources, older ones loading as you scroll; a post about a model carries its memory card from the engine. Posts are drafted with an AI model, reviewed before they go out, and committed as JSON in [`content/feed/`](content/feed/README.md); [`newsroom/`](newsroom/README.md) collects the news and drafts them — the build turns them into a page per post and an RSS feed per language |
 
-Each page has an English and a Turkish address (`/tr/…`), tied together with
-hreflang. Nothing redirects by language: a visitor whose preference differs from
-the page's is offered the other version, and chooses.
+Every tool and guide ships in **12 languages** with reciprocal `hreflang` links and `FAQPage` / `TechArticle` / `WebApplication` JSON-LD structured data. Nothing redirects by language: a visitor whose browser preference differs from the page's is offered their language and chooses.
 
 ## The numbers are checked, not asserted
 
