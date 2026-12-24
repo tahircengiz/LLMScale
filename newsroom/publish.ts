@@ -12,7 +12,7 @@
 // All approvals waiting at one moment go out in one commit and one deploy.
 
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { validatePost, type FeedPost } from "../src/lib/feed.ts";
 import { KNOWN_MODELS } from "../src/lib/models.ts";
@@ -93,16 +93,45 @@ async function deploy(cfg: PublishConfig, message: string): Promise<void> {
   await step(cfg, "npx", ["gh-pages", "-d", "dist", "--dotfiles", "--repo", repo, "-m", message], "deploy");
 }
 
+/** Undoes what an earlier pass left half done, so this one starts from the last
+ *  commit: a file written or removed but not committed would make git refuse every
+ *  later pull. Only the feed files of drafts still in the queue are touched. A post
+ *  whose commit was made but never recorded is recorded now, not published again. */
+async function recover(store: Store, cfg: PublishConfig): Promise<void> {
+  const inHead = async (path: string) => (await git(cfg, "ls-tree", "--name-only", "HEAD", "--", path)) !== "";
+  for (const d of store.drafts("approved")) {
+    if (!d.publishedId) continue;
+    const path = `${FEED}/${d.publishedId}.json`;
+    const file = join(cfg.repoDir, path);
+    if (!(await inHead(path))) {
+      await git(cfg, "rm", "-q", "-f", "--cached", "--ignore-unmatch", "--", path);
+      rmSync(file, { force: true });
+      continue;
+    }
+    if (!existsSync(file)) continue;
+    const post = JSON.parse(readFileSync(file, "utf8")) as FeedPost;
+    const ours = JSON.stringify(post) === JSON.stringify({ ...d.post, id: d.publishedId, published: post.published });
+    if (ours) store.moveDraft(d.id, "approved", "committed", { publishedAt: post.published, log: "committed by an earlier pass" });
+  }
+  for (const d of store.drafts("withdrawing")) {
+    const path = `${FEED}/${d.publishedId}.json`;
+    if (d.publishedId && !existsSync(join(cfg.repoDir, path)) && (await inHead(path))) await git(cfg, "checkout", "-q", "HEAD", "--", path);
+  }
+}
+
 /** Sends the waiting approvals and withdrawals out. One pass; safe to call often. */
 export async function publishPending(store: Store, cfg: PublishConfig, now = new Date()): Promise<{ published: string[]; withdrawn: string[]; error?: string }> {
-  const approved = store.drafts("approved");
+  let approved = store.drafts("approved");
   const withdrawing = store.drafts("withdrawing");
-  const committed = cfg.mode === "live" ? store.drafts("committed") : [];
+  let committed = cfg.mode === "live" ? store.drafts("committed") : [];
   if (cfg.mode === "off" || (!approved.length && !withdrawing.length && !committed.length)) return { published: [], withdrawn: [] };
 
   const dir = join(cfg.repoDir, FEED);
   const files = () => new Set(existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)) : []);
   try {
+    await recover(store, cfg);
+    approved = store.drafts("approved");
+    if (cfg.mode === "live") committed = store.drafts("committed");
     // Commits made in local mode sit on top of whatever main has gained since.
     if (cfg.mode === "live") await git(cfg, "pull", "--rebase", "origin", cfg.branch);
 
@@ -116,18 +145,21 @@ export async function publishPending(store: Store, cfg: PublishConfig, now = new
         store.moveDraft(d.id, "approved", "pending", { log: `not published: ${problems.join("; ")}` });
         continue;
       }
+      // The id is recorded before the file exists: recover() finds the file by it.
+      store.setPublishedId(d.id, post.id);
       writeFileSync(join(dir, `${post.id}.json`), `${JSON.stringify(post, null, 2)}\n`);
+      await git(cfg, "add", "--", `${FEED}/${post.id}.json`);
       newlyCommitted.push({ draft: d, post });
       titles.push(post.en.title);
     }
     const removed: Draft[] = [];
     for (const d of withdrawing) {
-      if (d.publishedId && existsSync(join(dir, `${d.publishedId}.json`))) rmSync(join(dir, `${d.publishedId}.json`));
+      if (d.publishedId) await git(cfg, "rm", "-q", "-f", "--ignore-unmatch", "--", `${FEED}/${d.publishedId}.json`);
       removed.push(d);
     }
-    const changed = newlyCommitted.length + removed.length;
-    if (changed) {
-      await git(cfg, "add", "-A", FEED);
+    // Nothing is staged when an earlier pass committed a withdrawal and broke
+    // later: what is left is to build, push and deploy it.
+    if (await git(cfg, "diff", "--cached", "--name-only", "--", FEED)) {
       const parts = [
         newlyCommitted.length ? `Publish news: ${titles[0]}${titles.length > 1 ? ` and ${titles.length - 1} more` : ""}` : "",
         removed.length ? `Withdraw news: ${removed.map((d) => d.post.en.title).join("; ")}` : "",

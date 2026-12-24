@@ -1,5 +1,5 @@
 import { FEED_LANGS, type FeedLang as Lang } from "./langs.ts";
-import type { ModelArch } from "./calc";
+import { DTYPE_BYTES, type ModelArch } from "./calc.ts";
 
 // The news feed: short posts about LLM releases, serving engines and hardware,
 // written in both languages, each pointing at its sources. A post is one JSON
@@ -46,8 +46,9 @@ export interface FeedImage {
 /** What the calculator needs to size a model it does not bundle, read from the
  *  model's config.json when the post was drafted — so the build draws its memory
  *  card without going to the Hub. */
-export type FeedArch = Pick<ModelArch, "numParams" | "numLayers" | "hiddenSize" | "numAttentionHeads" | "numKeyValueHeads"> &
-  Partial<Pick<ModelArch, "headDim" | "maxContext" | "activeParams" | "kvLoraRank" | "qkRopeHeadDim">>;
+export type FeedArch = Omit<ModelArch, ArchNotes>;
+/** Fields that only add a warning beside the figures; everything else can change them. */
+type ArchNotes = "unmodelled" | "placeholder" | "notInVllm" | "ownRuntime";
 
 export interface FeedPost {
   /** `YYYY-MM-DD-slug`: the file name, the page address, and the date it went out. */
@@ -87,7 +88,54 @@ const HF_RE = /^[\w.-]+\/[\w.-]+$/;
 const MEDIA_RE = /^[a-z0-9][a-z0-9-]*\.(png|jpe?g|webp|svg)$/;
 const KNOWN_KEYS = new Set(["id", "published", "updated", "category", "en", "tr", "refs", "tags", "model", "hf", "arch", "image"]);
 const ARCH_REQUIRED = ["numParams", "numLayers", "hiddenSize", "numAttentionHeads", "numKeyValueHeads"] as const;
-const ARCH_OPTIONAL = ["headDim", "maxContext", "activeParams", "kvLoraRank", "qkRopeHeadDim"] as const;
+
+// How each field of a post's architecture is checked. The type makes the list
+// complete: a field added to ModelArch does not compile until it is listed here
+// or in ArchNotes, so the card cannot fall behind the calculator again.
+/** count: a positive whole number · size: a positive number · zero: a whole number, 0 allowed */
+type Check = "count" | "size" | "zero" | "flag" | "dtype" | "counts" | { list: Shape } | Shape;
+interface Shape {
+  [field: string]: Check | { optional: Check };
+}
+const opt = (optional: Check) => ({ optional });
+const ARCH_FIELDS: Record<keyof FeedArch, Check> = {
+  numParams: "size",
+  numLayers: "count",
+  hiddenSize: "count",
+  numAttentionHeads: "count",
+  numKeyValueHeads: "count",
+  headDim: "count",
+  vHeadDim: "count",
+  vocabSize: "count",
+  maxContext: "count",
+  intermediateSize: "count",
+  moeIntermediateSize: "count",
+  activeParams: "size",
+  specParams: "size",
+  lookupParams: "size",
+  lookupOnHost: "flag",
+  kvLoraRank: "count",
+  qkRopeHeadDim: "zero",
+  compressedAttn: {
+    csa: "zero", hca: "zero", window: "count", indexDim: "count", topk: opt("count"), cuts: opt("counts"),
+    shared: opt({ list: { ratio: "count", sources: "zero", keys: "zero", readers: "zero", indexers: "zero" } }),
+  },
+  sparseAttn: { topk: "count", indexDim: "count", indexLayers: "zero", kpool: opt("count") },
+  attnLayers: "zero",
+  slidingLayers: "zero",
+  slidingWindow: "count",
+  crossAttn: { layers: "count", tokens: "count" },
+  globalAttn: { kvHeads: "count", headDim: "count" },
+  stateBytesPerSeq: "size",
+  stateLayers: "zero",
+  numExperts: "count",
+  expertsPerToken: "count",
+  tieEmbeddings: "flag",
+  shipped: { dtype: "dtype", bytes: "size", spec: opt("size") },
+  mxfp4: "flag",
+  vision: { patches: "count", tokens: "count", hidden: "count" },
+};
+export const FEED_ARCH_KEYS = Object.keys(ARCH_FIELDS) as (keyof FeedArch)[];
 
 export interface ValidateOptions {
   /** Ids of the bundled models a post may name in `model`. */
@@ -101,6 +149,27 @@ export interface ValidateOptions {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown): v is string => typeof v === "string";
 const chars = (s: string) => [...s].length;
+
+/** The problems with one value of an architecture, `at` its path in the post. */
+function archProblems(v: unknown, check: Check, at: string): string[] {
+  if (typeof check === "object") {
+    if ("list" in check) return Array.isArray(v) ? v.flatMap((x, i) => archProblems(x, check.list as Shape, `${at}[${i}]`)) : [`${at} must be a list`];
+    if (!isObj(v)) return [`${at} must be an object`];
+    const shape = check as Shape;
+    const errs = Object.keys(v).filter((k) => !Object.hasOwn(shape, k)).map((k) => `${at}: unknown field "${k}"`);
+    for (const [k, c] of Object.entries(shape)) {
+      const optional = typeof c === "object" && "optional" in c;
+      if (optional && v[k] === undefined) continue;
+      errs.push(...archProblems(v[k], (optional ? c.optional : c) as Check, `${at}.${k}`));
+    }
+    return errs;
+  }
+  if (check === "flag") return typeof v === "boolean" ? [] : [`${at} must be true or false`];
+  if (check === "dtype") return str(v) && Object.hasOwn(DTYPE_BYTES, v) ? [] : [`${at} must be one of ${Object.keys(DTYPE_BYTES).join(", ")}`];
+  if (check === "counts") return Array.isArray(v) ? v.flatMap((x, i) => archProblems(x, "zero", `${at}[${i}]`)) : [`${at} must be a list`];
+  if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || (v === 0 && check !== "zero")) return [`${at} must be a ${check === "zero" ? "number of 0 or more" : "positive number"}`];
+  return check === "size" || Number.isInteger(v) ? [] : [`${at} must be a whole number`];
+}
 
 /** Every problem with `raw` as a post, in words a reviewer can act on; empty when it is valid. */
 export function validatePost(raw: unknown, opts: ValidateOptions): string[] {
@@ -186,13 +255,9 @@ export function validatePost(raw: unknown, opts: ValidateOptions): string[] {
     if (p.hf === undefined) errs.push("arch goes with hf: a bundled model brings its own architecture");
     if (!isObj(arch)) errs.push("arch must be an object");
     else {
-      for (const k of Object.keys(arch)) if (![...ARCH_REQUIRED, ...ARCH_OPTIONAL].includes(k as never)) errs.push(`arch: unknown field "${k}"`);
-      for (const k of [...ARCH_REQUIRED, ...ARCH_OPTIONAL]) {
-        const v = arch[k];
-        if (v === undefined && (ARCH_OPTIONAL as readonly string[]).includes(k)) continue;
-        if (typeof v !== "number" || !Number.isFinite(v) || v <= 0) errs.push(`arch.${k} must be a positive number`);
-        else if (k !== "numParams" && k !== "activeParams" && !Number.isInteger(v)) errs.push(`arch.${k} must be a whole number`);
-      }
+      const required = new Set<string>(ARCH_REQUIRED);
+      const shape = Object.fromEntries(Object.entries(ARCH_FIELDS).map(([k, c]) => [k, required.has(k) ? c : opt(c)]));
+      errs.push(...archProblems(arch, shape, "arch"));
       const n = arch.numParams;
       if (typeof n === "number" && (n < 1e6 || n > 1e14)) errs.push("arch.numParams is out of range for a language model");
       if (typeof arch.activeParams === "number" && typeof n === "number" && arch.activeParams > n) errs.push("arch.activeParams exceeds numParams");

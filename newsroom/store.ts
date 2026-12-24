@@ -217,6 +217,11 @@ export class Store {
     return res.changes > 0;
   }
 
+  /** The id an approved draft is about to go out under. */
+  setPublishedId(id: string, publishedId: string): void {
+    this.db.prepare("UPDATE drafts SET published_id = ? WHERE id = ? AND status = 'approved'").run(publishedId, id);
+  }
+
   setPublishLog(id: string, log: string): void {
     this.db.prepare("UPDATE drafts SET publish_log = ?, updated_at = ? WHERE id = ?").run(log, new Date().toISOString(), id);
   }
@@ -238,9 +243,19 @@ export class Store {
     return { input: Number(r.i), output: Number(r.o) };
   }
 
-  /** Removes a draft so its item can be written again; only a draft still waiting for review. */
-  deleteDraft(id: string): boolean {
-    return this.db.prepare("DELETE FROM drafts WHERE id = ? AND status = 'pending'").run(id).changes > 0;
+  /** Puts a rewritten draft in the old one's place, in one step; false, changing
+   *  nothing, when the old one is no longer waiting for review. */
+  replaceDraft(oldId: string, d: Parameters<Store["addDraft"]>[0]): boolean {
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const gone = this.db.prepare("DELETE FROM drafts WHERE id = ? AND status = 'pending'").run(oldId).changes > 0;
+      if (gone) this.addDraft(d);
+      this.db.exec("COMMIT");
+      return gone;
+    } catch (e) {
+      this.db.exec("ROLLBACK");
+      throw e;
+    }
   }
 
   hasDraftId(id: string): boolean {

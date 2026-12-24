@@ -6,7 +6,9 @@ import { parseFeed, parseHfModels, parseHn } from "../newsroom/feeds.ts";
 import { keepsRelease, passesPrefilter, relevance } from "../newsroom/relevance.ts";
 import { collect, select } from "../newsroom/collect.ts";
 import { Store, keyOf } from "../newsroom/store.ts";
-import { buildPost, engineFigures, gather, screen, write, type Ask, type WriterOutput } from "../newsroom/draft.ts";
+import { buildPost, engineFigures, feedArch, gather, screen, write, type Ask, type WriterOutput } from "../newsroom/draft.ts";
+import { calculate, type Dtype, type ModelArch } from "../src/lib/calc.ts";
+import { validatePost } from "../src/lib/feed.ts";
 import { KNOWN_MODELS } from "../src/lib/models.ts";
 import { claudeAsk, type Create } from "../newsroom/claude.ts";
 import { SOURCES, type Source } from "../newsroom/sources.ts";
@@ -175,7 +177,23 @@ const hfG = { ...g, knownId: undefined, hfRepo: "Qwen/Qwen3-14B", allowed: ["htt
   arch: { numParams: 14768307200.4, numLayers: 40, hiddenSize: 5120, numAttentionHeads: 40, numKeyValueHeads: 8, headDim: 128, vocabSize: 151936, maxContext: 40960 } };
 const hfPost = buildPost({ ...out, refs: [{ url: "https://huggingface.co/Qwen/Qwen3-14B", title: "Model card", source: "Hugging Face" }] }, { ...cand, url: "https://huggingface.co/Qwen/Qwen3-14B", hfRepo: "Qwen/Qwen3-14B" }, hfG, { now, idTaken: () => false });
 check("a model the site does not bundle carries its architecture, so the card shows", hfPost.post.hf === "Qwen/Qwen3-14B" && hfPost.post.arch?.numLayers === 40 && hfPost.post.model === undefined, hfPost.problems.join(" | "));
-check("…only the fields the card needs, whole parameter counts", hfPost.post.arch?.numParams === 14768307200 && !("vocabSize" in (hfPost.post.arch ?? {})) && hfPost.problems.length === 0);
+check("…only the fields the card needs, whole parameter counts", hfPost.post.arch?.numParams === 14768307200 && !("unmodelled" in (hfPost.post.arch ?? {})) && hfPost.problems.length === 0, hfPost.problems.join(" | "));
+// The card is drawn from feedArch's copy and the text from the full architecture:
+// on every bundled model, and on one that ships quantized, both give the same sizes.
+const total = (arch: ModelArch, weightDtype: Dtype, contextLength: number) => calculate({ arch, weightDtype, contextLength, concurrency: 1, kvDtype: "fp16" }).totalGiB;
+const shipped: ModelArch = { ...KNOWN_MODELS[0], specParams: 2e8, shipped: { dtype: "fp8", bytes: 9e9, spec: 2e8 } };
+const off: string[] = [];
+const refused: string[] = [];
+for (const m of [...KNOWN_MODELS, { ...shipped, id: "shipped" }]) {
+  const carried = feedArch(m);
+  for (const d of ["bf16", "fp8", "int4"] as Dtype[]) for (const ctx of [8192, 131072]) if (Math.abs(total(m, d, ctx) - total(carried, d, ctx)) > 1e-6) off.push(`${m.id} ${d} ${ctx}: ${total(m, d, ctx).toFixed(2)} / ${total(carried, d, ctx).toFixed(2)}`);
+  const errs = validatePost({ ...hfPost.post, arch: JSON.parse(JSON.stringify(carried)) }, { knownModels: new Set() });
+  if (errs.length) refused.push(`${m.id}: ${errs.join("; ")}`);
+}
+check("the card's architecture gives the same memory as the full one", off.length === 0, `${off.length} off; ${off.slice(0, 6).join(" | ")}`);
+check("…and passes the post check", refused.length === 0, refused.slice(0, 4).join(" | "));
+const has = (f: (m: ModelArch) => unknown) => KNOWN_MODELS.some((m) => f(m));
+check("…over sliding windows, hybrids, MoE, MLA, compressed and sparse attention", has((m) => m.slidingWindow) && has((m) => m.globalAttn) && has((m) => m.stateLayers) && has((m) => m.numExperts) && has((m) => m.kvLoraRank) && has((m) => m.compressedAttn) && has((m) => m.sparseAttn));
 const long = buildPost({ ...out, refs: out.refs.slice(0, 1), en: { ...out.en, body: "x ".repeat(400) } }, cand, g, { now, idTaken: () => false });
 check("an over-long body is reported, not silently cut", long.problems.some((p) => p.includes("en.body is")));
 const none = buildPost({ ...out, refs: [] }, cand, g, { now, idTaken: () => false });
@@ -228,6 +246,18 @@ for (const u of ["https://s.example/k1", "https://s.example/k2"]) {
 }
 await write(kstore, writeAsk, { now, keys: [keyOf("https://s.example/k2")], fetch: async () => "<p>text</p>" });
 check("rewriting one item writes that item only", kstore.candidate(keyOf("https://s.example/k2"))?.status === "drafted" && kstore.candidate(keyOf("https://s.example/k1"))?.status === "screened");
+const before = kstore.drafts("pending")[0];
+const rewrite = (ask: Ask) => write(kstore, ask, { now, replace: before.id, keys: [before.candidateKey], fetch: async () => "<p>text</p>" });
+const lost = await rewrite(async () => {
+  throw new Error("overloaded");
+});
+check("a rewrite that fails keeps the old draft and its item as they were", lost.results[0].error === "overloaded" && kstore.draft(before.id)?.createdAt === before.createdAt && kstore.candidate(before.candidateKey)?.status === "drafted");
+const newer: Ask = async () => ({ json: { ...out, refs: out.refs.slice(0, 1), notes: "second try" }, inputTokens: 1, outputTokens: 1, model: "stand-in" });
+await rewrite(newer);
+check("a rewrite takes the old draft's place, under the same id", kstore.drafts().length === 1 && kstore.draft(before.id)?.notes === "second try", kstore.drafts().map((d) => d.id).join());
+kstore.moveDraft(before.id, "pending", "approved");
+const late = await rewrite(newer);
+check("a draft decided while it was being rewritten stands", !!late.results[0].error && kstore.drafts().length === 1 && kstore.draft(before.id)?.status === "approved");
 check("a failed write marks the item failed with the reason", failStore.candidate(keyOf("https://s.example/f"))?.status === "failed" && /declined/.test(failStore.candidate(keyOf("https://s.example/f"))?.reason ?? ""));
 
 console.log("\n--- Claude: one more try on a decline ---");

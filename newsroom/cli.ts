@@ -80,10 +80,7 @@ try {
     case "rewrite": {
       const d = store.draft(rest[0] ?? "");
       if (!d || d.status !== "pending") throw new Error(`no pending draft ${rest[0]}`);
-      const ask = await claude();
-      store.deleteDraft(d.id);
-      store.setStatus(d.candidateKey, "screened");
-      console.log(await runWrite(store, ask, { keys: [d.candidateKey], log: console.log }));
+      console.log(await runWrite(store, await claude(), { keys: [d.candidateKey], replace: d.id, log: console.log }));
       break;
     }
     case "preview": {

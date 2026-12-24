@@ -244,7 +244,7 @@ function card(d: Draft, lang: Lang, detail: boolean): string {
       ? [
           button(`/d/${id}/approve`, MODE === "live" ? "Onayla ve yayınla" : "Onayla", { primary: true, disabled: d.problems.length > 0 }),
           detail ? "" : `<a class="btn" href="/d/${id}?lang=${lang}">Düzenle</a>`,
-          button(`/d/${id}/rewrite`, "Yeniden yaz", { confirm: "Claude bu haberi yeniden yazsın mı? Bu taslak silinir." }),
+          button(`/d/${id}/rewrite`, "Yeniden yaz", { confirm: "Claude bu haberi yeniden yazsın mı? Yenisi yazılınca bu taslak silinir." }),
           button(`/d/${id}/reject`, "Reddet"),
         ]
       : d.status === "published"
@@ -400,9 +400,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
     case "rewrite": {
       if (d.status !== "pending") return back(res, "/", "Yalnız bekleyen taslak yeniden yazılabilir.");
       if (busy) return back(res, here, `Şu an başka bir iş sürüyor: ${busy}.`);
-      store.deleteDraft(d.id);
-      store.setStatus(d.candidateKey, "screened");
-      void exclusive("rewrite", async () => runWrite(store, await claude(), { keys: [d.candidateKey] }));
+      void exclusive("rewrite", async () => runWrite(store, await claude(), { keys: [d.candidateKey], replace: d.id }));
       return back(res, "/", "Yeniden yazılıyor; bir dakika sonra sayfayı yenile.");
     }
     case "save": {

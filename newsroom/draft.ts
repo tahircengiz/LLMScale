@@ -5,7 +5,7 @@
 // approve, fix or reject.
 
 import { calculate, type Dtype, type ModelArch } from "../src/lib/calc.ts";
-import { FEED_CATEGORIES, validatePost, type FeedArch, type FeedCategory, type FeedPost } from "../src/lib/feed.ts";
+import { FEED_ARCH_KEYS, FEED_CATEGORIES, validatePost, type FeedArch, type FeedCategory, type FeedPost } from "../src/lib/feed.ts";
 import { cardsFor, GPUS, needOn, usableGiB } from "../src/lib/gpus.ts";
 import { findKnownByHfId, KNOWN_MODELS } from "../src/lib/models.ts";
 import { FEATURED_GPU_IDS } from "../src/lib/staticPages.ts";
@@ -219,21 +219,14 @@ export function writePrompt(c: Candidate, g: Gathered): string {
   ].join("\n");
 }
 
-/** The fields of an architecture a post carries (FeedArch), and only those. */
+/** The fields of an architecture a post carries (FeedArch), and only those; parameter counts in whole numbers. */
 export function feedArch(a: ModelArch): FeedArch {
-  const out: FeedArch = {
-    numParams: Math.round(a.numParams),
-    numLayers: a.numLayers,
-    hiddenSize: a.hiddenSize,
-    numAttentionHeads: a.numAttentionHeads,
-    numKeyValueHeads: a.numKeyValueHeads,
-  };
-  if (a.headDim) out.headDim = a.headDim;
-  if (a.maxContext) out.maxContext = a.maxContext;
-  if (a.activeParams) out.activeParams = Math.round(a.activeParams);
-  if (a.kvLoraRank) out.kvLoraRank = a.kvLoraRank;
-  if (a.qkRopeHeadDim) out.qkRopeHeadDim = a.qkRopeHeadDim;
-  return out;
+  const out: Record<string, unknown> = {};
+  for (const k of FEED_ARCH_KEYS) {
+    const v = a[k];
+    if (v !== undefined) out[k] = k.endsWith("Params") ? Math.round(v as number) : v;
+  }
+  return out as unknown as FeedArch;
 }
 
 /** ISO time to the second, as posts carry it. */
@@ -288,9 +281,9 @@ export function buildPost(out: WriterOutput, c: Candidate, g: Gathered, ctx: { n
 export async function write(
   store: Store,
   ask: Ask,
-  opts: { minScore?: number; maxDrafts?: number; maxAgeDays?: number; now?: Date; fetch?: (url: string) => Promise<string>; keys?: string[] } = {}
+  opts: { minScore?: number; maxDrafts?: number; maxAgeDays?: number; now?: Date; fetch?: (url: string) => Promise<string>; keys?: string[]; /** The pending draft of the one item in `keys`, which the new one replaces. */ replace?: string } = {}
 ) {
-  const { minScore = 7, maxDrafts = 4, maxAgeDays = 7, now = new Date(), fetch = fetchText, keys } = opts;
+  const { minScore = 7, maxDrafts = 4, maxAgeDays = 7, now = new Date(), fetch = fetchText, keys, replace } = opts;
   const usage = { input: 0, output: 0 };
   const results: { key: string; id?: string; problems?: number; error?: string }[] = [];
   // Screened items wait for a slot; one that waited too long is no longer news.
@@ -305,12 +298,15 @@ export async function write(
       usage.input += res.inputTokens;
       usage.output += res.outputTokens;
       const out = res.json as WriterOutput;
-      const { post, problems } = buildPost(out, c, g, { now, idTaken: (id) => store.hasDraftId(id) });
-      store.addDraft({ id: post.id, candidateKey: c.key, post, problems, notes: String(out.notes ?? ""), model: res.model, inputTokens: res.inputTokens, outputTokens: res.outputTokens });
+      const { post, problems } = buildPost(out, c, g, { now, idTaken: (id) => id !== replace && store.hasDraftId(id) });
+      const draft = { id: post.id, candidateKey: c.key, post, problems, notes: String(out.notes ?? ""), model: res.model, inputTokens: res.inputTokens, outputTokens: res.outputTokens };
+      if (!replace) store.addDraft(draft);
+      else if (!store.replaceDraft(replace, draft)) throw new Error("the draft was decided while it was being rewritten");
       store.setStatus(c.key, "drafted");
       results.push({ key: c.key, id: post.id, problems: problems.length });
     } catch (e) {
-      store.setStatus(c.key, "failed", `writing failed: ${(e as Error).message}`.slice(0, 300));
+      // A rewrite that fails leaves the old draft, and its item, as they were.
+      if (!replace) store.setStatus(c.key, "failed", `writing failed: ${(e as Error).message}`.slice(0, 300));
       results.push({ key: c.key, error: (e as Error).message });
     }
   }

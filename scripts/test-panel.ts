@@ -106,6 +106,67 @@ const failing: Runner = async (cmd, args, opts) => (cmd === "npx" ? { code: 1, o
 r = await publishPending(store, { mode: "live", repoDir: repo, branch: "main", siteUrl: "https://site.example/", run: failing }, now);
 check("main is pushed before the site, so a failed deploy retries from the same commit", sh(remote, "log", "-1", "--format=%s", "main") === "Publish news: Third post");
 check("is reported, and the post stays committed for the next attempt", !!r.error && store.draft("2026-10-10-third-post")?.status === "committed" && /deploy failed/.test(store.draft("2026-10-10-third-post")?.publishLog ?? ""), r.error);
+// Each of the next cases breaks one pass, then runs clean ones: the queue must
+// recover on its own, and touch only the files the broken pass wrote.
+const live = { mode: "live" as const, repoDir: repo, branch: "main", siteUrl: "https://site.example/" };
+const pass = (run: Runner, at = now) => publishPending(store, { ...live, run }, at);
+const breaking = (hit: (cmd: string, args: string[]) => boolean): Runner => async (cmd, args, opts) => (hit(cmd, args) ? { code: 1, out: "broken on purpose" } : runner(cmd, args, opts));
+const feedFiles = (slug: string) => readdirSync(join(repo, "content/feed")).filter((f) => f.includes(slug));
+const onMain = (slug: string) => sh(remote, "ls-tree", "-r", "--name-only", "main").split("\n").filter((f) => f.includes(slug));
+const approve = (slug: string, title: string) => {
+  seed(store, `2026-10-10-${slug}`, title);
+  store.moveDraft(`2026-10-10-${slug}`, "pending", "approved");
+};
+r = await pass(runner);
+check("the next pass finishes it", !r.error && store.draft("2026-10-10-third-post")?.status === "published", r.error);
+
+console.log("\n--- a withdrawal that breaks after its commit ---");
+for (const [slug, what, hit] of [
+  ["wd-build", "build", (c: string, a: string[]) => c === "npm" && a[0] === "run"],
+  ["wd-push", "push", (c: string, a: string[]) => c === "git" && a[0] === "push"],
+  ["wd-deploy", "deploy", (c: string) => c === "npx"],
+] as const) {
+  const id = `2026-10-10-${slug}`;
+  approve(slug, `Withdrawn at ${what}`);
+  await pass(runner);
+  store.moveDraft(id, "published", "withdrawing");
+  r = await pass(breaking(hit));
+  check(`${what} fails: it is reported and the draft keeps waiting`, !!r.error && store.draft(id)?.status === "withdrawing", r.error);
+  steps.length = 0;
+  r = await pass(runner);
+  check(`…the next pass builds, pushes and deploys the removal`, !r.error && store.draft(id)?.status === "withdrawn" && onMain(slug).length === 0 && steps.some((s) => s.startsWith("npx gh-pages")), r.error);
+}
+
+console.log("\n--- a pass that breaks around its commit ---");
+const commitFails = breaking((c, a) => c === "git" && a[0] === "commit");
+// Someone else's work in the checkout, untracked so that git pull accepts it.
+writeFileSync(join(repo, "content/feed/2026-10-11-someone-elses.json"), "{}\n");
+writeFileSync(join(repo, "notes.txt"), "mine\n");
+approve("commit-fails", "Commit fails once");
+r = await pass(commitFails);
+check("commit fails: it is reported and the approval waits", !!r.error && store.draft("2026-10-10-commit-fails")?.status === "approved", r.error);
+// A day later, so the post goes out under another date than the broken pass gave it.
+r = await pass(runner, new Date("2026-10-12T05:00:00Z"));
+check("…the next pass publishes it, once", !r.error && store.draft("2026-10-10-commit-fails")?.status === "published" && onMain("commit-fails").join() === "content/feed/2026-10-12-commit-fails.json" && feedFiles("commit-fails").length === 1, r.error ?? onMain("commit-fails").join());
+check("…and leaves other changes in the checkout alone", readFileSync(join(repo, "notes.txt"), "utf8") === "mine\n" && feedFiles("someone-elses").length === 1 && onMain("notes.txt").length + onMain("someone-elses").length === 0);
+
+store.moveDraft("2026-10-10-commit-fails", "published", "withdrawing");
+r = await pass(commitFails);
+check("a withdrawal's commit fails: it is reported", !!r.error && store.draft("2026-10-10-commit-fails")?.status === "withdrawing", r.error);
+r = await pass(runner);
+check("…the next pass withdraws it", !r.error && store.draft("2026-10-10-commit-fails")?.status === "withdrawn" && onMain("commit-fails").length === 0, r.error);
+
+approve("dies-after-commit", "Dies after the commit");
+const died = "the process died here";
+const dies: Runner = async (cmd, args, opts) => {
+  if (cmd === "git" && args[0] === "rev-parse") throw new Error(died);
+  return runner(cmd, args, opts);
+};
+r = await pass(dies);
+check("the process dies between the commit and the database", r.error === died && store.draft("2026-10-10-dies-after-commit")?.status === "approved" && feedFiles("dies-after-commit").length === 1);
+r = await pass(runner);
+check("…the next pass publishes that commit, not a second copy", !r.error && r.published.join() === "2026-10-10-dies-after-commit" && onMain("dies-after-commit").join() === "content/feed/2026-10-11-dies-after-commit.json", r.error ?? onMain("dies-after-commit").join());
+check("…under the address it was committed with", store.draft("2026-10-10-dies-after-commit")?.publishLog === "https://site.example/feed/2026-10-11-dies-after-commit.html");
 store.close();
 
 console.log("\n--- the panel ---");
@@ -120,7 +181,7 @@ process.env.NEWSROOM_GATE = "gate-secret";
 process.env.PUBLISH_MODE = "off";
 delete process.env.ANTHROPIC_BASE_URL;
 const { handle, budgetLine } = await import("../newsroom/panel.ts");
-const server: Server = createServer((req, res) => void handle(req, res));
+const server: Server = createServer((req, res) => void handle(req, res).catch(() => res.writeHead(500).end()));
 await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
 const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
 const gate = { "x-newsroom-gate": "gate-secret" };
@@ -151,6 +212,20 @@ await post_("/d/2026-10-10-pending-two/reject", { _csrf: token });
 check("a rejected draft leaves the queue", after.draft("2026-10-10-pending-two")?.status === "rejected");
 await post_("/d/2026-10-10-pending-two/restore", { _csrf: token });
 check("…and can be brought back", after.draft("2026-10-10-pending-two")?.status === "pending");
+const edit = (refs: string) => ({ _csrf: token, en_title: "Pending two", en_body: "Fine.", tr_title: "Pending two (TR)", tr_body: "Metin.", category: "model", tags: "moe", refs });
+await post_("/d/2026-10-10-pending-two/save", edit("huggingface.co/openai/gpt-oss-120b | Hugging Face | Model card"));
+const badList = await get("/");
+const badDetail = await get("/d/2026-10-10-pending-two");
+check("a source without https:// leaves the list and the draft open", badList.status === 200 && badDetail.status === 200, `${badList.status} ${badDetail.status}`);
+check("…with the problem shown in the list", (await badList.text()).includes("refs[0].url must be an https address"));
+await post_("/d/2026-10-10-pending-two/save", edit("https://huggingface.co/openai/gpt-oss-120b | Hugging Face | Model card"));
+check("…and it can be fixed there", after.draft("2026-10-10-pending-two")?.problems.length === 0 && (await get("/")).status === 200);
+delete process.env.ANTHROPIC_API_KEY;
+delete process.env.ANTHROPIC_AUTH_TOKEN;
+await post_("/d/2026-10-10-pending-two/rewrite", { _csrf: token });
+await new Promise((ok) => setTimeout(ok, 50));
+check("a rewrite that cannot reach Claude keeps the draft", after.draft("2026-10-10-pending-two")?.status === "pending" && after.candidate(after.draft("2026-10-10-pending-two")!.candidateKey)?.status === "drafted");
+check("…and the list says why", (await (await get("/")).text()).includes("ANTHROPIC_API_KEY is not set"));
 const page = await (await get("/")).text();
 check("text from a draft is escaped, never markup", !page.includes("<script>alert") && page.includes("&lt;script&gt;alert(1)"));
 check("without a gateway there is no spend line", !page.includes(">LiteLLM<"));
