@@ -40,8 +40,24 @@
     "hiddenSize": 7168,
     "numAttentionHeads": 96,
     "numKeyValueHeads": 96,
+    "headDim": 192,
+    "vHeadDim": 128,
+    "vocabSize": 163840,
     "maxContext": 1048576,
+    "intermediateSize": 33792,
+    "moeIntermediateSize": 3072,
+    "activeParams": 100219703310,
     "kvLoraRank": 512,
-    "qkRopeHeadDim": 64
+    "qkRopeHeadDim": 64,
+    "attnLayers": 24,
+    "stateBytesPerSeq": 449372160,
+    "stateLayers": 69,
+    "numExperts": 896,
+    "expertsPerToken": 16,
+    "tieEmbeddings": false,
+    "shipped": {
+      "dtype": "int4",
+      "bytes": 1560936091448
+    }
   }
 }
