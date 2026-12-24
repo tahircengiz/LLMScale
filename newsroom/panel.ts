@@ -13,7 +13,7 @@
 // Server-rendered HTML and plain forms: no framework, no client-side state.
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { FEED_CATEGORIES, validatePost, type FeedCategory, type FeedPost } from "../src/lib/feed.ts";
@@ -74,18 +74,21 @@ async function claude(): Promise<Ask> {
   return claudeAsk();
 }
 
-// A pass that failed is retried, but not every 30 seconds: a new approval goes
-// out at once, a retry of what is already committed waits ten minutes.
+// A pass that failed is retried, but not every 30 seconds: a new approval or
+// withdrawal goes out at once, a retry of what the failed pass had waits ten minutes.
 let retryAfter = 0;
-async function publishTick(): Promise<void> {
+let tried = new Set<string>();
+export async function publishTick(): Promise<void> {
   if (busy || MODE === "off") return;
-  const fresh = store.drafts("approved").length + store.drafts("withdrawing").length;
+  const queued = [...store.drafts("approved"), ...store.drafts("withdrawing")].map((d) => d.id);
   const stuck = MODE === "live" ? store.drafts("committed").length : 0;
-  if (!fresh && (!stuck || Date.now() < retryAfter)) return;
+  if (!queued.length && !stuck) return;
+  if (Date.now() < retryAfter && queued.every((id) => tried.has(id))) return;
   await exclusive("publish", async () => {
     const r = await publishPending(store, { mode: MODE, repoDir: REPO, branch: BRANCH, siteUrl: SITE });
     if (r.error) {
       retryAfter = Date.now() + 10 * 60_000;
+      tried = new Set(queued);
       throw new Error(r.error);
     }
     retryAfter = 0;
@@ -231,8 +234,10 @@ const TABS: { s: DraftStatus[]; label: string; key: string }[] = [
 const STATUS_TR: Record<DraftStatus, string> = { pending: "bekliyor", approved: "onaylandı, sırada", committed: "commit edildi", published: "yayında", rejected: "reddedildi", withdrawing: "geri çekiliyor", withdrawn: "geri çekildi" };
 
 const csrf = `<input type="hidden" name="_csrf" value="${CSRF}">`;
-const button = (action: string, label: string, opts: { primary?: boolean; disabled?: boolean; confirm?: string } = {}) =>
-  `<form method="post" action="${action}"${opts.confirm ? ` onsubmit="return confirm(${esc(JSON.stringify(opts.confirm))})"` : ""}>${csrf}<button class="btn${opts.primary ? " primary" : ""}"${opts.disabled ? " disabled" : ""}>${label}</button></form>`;
+/** What an approval is for: the text the page showed. A rewrite or an edit changes it. */
+const versionOf = (d: Draft) => createHash("sha256").update(JSON.stringify(d.post)).digest("hex").slice(0, 16);
+const button = (action: string, label: string, opts: { primary?: boolean; disabled?: boolean; confirm?: string; version?: string } = {}) =>
+  `<form method="post" action="${action}"${opts.confirm ? ` onsubmit="return confirm(${esc(JSON.stringify(opts.confirm))})"` : ""}>${csrf}${opts.version ? `<input type="hidden" name="version" value="${opts.version}">` : ""}<button class="btn${opts.primary ? " primary" : ""}"${opts.disabled ? " disabled" : ""}>${label}</button></form>`;
 
 function card(d: Draft, lang: Lang, detail: boolean): string {
   const c = store.candidate(d.candidateKey);
@@ -242,9 +247,9 @@ function card(d: Draft, lang: Lang, detail: boolean): string {
   const actions =
     d.status === "pending"
       ? [
-          button(`/d/${id}/approve`, MODE === "live" ? "Onayla ve yayınla" : "Onayla", { primary: true, disabled: d.problems.length > 0 }),
+          button(`/d/${id}/approve`, MODE === "live" ? "Onayla ve yayınla" : "Onayla", { primary: true, disabled: d.problems.length > 0, version: versionOf(d) }),
           detail ? "" : `<a class="btn" href="/d/${id}?lang=${lang}">Düzenle</a>`,
-          button(`/d/${id}/rewrite`, "Yeniden yaz", { confirm: "Claude bu haberi yeniden yazsın mı? Bu taslak silinir." }),
+          button(`/d/${id}/rewrite`, "Yeniden yaz", { confirm: "Claude bu haberi yeniden yazsın mı? Yenisi yazılınca bu taslak silinir." }),
           button(`/d/${id}/reject`, "Reddet"),
         ]
       : d.status === "published"
@@ -381,9 +386,11 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
 
   switch (action) {
     case "approve": {
+      if (form.get("version") !== versionOf(d)) return back(res, here, "Taslak, sayfayı açtığından beri değişti; onaylanmadı. Güncel hâli aşağıda, okuyup tekrar onayla.");
       const problems = validatePost(d.post, { knownModels: KNOWN, fileStem: d.post.id });
       if (problems.length || d.problems.length) return back(res, here, "Sorunlar düzeltilmeden onaylanamaz.");
       if (!store.moveDraft(d.id, "pending", "approved", { log: null })) return back(res, "/", "Bu taslak artık beklemede değil.");
+      tried.delete(d.id);
       void publishTick();
       return back(res, "/", MODE === "off" ? "Onaylandı; yayın kapalı olduğu için sırada bekleyecek." : MODE === "local" ? "Onaylandı; yerel modda commit edilecek, siteye gitmeyecek." : "Onaylandı; ~1 dakika içinde sitede.");
     }
@@ -395,14 +402,13 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
       return back(res, "/?s=rejected", "Beklemeye geri alındı.");
     case "withdraw":
       if (!store.moveDraft(d.id, "published", "withdrawing")) return back(res, "/?s=published", "Bu post yayında değil.");
+      tried.delete(d.id);
       void publishTick();
       return back(res, "/?s=queue", "Geri çekiliyor; ~1 dakika içinde siteden kalkar.");
     case "rewrite": {
       if (d.status !== "pending") return back(res, "/", "Yalnız bekleyen taslak yeniden yazılabilir.");
       if (busy) return back(res, here, `Şu an başka bir iş sürüyor: ${busy}.`);
-      store.deleteDraft(d.id);
-      store.setStatus(d.candidateKey, "screened");
-      void exclusive("rewrite", async () => runWrite(store, await claude(), { keys: [d.candidateKey] }));
+      void exclusive("rewrite", async () => runWrite(store, await claude(), { keys: [d.candidateKey], replace: d.id }));
       return back(res, "/", "Yeniden yazılıyor; bir dakika sonra sayfayı yenile.");
     }
     case "save": {

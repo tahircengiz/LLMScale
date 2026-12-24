@@ -41,7 +41,12 @@
     "numAttentionHeads": 24,
     "numKeyValueHeads": 8,
     "headDim": 128,
+    "vocabSize": 201024,
     "maxContext": 1048576,
-    "activeParams": 3456289320
+    "intermediateSize": 1152,
+    "activeParams": 3456289320,
+    "numExperts": 128,
+    "expertsPerToken": 8,
+    "tieEmbeddings": false
   }
 }

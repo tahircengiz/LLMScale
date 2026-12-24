@@ -107,7 +107,8 @@ export function summary(body: string): string {
   const cut = [...flat].slice(0, 154).join("");
   return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s,.:;—-]+$/, "")}…`;
 }
-const host = (u: string) => new URL(u).hostname.replace(/^www\./, "");
+/** The panel also shows drafts whose address is not a URL yet: those as typed. */
+const host = (u: string) => (URL.canParse(u) ? new URL(u).hostname.replace(/^www\./, "") : u);
 
 // Icons are inline SVG in currentColor, so they take the theme's colours and cost no request.
 const icon = (path: string) =>

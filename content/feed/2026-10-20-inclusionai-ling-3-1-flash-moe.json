@@ -35,10 +35,22 @@
     "hiddenSize": 4096,
     "numAttentionHeads": 64,
     "numKeyValueHeads": 64,
-    "headDim": 128,
+    "headDim": 192,
+    "vHeadDim": 128,
+    "vocabSize": 157184,
     "maxContext": 262144,
-    "activeParams": 25141496128,
+    "intermediateSize": 10240,
+    "moeIntermediateSize": 1280,
+    "activeParams": 25249100148,
+    "specParams": 7819630540,
     "kvLoraRank": 512,
-    "qkRopeHeadDim": 64
+    "qkRopeHeadDim": 64,
+    "numExperts": 512,
+    "expertsPerToken": 8,
+    "tieEmbeddings": false,
+    "shipped": {
+      "dtype": "fp8",
+      "bytes": 573781078249
+    }
   }
 }

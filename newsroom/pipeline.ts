@@ -31,13 +31,15 @@ export async function runScreen(store: Store, ask: Ask): Promise<string> {
   return `screen: ${summary}; ${tokens(res.usage)}`;
 }
 
-export async function runWrite(store: Store, ask: Ask, opts: { maxDrafts?: number; keys?: string[]; log?: Log } = {}): Promise<string> {
+export async function runWrite(store: Store, ask: Ask, opts: { maxDrafts?: number; keys?: string[]; replace?: string; log?: Log } = {}): Promise<string> {
   const log = opts.log ?? (() => {});
   const run = store.startRun(opts.keys ? "rewrite" : "write");
-  const res = await write(store, ask, { minScore: MIN_SCORE, maxDrafts: opts.maxDrafts ?? MAX_DRAFTS, keys: opts.keys });
+  const res = await write(store, ask, { minScore: MIN_SCORE, maxDrafts: opts.maxDrafts ?? MAX_DRAFTS, keys: opts.keys, replace: opts.replace });
   for (const r of res.results) log(r.error ? `FAIL  ${r.key}  ${r.error}` : `ok    ${r.id}${r.problems ? `  (${r.problems} problem${r.problems > 1 ? "s" : ""})` : ""}`);
   const summary = `${res.results.filter((r) => r.id).length} drafts, ${res.results.filter((r) => r.error).length} failed`;
   store.finishRun(run, summary, res.usage);
+  const failed = opts.replace && res.results.find((r) => r.error);
+  if (failed) throw new Error(`${failed.error}; the old draft is kept`);
   return `${opts.keys ? "rewrite" : "write"}: ${summary}; ${tokens(res.usage)}`;
 }
 

@@ -35,7 +35,14 @@
     "hiddenSize": 2048,
     "numAttentionHeads": 32,
     "numKeyValueHeads": 8,
+    "vocabSize": 128000,
     "maxContext": 131072,
-    "activeParams": 1322343680
+    "intermediateSize": 11776,
+    "moeIntermediateSize": 1536,
+    "activeParams": 1322343680,
+    "attnLayers": 10,
+    "numExperts": 64,
+    "expertsPerToken": 4,
+    "tieEmbeddings": true
   }
 }

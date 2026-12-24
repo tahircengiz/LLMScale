@@ -36,8 +36,47 @@
     "numAttentionHeads": 64,
     "numKeyValueHeads": 1,
     "headDim": 512,
+    "vocabSize": 129280,
     "maxContext": 1048576,
-    "activeParams": 173274686064,
-    "qkRopeHeadDim": 64
+    "moeIntermediateSize": 2304,
+    "activeParams": 3664384580,
+    "specParams": 13128076844,
+    "lookupParams": 196613849600,
+    "lookupOnHost": true,
+    "qkRopeHeadDim": 64,
+    "compressedAttn": {
+      "csa": 0,
+      "hca": 0,
+      "window": 128,
+      "indexDim": 128,
+      "topk": 512,
+      "shared": [
+        {
+          "ratio": 1,
+          "sources": 1,
+          "keys": 1,
+          "readers": 20,
+          "indexers": 5
+        },
+        {
+          "ratio": 2,
+          "sources": 3,
+          "keys": 3,
+          "readers": 18,
+          "indexers": 3
+        }
+      ],
+      "cuts": [
+        0,
+        1,
+        2,
+        8,
+        14,
+        20
+      ]
+    },
+    "numExperts": 384,
+    "expertsPerToken": 6,
+    "tieEmbeddings": false
   }
 }

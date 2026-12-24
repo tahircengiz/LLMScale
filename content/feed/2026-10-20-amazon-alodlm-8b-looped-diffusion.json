@@ -35,6 +35,9 @@
     "numAttentionHeads": 32,
     "numKeyValueHeads": 8,
     "headDim": 128,
-    "maxContext": 40960
+    "vocabSize": 151936,
+    "maxContext": 40960,
+    "intermediateSize": 12288,
+    "tieEmbeddings": false
   }
 }

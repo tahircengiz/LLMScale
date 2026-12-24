@@ -60,6 +60,8 @@ node newsroom/cli.ts preview && FEED_DIR=newsroom/data/preview-feed npm run buil
   A model the site does not bundle has its architecture read from its
   `config.json` once, at drafting, and stored in the post (`arch`), so the build
   draws its card without going to the Hub.
+  An item that is not itself a model page counts as about a model only when its
+  headline names one of the repos it links; otherwise the post has no card.
 - **The feed's own rules apply.** Every draft goes through `validatePost()`, the
   check the build runs; a draft that fails it is stored with its problems listed.
 - **A person decides.** Drafts wait for review. The reviewer sees the source,

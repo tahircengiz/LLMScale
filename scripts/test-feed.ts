@@ -87,7 +87,13 @@ rejects("an architecture needs its core fields", { model: undefined, hf: "Qwen/Q
 rejects("layer and head counts are whole numbers", { model: undefined, hf: "Qwen/Qwen3-14B", arch: { ...arch, numLayers: 40.5 } }, "whole number");
 rejects("more key-value heads than query heads is not a model", { model: undefined, hf: "Qwen/Qwen3-14B", arch: { ...arch, numKeyValueHeads: 64 } }, "exceeds numAttentionHeads");
 rejects("active parameters cannot exceed the total", { model: undefined, hf: "Qwen/Qwen3-14B", arch: { ...arch, activeParams: 2e10 } }, "exceeds numParams");
-rejects("an unknown architecture field is refused", { model: undefined, hf: "Qwen/Qwen3-14B", arch: { ...arch, vocabSize: 151936 } }, 'arch: unknown field "vocabSize"');
+rejects("an unknown architecture field is refused", { model: undefined, hf: "Qwen/Qwen3-14B", arch: { ...arch, unmodelled: ["x"] } }, 'arch: unknown field "unmodelled"');
+const hfArch = (extra: object) => ({ model: undefined, hf: "Qwen/Qwen3-14B", arch: { ...arch, ...extra } });
+check("an architecture may carry nested parts, a zero RoPE key and flags", errors(hfArch({ kvLoraRank: 512, qkRopeHeadDim: 0, tieEmbeddings: true, shipped: { dtype: "fp8", bytes: 9e9 }, compressedAttn: { csa: 0, hca: 0, window: 128, indexDim: 128, shared: [{ ratio: 1, sources: 2, keys: 2, readers: 8, indexers: 8 }], cuts: [4] } })).length === 0);
+rejects("a nested part needs its fields", hfArch({ globalAttn: { kvHeads: 4 } }), "arch.globalAttn.headDim");
+rejects("a nested part has no other fields", hfArch({ globalAttn: { kvHeads: 4, headDim: 256, x: 1 } }), 'arch.globalAttn: unknown field "x"');
+rejects("a flag is true or false", hfArch({ tieEmbeddings: 1 }), "arch.tieEmbeddings");
+rejects("a shipped precision is one the calculator knows", hfArch({ shipped: { dtype: "fp5", bytes: 9e9 } }), "arch.shipped.dtype");
 
 console.log("\n--- order ---");
 const a = { ...good, id: "2026-10-08-a", published: "2026-10-08T09:30:00Z" };
