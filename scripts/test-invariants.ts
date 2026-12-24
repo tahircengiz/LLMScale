@@ -450,6 +450,7 @@ check("the nav names the news in both languages", "nav.news" in DICTS.en && "nav
 // shell is what runs by default. It once drew the home page without the explainer
 // or a single link: 990 words and 32 links prerendered, 119 and none rendered.
 const glassShell = read("src/dev/DevApp.tsx");
+check("the Glass shell draws the AI notice once, outside the hub/tool switch", (glassShell.match(/<AiNote \/>/g) ?? []).length === 1 && glassShell.indexOf("<AiNote />") < glassShell.indexOf("<AnimatePresence"));
 check("the Glass hub carries the calculator's explainer", glassShell.includes('<About page="sizing" />'));
 check("the Glass hub and its tools both carry the footer, with links to the tools", (glassShell.match(/<SiteFooter tools \/>/g) ?? []).length === 2);
 const homeLd = JSON.parse(read("index.html").match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]);

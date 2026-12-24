@@ -11,6 +11,7 @@ import {
   type Theme,
 } from "../lib/theme";
 import { About } from "../components/About";
+import { AiNote } from "../components/AiNote";
 import { SiteFooter } from "../components/SiteFooter";
 import {
   findBranchByPage,
@@ -363,11 +364,16 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
 
   return (
     <LanguageContext.Provider value={{ lang, t }}>
-      <div className="dev-canvas">
+      <div className="dev-canvas flex flex-col">
         {/* Ambient refractive light orbs */}
         <div className="dev-orb dev-orb-a" aria-hidden="true" />
         <div className="dev-orb dev-orb-b" aria-hidden="true" />
         <div className="dev-orb dev-orb-c" aria-hidden="true" />
+
+        {/* In the page flow, above the hub and every tool; it scrolls away with the page. */}
+        <div className="relative z-10 -order-2">
+          <AiNote />
+        </div>
 
         <AnimatePresence mode="wait" initial={false}>
           {activeTool === null ? (
@@ -426,6 +432,9 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
         {/* ════════════════════════════════════════════════════════════════
             FLOATING LIQUID GLASS CAPSULE (Top-center inside a tool — Zero Bars)
            ════════════════════════════════════════════════════════════════ */}
+        {/* Sticky, not fixed: the capsule starts below the AI notice, however many lines
+            it takes, and holds the top of the screen once the notice has scrolled away. */}
+        <div className="sticky top-0 z-40 -order-1 h-0">
         <AnimatePresence>
           {activeTool !== null && (
             <motion.div
@@ -433,7 +442,7 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -16, scale: 0.94 }}
               transition={{ type: "spring", stiffness: 380, damping: 30 }}
-              className="fixed top-4 left-1/2 z-40 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-col items-center gap-2"
+              className="absolute top-4 left-1/2 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-col items-center gap-2"
             >
               {/* Compact Liquid Glass Floating Capsule */}
               <div className="lg-pane-strong flex items-center gap-1 rounded-full px-2 py-1.5 text-xs">
@@ -554,6 +563,7 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
             </motion.div>
           )}
         </AnimatePresence>
+        </div>
 
         {/* ════════════════════════════════════════════════════════════════
             FLOATING SPOTLIGHT OVERLAY (When summoned with ⌘K inside a tool)
