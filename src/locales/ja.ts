@@ -32,6 +32,7 @@ const ja = {
   "model.badge.base": "ベースモデルの設定",
   "model.badge.bundled": "組み込み DB",
   "model.badge.manual": "手動入力",
+  "model.badge.gated": "ゲート付き",
   "model.params": "{n} パラメータ",
   "model.heads": "ヘッド",
 

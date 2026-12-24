@@ -182,8 +182,8 @@ export function ModelPicker({
     };
     const next = withTyped(base, patch);
     if (!next) return;
-    const m: ResolvedMeta = { source: "partial", gated: false };
     modelRequest.cancel();
+    const m: ResolvedMeta = { source: "partial", gated: false };
     onModel("", next, m);
   }
 
@@ -207,6 +207,7 @@ export function ModelPicker({
         // The box usually holds the loaded model's name: typing starts a new search.
         onFocus={(e) => e.target.select()}
         placeholder={t("model.search.placeholder")}
+        aria-label={t("model.tab.search")}
         // Nothing has been picked yet, so the field that needs filling carries a
         // standing highlight instead of the neutral control ring. It drops back
         // to normal the moment a model is resolved.
@@ -229,7 +230,7 @@ export function ModelPicker({
               >
                 <span className="truncate text-slate-200">{r.id}</span>
                 <span className="flex shrink-0 items-center gap-2">
-                  {r.gated && <Badge tone="warn">gated</Badge>}
+                  {r.gated && <Badge tone="warn">{t("model.badge.gated")}</Badge>}
                   {typeof r.downloads === "number" && (
                     <span className="text-[11px] text-slate-500">↓ {formatParams(r.downloads)}</span>
                   )}
@@ -339,7 +340,7 @@ export function ModelPicker({
         <div className={"flex flex-wrap items-center gap-2 rounded-xl bg-ink-850/50 text-xs ring-1 ring-white/5 " + (compact ? "mt-2 p-2" : "mt-4 p-3")}>
 
           {sourceBadge}
-          {meta?.gated && <Badge tone="warn">gated</Badge>}
+          {meta?.gated && <Badge tone="warn">{t("model.badge.gated")}</Badge>}
           {meta?.isMoE && <Badge tone="neutral">MoE</Badge>}
           {meta?.weightDtype && <Badge tone="good">{meta.weightDtype.toUpperCase()}</Badge>}
           {meta?.kvDtype && <Badge tone="good">KV {meta.kvDtype.toUpperCase()}</Badge>}

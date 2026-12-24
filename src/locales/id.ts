@@ -32,6 +32,7 @@ const id = {
   "model.badge.base": "konfigurasi model dasar",
   "model.badge.bundled": "DB bawaan",
   "model.badge.manual": "manual",
+  "model.badge.gated": "gated",
   "model.params": "{n} parameter",
   "model.heads": "head",
 

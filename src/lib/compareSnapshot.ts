@@ -28,6 +28,20 @@ export function primeSnapshot(s: CompareSnapshot | undefined): void {
   primed = s;
 }
 
+/** The models `?m=a,b` names, each once: a repeat gave two columns the same key. */
+export function idsFromQuery(m: string | null, max: number): string[] {
+  const ids = new Set((m ?? "").split(",").map((s) => s.trim()).filter(Boolean));
+  return [...ids].slice(0, max);
+}
+
+/** Whether a column is read from the Hub: new, still on the page's own copy, or read
+ *  while the Hub's record did not answer (which leaves no download count). */
+export function needsRead(e: { loading: boolean; error?: boolean; asOf?: string; anatomy?: Anatomy } | undefined): boolean {
+  if (!e) return true;
+  if (e.loading) return false;
+  return Boolean(e.error || e.asOf || e.anatomy?.downloads === undefined);
+}
+
 /** The copy this page carries, if it carries one. */
 export function pageSnapshot(): CompareSnapshot | undefined {
   if (primed || typeof document === "undefined") return primed;

@@ -2,7 +2,9 @@
 // values a link carries, the Custom tab. Run: node scripts/test-ui.ts
 
 import { readdirSync, readFileSync } from "node:fs";
+import type { Anatomy } from "../src/lib/anatomy.ts";
 import { weightsBytes, type ModelArch } from "../src/lib/calc.ts";
+import { idsFromQuery, needsRead } from "../src/lib/compareSnapshot.ts";
 import { withTyped } from "../src/lib/customArch.ts";
 import { latest } from "../src/lib/latest.ts";
 import { settledValue, typedValue } from "../src/lib/numberField.ts";
@@ -88,6 +90,16 @@ console.log("--- the Custom tab ---");
   check("another field leaves the checkpoint's bytes", withTyped(q, { numLayers: 40 })!.shipped?.bytes === 5.7e9);
   for (const v of [0, -4, NaN, Infinity]) check(`${v} heads are refused`, withTyped(q, { numAttentionHeads: v }) === null && withTyped(q, { numKeyValueHeads: v }) === null);
   check("the optional head size can be cleared", withTyped({ ...q, headDim: 128 }, { headDim: undefined })!.headDim === undefined);
+}
+
+console.log("--- the comparison's columns ---");
+{
+  check("a model named twice is one column", idsFromQuery("a/b,a/b, c/d ,", 4).join() === "a/b,c/d");
+  check("no more than the page holds, none for no list", idsFromQuery("a,b,c,d,e", 4).length === 4 && idsFromQuery(null, 4).length === 0);
+  const read = { loading: false, anatomy: { downloads: 5 } as Anatomy };
+  check("a column that was read is not read again", !needsRead(read) && !needsRead({ loading: true }));
+  check("a new, failed or unanswered one is", needsRead(undefined) && needsRead({ loading: false, error: true }) && needsRead({ loading: false, anatomy: {} as Anatomy }));
+  check("the page's own copy is refreshed", needsRead({ ...read, asOf: "2026-10-31" }));
 }
 
 if (fails) {

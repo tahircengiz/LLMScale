@@ -32,6 +32,7 @@ const fr = {
   "model.badge.base": "config. du modèle de base",
   "model.badge.bundled": "base intégrée",
   "model.badge.manual": "manuel",
+  "model.badge.gated": "accès restreint",
   "model.params": "{n} paramètres",
   "model.heads": "têtes",
 

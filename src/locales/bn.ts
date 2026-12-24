@@ -32,6 +32,7 @@ const bn = {
   "model.badge.base": "বেস মডেলের কনফিগারেশন",
   "model.badge.bundled": "বিল্ট-ইন DB",
   "model.badge.manual": "ম্যানুয়াল",
+  "model.badge.gated": "gated",
   "model.params": "{n} প্যারামিটার",
   "model.heads": "হেড",
 

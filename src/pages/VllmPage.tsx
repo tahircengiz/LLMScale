@@ -47,7 +47,9 @@ function initial() {
 
 export function VllmPage() {
   const { t, lang } = useLang();
-  const init = initial();
+  // Read once: the page rewrites its own URL, and a later reading had lost the swapped card.
+  const [init] = useState(initial);
+  const [swappedFrom, setSwappedFrom] = useState(init.swappedFrom);
   const [hfId, setHfId] = useState(init.hfId);
   const [arch, setArch] = useState<ModelArch | null>(init.hfId === HERO.hfId ? { ...HERO } : null);
   const [meta, setMeta] = useState<ResolvedMeta | null>(
@@ -212,13 +214,14 @@ export function VllmPage() {
                   )}
                   onChange={(id) => {
                     setGpuId(id);
+                    setSwappedFrom(null);
                     setMigId("");
                     setLay("");
                   }}
                 />
-                {init.swappedFrom && (
+                {swappedFrom && (
                   <p className="mt-1 text-[11px] text-warn">
-                    {t("vllm.noMetal", { gpu: init.swappedFrom })}
+                    {t("vllm.noMetal", { gpu: swappedFrom })}
                   </p>
                 )}
               </Field>

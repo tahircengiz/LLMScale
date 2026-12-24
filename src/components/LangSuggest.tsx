@@ -22,7 +22,11 @@ export function LangSuggest({ raised = false }: { raised?: boolean } = {}) {
 
   if (!offer) return null;
   const s = SUGGEST[offer];
-  const href = pathFor(window.location.pathname, offer) + window.location.search + window.location.hash;
+  const hrefNow = () => pathFor(window.location.pathname, offer) + window.location.search + window.location.hash;
+  // Tools change the address without rendering this again, so the link reads it when pressed.
+  const refresh = (e: { currentTarget: HTMLAnchorElement }) => {
+    e.currentTarget.href = hrefNow();
+  };
 
   return (
     <div className={"pointer-events-none fixed inset-x-0 flex justify-center px-4 " + (raised ? "bottom-20 z-30" : "bottom-4 z-50")}>
@@ -35,9 +39,11 @@ export function LangSuggest({ raised = false }: { raised?: boolean } = {}) {
       >
         <span>{s.text}</span>
         <a
-          href={href}
+          href={hrefNow()}
+          onPointerDown={refresh}
           hrefLang={LANG_META[offer].hreflang}
-          onClick={() => {
+          onClick={(e) => {
+            refresh(e);
             rememberLang(offer);
             track("lang-suggest", { action: "switch", to: offer });
           }}

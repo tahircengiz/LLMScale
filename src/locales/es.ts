@@ -32,6 +32,7 @@ const es = {
   "model.badge.base": "config. del modelo base",
   "model.badge.bundled": "BD integrada",
   "model.badge.manual": "manual",
+  "model.badge.gated": "gated",
   "model.params": "{n} parámetros",
   "model.heads": "cabezas",
 

@@ -147,7 +147,10 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
   const [siblingMenuOpen, setSiblingMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const initialTitleRef = useRef<string>(typeof document !== "undefined" ? document.title : "LLMScale");
+  // The home page's own title, or its heading when the visit began on a tool's page.
+  const hubTitleRef = useRef<string>(
+    typeof document !== "undefined" && isIndexPath(window.location.pathname, home) ? document.title : `${translate(lang, "h1.sizing")} | LLMScale`
+  );
   const hubSpotlightRef = useRef<HTMLInputElement>(null);
   const overlaySpotlightRef = useRef<HTMLInputElement>(null);
 
@@ -203,7 +206,7 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
       firstRenderRef.current = false;
       return;
     }
-    document.title = activeTool ? `${translate(lang, `nav.${activeTool}`)} | LLMScale` : initialTitleRef.current;
+    document.title = activeTool ? `${translate(lang, `nav.${activeTool}`)} | LLMScale` : hubTitleRef.current;
   }, [activeTool, lang]);
 
   const switchLangUrl = useCallback((next: Lang) => {
@@ -454,6 +457,7 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
                     <button
                       type="button"
                       onClick={() => setSiblingMenuOpen((o) => !o)}
+                      aria-expanded={siblingMenuOpen}
                       className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 font-medium text-brand-400 transition hover:bg-brand-500/12"
                     >
                       <span className="max-w-[110px] truncate sm:max-w-none">{pickText(activeMeta.branch.title, lang)}</span>
@@ -579,6 +583,9 @@ export function DevApp({ initialLang, onClassic }: DevAppProps) {
                 exit={{ opacity: 0, y: -10, scale: 0.96 }}
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
                 className="w-full max-w-2xl"
+                role="dialog"
+                aria-modal="true"
+                aria-label={copy.spotlightAria}
               >
                 <SpotlightBar
                   lang={lang}

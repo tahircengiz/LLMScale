@@ -31,6 +31,7 @@ const tr = {
   "model.badge.base": "base model config",
   "model.badge.bundled": "gömülü DB",
   "model.badge.manual": "manuel",
+  "model.badge.gated": "erişimi kısıtlı",
   "model.params": "{n} parametre",
   "model.heads": "head",
 
