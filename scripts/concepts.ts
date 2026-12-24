@@ -61,7 +61,7 @@ const asMha = (m: KnownModel): ModelArch => ({ ...m, numKeyValueHeads: m.numAtte
 /** The same model as a calculator that ignores MLA would read it. */
 const perHead = (m: KnownModel): ModelArch => ({ ...m, kvLoraRank: undefined, qkRopeHeadDim: undefined });
 const kib = (f: Fmt, bytes: number) => `${f.dec((bytes / 1024).toFixed(1))} KiB`;
-const attentionType = (m: KnownModel) =>
+export const attentionType = (m: KnownModel) =>
   usesMla(m) ? "MLA" : m.numKeyValueHeads === 1 ? "MQA" : m.numKeyValueHeads < m.numAttentionHeads ? "GQA" : "MHA";
 const link = (f: Fmt, file: string, text: string) => `<a href="${f.href(file)}">${text}</a>`;
 
