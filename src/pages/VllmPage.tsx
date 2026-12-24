@@ -81,7 +81,7 @@ export function VllmPage() {
       setHfId(id);
       setMeta({
         source: r.source, gated: r.gated, modelType: r.modelType, isMoE: r.isMoE,
-        tags: r.tags, pipelineTag: r.pipelineTag, weightDtype: r.weightDtype, warningKey: r.warningKey, security: r.security,
+        tags: r.tags, pipelineTag: r.pipelineTag, weightDtype: r.weightDtype, kvDtype: r.kvDtype, warningKey: r.warningKey, security: r.security,
       });
       setArch(r.arch ?? placeholderArch(r.numParams));
     });
@@ -121,6 +121,7 @@ export function VllmPage() {
     return recommend({
       hfId, arch, modelType: meta?.modelType, vision: caps.vision,
       weightDtype: meta?.weightDtype,
+      kvDtype: meta?.kvDtype,
       parsers: parsers?.id === hfId ? parsers.p : undefined,
       priority, task, gpuVramGiB: effVram, gpuName: gpu.name, gpuCount: effCount, maxModelLen: maxLen, mig: !!migId,
       layout: parseLayoutKey(lay) ?? undefined,
