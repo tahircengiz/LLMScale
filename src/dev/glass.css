@@ -7,7 +7,8 @@
 .dev-canvas {
   position: relative;
   min-height: 100dvh;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden makes this a scroll container and the capsule would not stick */
+  overflow-x: clip;
 }
 
 /* Liquid Glass (default): elevated Kobalt optical field */
