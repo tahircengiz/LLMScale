@@ -8,6 +8,7 @@ import { extractCaps } from "../lib/fit";
 import { recommend, servingDtype, PRIORITIES, VLLM_TASKS, type Priority, type VllmTask } from "../lib/vllm";
 import { GPUS, GPU_CATEGORIES, migMem, migProfilesFor, runsVllm, stepDevice } from "../lib/gpus";
 import { useLang } from "../lib/i18n";
+import { modelRequest } from "../lib/latest";
 import { ModelPicker, type ResolvedMeta } from "../components/ModelPicker";
 import { Card, Field, SectionTitle, Segmented } from "../components/ui";
 import { AdvancedToggle, PickField, Select } from "../components/choice";
@@ -77,7 +78,9 @@ export function VllmPage() {
 
   /** Read a model from the Hub (or the bundled list) and put it on the page. */
   function load(id: string) {
+    const current = modelRequest.begin();
     resolveModel(id).then((r) => {
+      if (!current()) return;
       setHfId(id);
       setMeta({
         source: r.source, gated: r.gated, modelType: r.modelType, isMoE: r.isMoE,

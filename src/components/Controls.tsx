@@ -64,7 +64,7 @@ export function Controls({
       <SectionTitle step="2" title={t(ownRuntime ? "controls.stepOwn" : "controls.step")} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label={t("controls.weightQuant")}>
+        <Field group label={t("controls.weightQuant")}>
           <Segmented<Dtype>
             value={weightDtype}
             options={WEIGHT_DTYPES}
@@ -77,7 +77,7 @@ export function Controls({
           <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">{t(`quality.wd.${weightDtype}`)}</p>
         </Field>
         {!ownRuntime && (
-          <Field label={t("controls.kvPrecision")} hint={t("controls.kvHint")}>
+          <Field group label={t("controls.kvPrecision")} hint={t("controls.kvHint")}>
             <Segmented<Dtype>
               value={kvDtype}
               options={KV_DTYPES}

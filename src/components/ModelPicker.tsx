@@ -12,6 +12,7 @@ import {
 import { KNOWN_MODELS } from "../lib/models";
 import { formatParams } from "../lib/format";
 import { track } from "../lib/analytics";
+import { modelRequest } from "../lib/latest";
 import { joinList, useLang } from "../lib/i18n";
 import { usesCompressedAttn, usesDsa, usesMla } from "../lib/calc";
 import { Badge, Field, NumberInput, SectionTitle, Segmented } from "./ui";
@@ -80,8 +81,9 @@ export function ModelPicker({
 
   // A model also arrives without a pick(): a `?m=` link, a reload, a page's example
   // button. Its name goes in the box all the same. Before the search effect, which
-  // has to find it in pickedId.
+  // has to find it in pickedId. It is also newer than a pick still being read.
   useEffect(() => {
+    if (hfId !== pickedId.current) modelRequest.cancel();
     pickedId.current = hfId || null;
     setQuery(hfId);
   }, [hfId]);
@@ -126,10 +128,12 @@ export function ModelPicker({
   }, [query, tab]);
 
   async function pick(id: string) {
+    const current = modelRequest.begin();
     setLoadingId(id);
     setError(null);
     try {
       const r = await resolveModel(id);
+      if (!current()) return;
       const m: ResolvedMeta = {
         source: r.source,
         gated: r.gated,
@@ -161,9 +165,9 @@ export function ModelPicker({
       pickedId.current = id;
       setQuery(id);
     } catch {
-      setError(t("model.search.error"));
+      if (current()) setError(t("model.search.error"));
     } finally {
-      setLoadingId(null);
+      setLoadingId((l) => (l === id ? null : l));
     }
   }
 
@@ -180,6 +184,7 @@ export function ModelPicker({
     const next: ModelArch = { ...base, ...patch, placeholder: undefined };
     if (patch.numParams !== undefined) [next.specParams, next.lookupParams] = [undefined, undefined];
     const m: ResolvedMeta = { source: "partial", gated: false };
+    modelRequest.cancel();
     onModel("", next, m);
   }
 
