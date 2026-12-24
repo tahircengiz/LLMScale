@@ -11,6 +11,7 @@ import { AMBER, COBALT, GREEN, GREY, PURPLE, RED } from "../lib/palette";
 import { ModelPicker, type ResolvedMeta } from "../components/ModelPicker";
 import { Badge, Card, Field, SectionTitle, Segmented } from "../components/ui";
 import { AdvancedToggle, PickField, Select } from "../components/choice";
+import { whole } from "../lib/urlState";
 import { batchChoices, gpuHint, rankChoices, seqChoices } from "../lib/choices";
 
 const HERO = findKnownByHfId("meta-llama/Llama-3.1-8B-Instruct")!;
@@ -23,10 +24,10 @@ function initial() {
   return {
     hfId: p.get("m") || HERO.hfId,
     mode: mode === "full" || mode === "lora" || mode === "qlora" ? mode : "lora",
-    batchSize: Number(p.get("b")) || 1,
-    seqLength: Number(p.get("s")) || 2048,
+    batchSize: whole(p.get("b"), 1, 1, 512),
+    seqLength: whole(p.get("s"), 2048, 128),
     ckpt: p.get("ckpt") !== "0",
-    rank: Number(p.get("r")) || 16,
+    rank: whole(p.get("r"), 16, 1, 512),
     target: tgt === "attn" || tgt === "all" ? tgt : "attn",
     gpuId: p.get("gpu") || "rtx4090-24",
   };

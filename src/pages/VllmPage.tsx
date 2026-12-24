@@ -16,6 +16,7 @@ import { Tip } from "../components/tip";
 import { contextChoices, gpuCountChoices, gpuHint } from "../lib/choices";
 import { formatGiB, formatInt } from "../lib/format";
 import { layoutKey, layoutLabel, parseLayoutKey } from "../lib/parallel";
+import { whole } from "../lib/urlState";
 import { LogCheck } from "../components/LogCheck";
 
 const HERO = findKnownByHfId("meta-llama/Llama-3.1-8B-Instruct")!;
@@ -37,7 +38,7 @@ function initial() {
     gpuId: usable ? wanted : "h100-80",
     // As many as the calculator lays out (calc.ts, layoutFor): a link cannot ask for more.
     gpuCount: Math.min(64, Math.max(1, Math.floor(Number(p.get("n")) || 1))),
-    ctx: Number(p.get("ctx")) || 8192,
+    ctx: whole(p.get("ctx"), 8192, 512),
     mig: p.get("mig") || "",
     // A layout the calculator or the planner picked (parallel.ts, layoutKey).
     lay: parseLayoutKey(p.get("lay")) ? p.get("lay")! : "",

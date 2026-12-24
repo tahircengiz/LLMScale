@@ -13,6 +13,7 @@ import { ModelPicker, type ResolvedMeta } from "../components/ModelPicker";
 import { Badge, Card, Field, SectionTitle, Segmented, Stat } from "../components/ui";
 import { ChipField, Select, type Choice } from "../components/choice";
 import { contextChoices, gpuHint, outputChoices, prefixChoices, promptChoices, rpsChoices, tpotChoices, ttftChoices } from "../lib/choices";
+import { dtype, nonneg } from "../lib/urlState";
 import { PresetChips } from "../components/PresetChips";
 
 // "How many GPUs does my load take?" (planner.ts): requests per second, their
@@ -46,13 +47,13 @@ function initial() {
     gpuId: PLANNABLE.some((g) => g.id === wanted) ? wanted : "h100-80",
     rps: n("rps", 10),
     prompt: n("ip", 2000),
-    output: p.has("op") ? Math.max(0, Number(p.get("op")) || 0) : 256,
-    prefix: Math.max(0, Number(p.get("px")) || 0),
+    output: p.has("op") ? nonneg(p.get("op")) ?? 0 : 256,
+    prefix: nonneg(p.get("px")) ?? 0,
     ttft: n("ttft", 1),
     tpot: n("tpot", 50),
     ctx: n("ctx", 8192),
-    wd: (p.get("wd") as Dtype) || null,
-    kd: (p.get("kd") as Dtype) || "fp16",
+    wd: dtype(p.get("wd")) ?? null,
+    kd: dtype(p.get("kd")) ?? "fp16",
   };
 }
 

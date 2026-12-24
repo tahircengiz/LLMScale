@@ -2,8 +2,11 @@
 // values a link carries, the Custom tab. Run: node scripts/test-ui.ts
 
 import { readdirSync, readFileSync } from "node:fs";
+import { weightsBytes, type ModelArch } from "../src/lib/calc.ts";
+import { withTyped } from "../src/lib/customArch.ts";
 import { latest } from "../src/lib/latest.ts";
 import { settledValue, typedValue } from "../src/lib/numberField.ts";
+import { dtype, whole } from "../src/lib/urlState.ts";
 
 let fails = 0;
 function check(name: string, cond: boolean, detail = "") {
@@ -62,6 +65,29 @@ console.log("--- a <label> never wraps a row of buttons ---");
         check(`${f}: ${m[0].split("\n")[0]}`, !!m[1]);
       }
   check("every such field was looked at", n === 7, String(n));
+}
+
+console.log("--- numbers and precisions a link carries ---");
+{
+  check("a negative, infinite or unreadable count falls back", ["-8", "Infinity", "abc", "0", null].every((v) => whole(v, 16, 1, 512) === 16));
+  check("a good one is kept, held to the field's limits", whole("4", 1, 1, 512) === 4 && whole("9999", 1, 1, 512) === 512 && whole("0.3", 8192, 512) === 512);
+  check("fp4 is not a precision", dtype("fp4") === undefined && dtype("fp8") === "fp8" && dtype("toString") === undefined);
+}
+
+console.log("--- the Custom tab ---");
+{
+  // Llama 3.1 8B as an INT4 checkpoint ships it.
+  const q: ModelArch = {
+    numParams: 8e9, numLayers: 32, hiddenSize: 4096, numAttentionHeads: 32, numKeyValueHeads: 8, vocabSize: 128256,
+    shipped: { dtype: "int4", bytes: 5.7e9 }, activeParams: 4e9,
+  };
+  const big = withTyped(q, { numParams: 70e9 })!;
+  const { shipped: _s, activeParams: _a, ...plain } = q;
+  check("8B made 70B weighs what 70B weighs", weightsBytes(big, "int4") === weightsBytes({ ...plain, numParams: 70e9 }, "int4"), `${(weightsBytes(big, "int4") / 2 ** 30).toFixed(2)} GiB`);
+  check("…and reads all of it", big.activeParams === undefined);
+  check("another field leaves the checkpoint's bytes", withTyped(q, { numLayers: 40 })!.shipped?.bytes === 5.7e9);
+  for (const v of [0, -4, NaN, Infinity]) check(`${v} heads are refused`, withTyped(q, { numAttentionHeads: v }) === null && withTyped(q, { numKeyValueHeads: v }) === null);
+  check("the optional head size can be cleared", withTyped({ ...q, headDim: 128 }, { headDim: undefined })!.headDim === undefined);
 }
 
 if (fails) {
