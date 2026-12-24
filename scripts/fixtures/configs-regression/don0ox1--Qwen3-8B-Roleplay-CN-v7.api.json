@@ -1,0 +1,73 @@
+{
+ "id": "don0ox1/Qwen3-8B-Roleplay-CN-v7",
+ "gated": false,
+ "pipeline_tag": "text-generation",
+ "tags": [
+  "peft",
+  "safetensors",
+  "gguf",
+  "roleplay",
+  "chinese",
+  "qlora",
+  "conversational",
+  "text-generation",
+  "zh",
+  "base_model:Qwen/Qwen3-8B",
+  "base_model:adapter:Qwen/Qwen3-8B",
+  "license:apache-2.0",
+  "endpoints_compatible",
+  "region:us"
+ ],
+ "cardData": {
+  "base_model": "Qwen/Qwen3-8B"
+ },
+ "gguf": {
+  "total": 8190735360
+ },
+ "siblings": [
+  {
+   "rfilename": ".gitattributes",
+   "size": 1754
+  },
+  {
+   "rfilename": "LICENSE",
+   "size": 11358
+  },
+  {
+   "rfilename": "Qwen3-8B-Roleplay-CN-v7-Q4_K_M.gguf",
+   "size": 5027783712
+  },
+  {
+   "rfilename": "README.md",
+   "size": 3953
+  },
+  {
+   "rfilename": "adapter_config.json",
+   "size": 1287
+  },
+  {
+   "rfilename": "adapter_model.safetensors",
+   "size": 38827248
+  },
+  {
+   "rfilename": "assets/alipay.jpg",
+   "size": 113486
+  },
+  {
+   "rfilename": "assets/wechat-pay.png",
+   "size": 113959
+  },
+  {
+   "rfilename": "chat_template.jinja",
+   "size": 4116
+  },
+  {
+   "rfilename": "tokenizer.json",
+   "size": 11422650
+  },
+  {
+   "rfilename": "tokenizer_config.json",
+   "size": 377
+  }
+ ]
+}

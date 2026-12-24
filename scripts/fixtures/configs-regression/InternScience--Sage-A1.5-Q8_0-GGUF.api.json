@@ -1,0 +1,66 @@
+{
+ "id": "InternScience/Sage-A1.5-Q8_0-GGUF",
+ "gated": false,
+ "pipeline_tag": "text-generation",
+ "tags": [
+  "gguf",
+  "moe",
+  "vlm",
+  "vision",
+  "agentic",
+  "code",
+  "tool-use",
+  "text-generation",
+  "arxiv:2610.28578",
+  "base_model:InternScience/Sage-A1.5",
+  "base_model:quantized:InternScience/Sage-A1.5",
+  "license:apache-2.0",
+  "endpoints_compatible",
+  "region:us",
+  "conversational"
+ ],
+ "cardData": {
+  "base_model": "InternScience/Sage-A1.5"
+ },
+ "gguf": {
+  "total": 35505251456
+ },
+ "siblings": [
+  {
+   "rfilename": ".gitattributes",
+   "size": 1701
+  },
+  {
+   "rfilename": "README.md",
+   "size": 26920
+  },
+  {
+   "rfilename": "Sage-A1.5-Q8_0.gguf",
+   "size": 37802150112
+  },
+  {
+   "rfilename": "Sage-A1.5-mmproj.gguf",
+   "size": 899282880
+  },
+  {
+   "rfilename": "figures/24px.svg",
+   "size": 252
+  },
+  {
+   "rfilename": "figures/Sage-A1p5-benchmark.png",
+   "size": 190673
+  },
+  {
+   "rfilename": "figures/github-logo.svg",
+   "size": 1313
+  },
+  {
+   "rfilename": "figures/hf-logo.svg",
+   "size": 35286
+  },
+  {
+   "rfilename": "figures/modelscope-logo.svg",
+   "size": 793
+  }
+ ]
+}
