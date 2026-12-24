@@ -15,7 +15,7 @@ import { fetchText } from "./collect.ts";
 import { POST_SCHEMA, SCREEN_SCHEMA, SCREEN_SYSTEM, WRITE_SYSTEM } from "./prompts.ts";
 import { PRIMARY_HOSTS } from "./sources.ts";
 import type { Candidate, Store } from "./store.ts";
-import { clip, hfRepoOf, htmlToText, links, mainHtml, normalizeUrl, slugify } from "./text.ts";
+import { clip, hfRepoOf, htmlToText, links, mainHtml, normalizeUrl, slugify, subjectRepo } from "./text.ts";
 
 export interface AskRequest {
   system: string;
@@ -161,7 +161,9 @@ export async function gather(c: Candidate, fetch: (url: string) => Promise<strin
     /* keep what the feed gave us */
   }
   const found = [...links(`${c.content}\n${text}`), ...pageLinks].filter(isPrimary).filter((u, i, all) => all.indexOf(u) === i);
-  const hfRepo = c.hfRepo ?? found.map(hfRepoOf).find(Boolean);
+  // A page links models it only mentions: the card and the figures go to the one
+  // the headline names, or to none.
+  const hfRepo = c.hfRepo ?? subjectRepo(c.title, found.map(hfRepoOf).filter((r): r is string => !!r));
   // A forum post, or a short link-blog entry, is a pointer to someone else's
   // announcement: read the primary page it points to as well, so the post can be
   // written — and cite — from the source rather than from the pointer.

@@ -189,6 +189,9 @@ const get = (path: string, headers: Record<string, string> = gate) => fetch(base
 const post_ = (path: string, form: Record<string, string>, headers: Record<string, string> = gate) =>
   fetch(base + path, { method: "POST", headers: { ...headers, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(form).toString(), redirect: "manual" });
 
+/** The version the approve button of a draft's page carries. */
+const shown = async (id: string) => (await (await get(`/d/${id}`)).text()).match(/name="version" value="([0-9a-f]+)"/)?.[1] ?? "";
+
 check("without the gate header the panel refuses", (await get("/", {})).status === 403);
 check("…the health check answers regardless", (await get("/healthz", {})).status === 200);
 const home = await (await get("/")).text();
@@ -202,12 +205,18 @@ check("a cross-site form is refused", res.status === 403);
 res = await post_("/d/2026-10-10-pending-one/save", { _csrf: token, en_title: "Edited title", en_body: "x ".repeat(400), tr_title: "Başlık", tr_body: "Metin.", category: "research", tags: "MoE, kv-cache", refs: "https://huggingface.co/openai/gpt-oss-120b | Hugging Face | Model card" });
 const detail = await (await get("/d/2026-10-10-pending-one")).text();
 check("an edit is saved and re-checked", detail.includes("Edited title") && detail.includes("en.body is"));
-res = await post_("/d/2026-10-10-pending-one/approve", { _csrf: token });
+res = await post_("/d/2026-10-10-pending-one/approve", { _csrf: token, version: await shown("2026-10-10-pending-one") });
 check("a draft with problems cannot be approved", decodeURIComponent(res.headers.get("location") ?? "").includes("Sorunlar düzeltilmeden onaylanamaz"));
 await post_("/d/2026-10-10-pending-one/save", { _csrf: token, en_title: "Edited title", en_body: "Short and fine.", tr_title: "Başlık", tr_body: "Metin.", category: "research", tags: "MoE, kv-cache", refs: "https://huggingface.co/openai/gpt-oss-120b | Hugging Face | Model card" });
-res = await post_("/d/2026-10-10-pending-one/approve", { _csrf: token });
+res = await post_("/d/2026-10-10-pending-one/approve", { _csrf: token, version: await shown("2026-10-10-pending-one") });
 const after = new Store(dbFile);
 check("once fixed, it is approved", after.draft("2026-10-10-pending-one")?.status === "approved" && after.draft("2026-10-10-pending-one")?.post.tags.join() === "moe,kv-cache", decodeURIComponent(res.headers.get("location") ?? ""));
+const stale = await shown("2026-10-10-pending-two");
+after.updateDraftPost("2026-10-10-pending-two", post("2026-10-10-pending-two", "Rewritten meanwhile"), []);
+res = await post_("/d/2026-10-10-pending-two/approve", { _csrf: token, version: stale });
+check("an old tab cannot approve a text it did not show", after.draft("2026-10-10-pending-two")?.status === "pending" && decodeURIComponent(res.headers.get("location") ?? "").includes("değişti"), decodeURIComponent(res.headers.get("location") ?? ""));
+res = await post_("/d/2026-10-10-pending-two/approve", { _csrf: token });
+check("…nor can a form that does not say what it showed", after.draft("2026-10-10-pending-two")?.status === "pending");
 await post_("/d/2026-10-10-pending-two/reject", { _csrf: token });
 check("a rejected draft leaves the queue", after.draft("2026-10-10-pending-two")?.status === "rejected");
 await post_("/d/2026-10-10-pending-two/restore", { _csrf: token });
@@ -238,6 +247,33 @@ check("past 80% it warns", high.includes("%83") && high.includes("<strong>"), hi
 check("a key without a budget says so", budgetLine({ spend: 1.5, max: null, resetAt: null }) === "1,50 $ harcandı (bütçe yok)");
 after.close();
 server.close();
+
+console.log("\n--- when a failed pass is tried again ---");
+// A second copy of the panel, live, on a folder that is not a checkout: every pass fails.
+const tickDb = join(root, "tick.sqlite");
+const tstore = new Store(tickDb);
+seed(tstore, "2026-10-10-tick-one", "Tick one");
+seed(tstore, "2026-10-10-tick-two", "Tick two");
+tstore.moveDraft("2026-10-10-tick-one", "pending", "approved");
+mkdirSync(join(root, "not-a-checkout"));
+Object.assign(process.env, { NEWSROOM_DB: tickDb, PUBLISH_MODE: "live", REPO_DIR: join(root, "not-a-checkout"), GIT_CEILING_DIRECTORIES: root });
+const { publishTick } = (await import(new URL("../newsroom/panel.ts?live", import.meta.url).href)) as typeof import("../newsroom/panel.ts");
+/** Whether a tick tried to publish: a pass that fails writes its log anew. */
+const tried = async () => {
+  tstore.setPublishLog("2026-10-10-tick-one", "-");
+  await publishTick();
+  return tstore.draft("2026-10-10-tick-one")?.publishLog !== "-";
+};
+check("an approval is tried at once", await tried());
+check("…after a failure, not again on the next tick", !(await tried()));
+tstore.moveDraft("2026-10-10-tick-two", "pending", "approved");
+check("…a new approval is tried at once all the same", await tried());
+check("…and then waits too", !(await tried()));
+const realNow = Date.now;
+Date.now = () => realNow() + 11 * 60_000;
+check("…until ten minutes have passed", await tried());
+Date.now = realNow;
+tstore.close();
 
 console.log(fails === 0 ? "\nALL PASS ✅" : `\n${fails} FAILURE(S) ❌`);
 process.exit(fails === 0 ? 0 : 1);

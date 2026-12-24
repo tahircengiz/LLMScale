@@ -1,7 +1,7 @@
 // Unit test for the newsroom (newsroom/): parsing, filtering, the store, and the
 // screening and writing steps against a stand-in for Claude. No network, no key.
 // Run: node scripts/test-newsroom.ts
-import { decodeEntities, clip, hfRepoOf, htmlToText, links, normalizeUrl, slugify } from "../newsroom/text.ts";
+import { decodeEntities, clip, hfRepoOf, htmlToText, links, normalizeUrl, slugify, subjectRepo } from "../newsroom/text.ts";
 import { parseFeed, parseHfModels, parseHn } from "../newsroom/feeds.ts";
 import { keepsRelease, passesPrefilter, relevance } from "../newsroom/relevance.ts";
 import { collect, select } from "../newsroom/collect.ts";
@@ -198,6 +198,26 @@ const long = buildPost({ ...out, refs: out.refs.slice(0, 1), en: { ...out.en, bo
 check("an over-long body is reported, not silently cut", long.problems.some((p) => p.includes("en.body is")));
 const none = buildPost({ ...out, refs: [] }, cand, g, { now, idTaken: () => false });
 check("with no usable source, the item's own link stands in, flagged", none.post.refs[0].url === "https://huggingface.co/openai/gpt-oss-120b" && none.problems.some((p) => p.includes("no usable source")));
+
+// A post is about the model its headline names, not whichever one its page links first.
+const linking = (title: string, ...repos: string[]) => gather({ ...cand, url: "https://vllm.ai/blog/x", kind: "blog" as const, hfRepo: null, title }, async () => `<article>${repos.map((r) => `<p><a href="https://huggingface.co/${r}">x</a></p>`).join("")}${"<p>Text about the release.</p>".repeat(200)}</article>`);
+const rel = await linking("vLLM v0.34.0: faster scheduling on Blackwell", "openai/gpt-oss-120b");
+check("news that only links to a model does not take its card or figures", rel.hfRepo === undefined && rel.knownId === undefined && rel.figures === undefined && rel.allowed.includes("https://huggingface.co/openai/gpt-oss-120b"), rel.hfRepo);
+const about = await linking("gpt-oss 120B on eight MI355X GPUs", "Qwen/Qwen3-8B", "openai/gpt-oss-120b");
+check("…news that names it does, though another is linked first", about.knownId === "gpt-oss-120b", about.hfRepo);
+for (const [title, repo, want] of [
+  ["Kimi K3 on MI355X: beating HGX B300", "moonshotai/Kimi-K3", true],
+  ["Day-0 support for Inkling 2 Mini", "thinkingmachines/Inkling-2-Mini", true],
+  ["ALoDLM-8B: looped diffusion language model, 3x faster than Qwen3-8B", "amazon/ALoDLM-8B", true],
+  ["NVIDIA releases Nemotron-Labs-Dory1.0-4B", "nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-BF16", true],
+  ["unsloth/DeepSeek-V4.1-Flash-1017-GGUF", "unsloth/DeepSeek-V4.1-Flash-1017-GGUF", true],
+  ["Microsoft releases Aion 1.0 Instruct, a 2.3B on-device model", "microsoft/Aion-1.0-Instruct-2.3B", true],
+  ["Llama 3.1 8B runs on a phone", "meta-llama/Meta-Llama-3.1-8B-Instruct", true],
+  ["Qwen3.8 released", "Qwen/Qwen3-14B", false],
+  ["gpt-oss-20b fits a laptop", "openai/gpt-oss-120b", false],
+  ["Four big open-weight drops in 72 hours", "moonshotai/Kimi-K3", false],
+] as const) check(`${want ? "names" : "does not name"} ${repo}: ${title}`, (subjectRepo(title, [repo]) === repo) === want);
+check("of two models a headline names, the first is its subject", subjectRepo("ALoDLM-8B, built on Qwen3-8B", ["Qwen/Qwen3-8B", "amazon/ALoDLM-8B"]) === "amazon/ALoDLM-8B");
 
 const blogCand = { ...cand, url: "https://simonwillison.net/2026/Oct/6/le-chonk/", kind: "blog" as const, hfRepo: null, title: "Introducing Mistral Large 4" };
 const gb = await gather(blogCand, async () => `<html><nav><a href="https://github.com/simonw/llm">llm</a></nav><article><p>Mistral announced <a href="https://mistral.ai/news/mistral-large-4">Mistral Large 4</a> today.</p>${"<p>Text about the model.</p>".repeat(30)}</article></html>`);

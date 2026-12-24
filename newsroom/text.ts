@@ -111,3 +111,31 @@ export function hfRepoOf(raw: string): string | undefined {
     return undefined;
   }
 }
+
+const SIZE = /^\d+(\.\d+)?[bm]$/;
+/** Words of a repo name that say how it was built or packed, which a headline leaves out. */
+const VARIANT = /^(a\d+(\.\d+)?b|instruct|it|chat|base|hf|gguf|awq|gptq|bnb|mlx|[bf]*[pf]\d+|int\d+|nvfp4|mxfp4|\d+bit|\d{4,})$/;
+const words = (s: string) => s.toLowerCase().split(/[^a-z0-9.]+/).map((w) => w.replace(/^\.+|\.+$/g, "")).filter(Boolean);
+
+/** The repo whose model a headline names, of those a page links; the one named
+ *  first when there are several, undefined when it names none. "Kimi K3 on MI355X"
+ *  names moonshotai/Kimi-K3; "Qwen3.8 released" does not name Qwen/Qwen3-14B, and a
+ *  size in the headline must be the repo's. */
+export function subjectRepo(title: string, repos: readonly string[]): string | undefined {
+  const said = words(title);
+  const sizes = said.filter((w) => SIZE.test(w));
+  let best: { repo: string; at: number } | undefined;
+  for (const repo of repos) {
+    const [org, name = ""] = repo.toLowerCase().split("/");
+    const all = words(name);
+    const size = all.find((w) => SIZE.test(w));
+    if (size && sizes.length && !sizes.includes(size)) continue;
+    const core = all.filter((w) => !SIZE.test(w) && !VARIANT.test(w));
+    // "NVIDIA-Nemotron-…", "Meta-Llama-…": a headline may leave the maker out.
+    const names = [core, ...(core.length > 2 && org.includes(core[0]) ? [core.slice(1)] : [])].map((w) => w.join(""));
+    // Words are joined before comparing, so "Qwen 3" and "Qwen3" are the same name.
+    const at = said.findIndex((_, i) => said.slice(i).some((_, n) => names.includes(said.slice(i, i + n + 1).join(""))));
+    if (at >= 0 && (!best || at < best.at)) best = { repo, at };
+  }
+  return best?.repo;
+}
