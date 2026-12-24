@@ -89,7 +89,7 @@ export function renderEmailHtml(r: Report): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
        style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
   <tr><td style="font-size:14px;color:${INK};padding-bottom:14px">
-    <strong style="font-size:16px">${s} oturum</strong> · ${day(r.from)} → ${day(r.to)} · ${r.countries.length} ülke${esc(botNote)}
+    <strong style="font-size:16px">${s} oturum</strong> · ${day(r.from)} → ${day(r.to)} · ${r.countryCount} ülke${esc(botNote)}
   </td></tr>
 
   <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>

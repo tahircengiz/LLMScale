@@ -116,7 +116,7 @@ function render(r: Report, note: string): string {
       <div class="sub2">${pct(r.changedModel, s)}% chose one themselves</div></div>
     <div class="tile"><div class="lab">From a shared link</div><div class="num">${r.fromSharedLink}</div>
       <div class="sub2">arrived on someone's config</div></div>
-    <div class="tile"><div class="lab">Countries</div><div class="num">${r.countries.length}</div>
+    <div class="tile"><div class="lab">Countries</div><div class="num">${r.countryCount}</div>
       <div class="sub2">top: ${esc(r.countries[0]?.label ?? "—")}</div></div>
   </div>
 
@@ -178,7 +178,7 @@ export function renderMarkdown(r: Report): string {
     ? `\n\n### Missing model guide opportunities\n\n${list(r.missingGuideModels, "", 6)}`
     : "";
 
-  return `**${s} sessions** over ${day(r.from)} → ${day(r.to)}, from ${r.countries.length} countries.
+  return `**${s} sessions** over ${day(r.from)} → ${day(r.to)}, from ${r.countryCount} countries.
 
 | | |
 |---|---|${botLine}
@@ -329,5 +329,5 @@ const note = demo
   : "";
 writeFileSync(outPath, render(report, note), "utf8");
 console.log(
-  `${outPath} — ${report.sessions} sessions, ${report.events} events, ${report.countries.length} countries${demo ? "  (SYNTHETIC)" : ""}`
+  `${outPath} — ${report.sessions} sessions, ${report.events} events, ${report.countryCount} countries${demo ? "  (SYNTHETIC)" : ""}`
 );
