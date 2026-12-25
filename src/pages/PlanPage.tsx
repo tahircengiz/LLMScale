@@ -7,11 +7,13 @@ import { planOptions, type Infeasible, type Limit, type Workload } from "../lib/
 import { layoutKey, layoutLabel } from "../lib/parallel";
 import { formatGiB, formatInt } from "../lib/format";
 import { useLang } from "../lib/i18n";
+import { modelRequest } from "../lib/latest";
 import { langHome } from "../lib/langPath";
 import { ModelPicker, type ResolvedMeta } from "../components/ModelPicker";
 import { Badge, Card, Field, SectionTitle, Segmented, Stat } from "../components/ui";
 import { ChipField, Select, type Choice } from "../components/choice";
 import { contextChoices, gpuHint, outputChoices, prefixChoices, promptChoices, rpsChoices, tpotChoices, ttftChoices } from "../lib/choices";
+import { dtype, nonneg } from "../lib/urlState";
 import { PresetChips } from "../components/PresetChips";
 
 // "How many GPUs does my load take?" (planner.ts): requests per second, their
@@ -45,13 +47,13 @@ function initial() {
     gpuId: PLANNABLE.some((g) => g.id === wanted) ? wanted : "h100-80",
     rps: n("rps", 10),
     prompt: n("ip", 2000),
-    output: p.has("op") ? Math.max(0, Number(p.get("op")) || 0) : 256,
-    prefix: Math.max(0, Number(p.get("px")) || 0),
+    output: p.has("op") ? nonneg(p.get("op")) ?? 0 : 256,
+    prefix: nonneg(p.get("px")) ?? 0,
     ttft: n("ttft", 1),
     tpot: n("tpot", 50),
     ctx: n("ctx", 8192),
-    wd: (p.get("wd") as Dtype) || null,
-    kd: (p.get("kd") as Dtype) || "fp16",
+    wd: dtype(p.get("wd")) ?? null,
+    kd: dtype(p.get("kd")) ?? "fp16",
   };
 }
 
@@ -66,24 +68,30 @@ export function PlanPage() {
   const [gpuId, setGpuId] = useState(init.gpuId);
   const [weightDtype, setWeightDtype] = useState<Dtype>(init.wd ?? "bf16");
   const [kvDtype, setKvDtype] = useState<Dtype>(init.kd);
-  const [w, setW] = useState<Workload>({
+  const [typed, setW] = useState<Workload>({
     rps: init.rps,
     promptTokens: init.prompt,
     outputTokens: init.output,
-    sharedPrefix: Math.min(init.prefix, init.prompt),
+    sharedPrefix: init.prefix,
     ttftS: init.ttft,
     tpotMs: init.tpot,
   });
+  // A prefix cannot be longer than its prompt. Held to it here, not in the state: a
+  // prompt being typed passes through "1", which used to cut the prefix to 1 for good.
+  const w = useMemo(() => ({ ...typed, sharedPrefix: Math.min(typed.sharedPrefix, typed.promptTokens) }), [typed]);
   const [ctx, setCtx] = useState(init.ctx);
   const patch = (p: Partial<Workload>) => setW((x) => ({ ...x, ...p }));
 
   useEffect(() => {
-    if (hfId && !arch)
+    if (hfId && !arch) {
+      const current = modelRequest.begin();
       resolveModel(hfId).then((r) => {
+        if (!current()) return;
         setMeta({ source: r.source, gated: r.gated, modelType: r.modelType, isMoE: r.isMoE, weightDtype: r.weightDtype, warningKey: r.warningKey, security: r.security });
         setArch(r.arch ?? null);
         if (r.weightDtype && !init.wd) setWeightDtype(r.weightDtype);
       });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -178,7 +186,7 @@ export function PlanPage() {
                 onChange={(v) => setCtx(Math.max(256, v))} min={256} step={1024} suffix={t("controls.tok")} />
               <ChipField label={t("controls.loadPrompt")} info={t("info.loadPrompt")} value={w.promptTokens}
                 chips={pick(promptChoices(t, lang), [512, 1000, 2000, 4000, 8000, 16000])} chipLabel={kTok}
-                onChange={(v) => patch({ promptTokens: Math.max(1, v), sharedPrefix: Math.min(w.sharedPrefix, Math.max(1, v)) })} min={1} step={256} suffix={t("controls.tok")} />
+                onChange={(v) => patch({ promptTokens: Math.max(1, v) })} min={1} step={256} suffix={t("controls.tok")} />
               <ChipField label={t("controls.loadOutput")} info={t("info.loadOutput")} value={w.outputTokens}
                 chips={pick(outputChoices(t, lang), [64, 128, 256, 512, 1000, 4000])} chipLabel={kTok}
                 onChange={(v) => patch({ outputTokens: Math.max(0, v) })} min={0} step={64} suffix={t("controls.tok")} />
@@ -214,10 +222,10 @@ export function PlanPage() {
                 />
               </Field>
               <div className="space-y-3">
-                <Field label={t("controls.weightQuant")} info={t("info.weightQuant")}>
+                <Field group label={t("controls.weightQuant")} info={t("info.weightQuant")}>
                   <Segmented<Dtype> value={weightDtype} options={WEIGHT_DTYPES.map((o) => ({ ...o, hint: t(`hint.wd.${o.value}`) }))} onChange={setWeightDtype} size="sm" />
                 </Field>
-                <Field label={t("controls.kvPrecision")} info={t("info.kvPrecision")}>
+                <Field group label={t("controls.kvPrecision")} info={t("info.kvPrecision")}>
                   <Segmented<Dtype> value={kvDtype} options={KV_DTYPES.map((o) => ({ ...o, hint: t(`hint.kv.${o.value}`) }))} onChange={setKvDtype} size="sm" />
                 </Field>
               </div>

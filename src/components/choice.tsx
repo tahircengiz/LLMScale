@@ -110,8 +110,19 @@ export function Select<T extends string | number>({
     if (!open) return;
     setActive(Math.max(0, selected));
     const away = (e: PointerEvent) => !wrap.current?.contains(e.target as Node) && setOpen(false);
+    // Escape closes the list and nothing else: the page's own shortcut (DevApp)
+    // would leave the tool with the same key.
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setOpen(false);
+    };
     document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc, true);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc, true);
+    };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -134,7 +145,7 @@ export function Select<T extends string | number>({
     else if (e.key === "Home") setActive(0);
     else if (e.key === "End") setActive(options.length - 1);
     else if (e.key === "Enter" || e.key === " ") pick(active);
-    else if (e.key === "Escape" || e.key === "Tab") return setOpen(false);
+    else if (e.key === "Tab") return setOpen(false);
     else return;
     e.preventDefault();
   };

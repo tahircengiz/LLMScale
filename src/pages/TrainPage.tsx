@@ -6,10 +6,12 @@ import { DRIVER_RESERVE, GPUS, GPU_CATEGORIES, usableGiB, type GpuCategory } fro
 import { estimateTraining, trainingGpusNeeded, type LoraTarget, type TrainMode } from "../lib/train";
 import { formatGiB, formatInt, formatParams } from "../lib/format";
 import { useLang } from "../lib/i18n";
+import { modelRequest } from "../lib/latest";
 import { AMBER, COBALT, GREEN, GREY, PURPLE, RED } from "../lib/palette";
 import { ModelPicker, type ResolvedMeta } from "../components/ModelPicker";
 import { Badge, Card, Field, SectionTitle, Segmented } from "../components/ui";
 import { AdvancedToggle, PickField, Select } from "../components/choice";
+import { whole } from "../lib/urlState";
 import { batchChoices, gpuHint, rankChoices, seqChoices } from "../lib/choices";
 
 const HERO = findKnownByHfId("meta-llama/Llama-3.1-8B-Instruct")!;
@@ -22,10 +24,10 @@ function initial() {
   return {
     hfId: p.get("m") || HERO.hfId,
     mode: mode === "full" || mode === "lora" || mode === "qlora" ? mode : "lora",
-    batchSize: Number(p.get("b")) || 1,
-    seqLength: Number(p.get("s")) || 2048,
+    batchSize: whole(p.get("b"), 1, 1, 512),
+    seqLength: whole(p.get("s"), 2048, 128),
     ckpt: p.get("ckpt") !== "0",
-    rank: Number(p.get("r")) || 16,
+    rank: whole(p.get("r"), 16, 1, 512),
     target: tgt === "attn" || tgt === "all" ? tgt : "attn",
     gpuId: p.get("gpu") || "rtx4090-24",
   };
@@ -49,7 +51,9 @@ export function TrainPage() {
 
   useEffect(() => {
     if (hfId && !arch) {
+      const current = modelRequest.begin();
       resolveModel(hfId).then((r) => {
+        if (!current()) return;
         setMeta({
           source: r.source, gated: r.gated, modelType: r.modelType, isMoE: r.isMoE,
           tags: r.tags, pipelineTag: r.pipelineTag, warningKey: r.warningKey, security: r.security,
@@ -134,7 +138,7 @@ export function TrainPage() {
               <AdvancedToggle />
             </div>
 
-            <Field label={t("train.mode")}>
+            <Field group label={t("train.mode")}>
               <Segmented<TrainMode>
                 value={mode}
                 onChange={setMode}
@@ -161,7 +165,7 @@ export function TrainPage() {
                   max={512}
                   custom={(v) => String(v)}
                 />
-                <Field label={t("train.target")}>
+                <Field group label={t("train.target")}>
                   <Segmented<LoraTarget>
                     value={target}
                     onChange={setTarget}
@@ -199,7 +203,7 @@ export function TrainPage() {
               />
             </div>
 
-            <Field label={t("train.ckpt")} hint={t("train.ckptHint")} info={t("info.ckpt")}>
+            <Field group label={t("train.ckpt")} hint={t("train.ckptHint")} info={t("info.ckpt")}>
               <Segmented<string>
                 value={ckpt ? "on" : "off"}
                 onChange={(v) => setCkpt(v === "on")}

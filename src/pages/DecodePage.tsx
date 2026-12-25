@@ -40,6 +40,7 @@ export function DecodePage() {
           value={hfId}
           onChange={(e) => setHfId(e.target.value)}
           spellCheck={false}
+          aria-label={t("decode.input")}
           placeholder="org/Model-Name-7B-Instruct-AWQ"
           className="w-full rounded-xl bg-ink-850 px-3 py-2.5 font-mono text-sm text-white ring-1 ring-control outline-none placeholder:text-slate-500 focus:ring-brand-500/60"
         />

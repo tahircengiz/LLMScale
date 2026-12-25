@@ -32,6 +32,7 @@ const hi = {
   "model.badge.base": "बेस मॉडल कॉन्फ़िगरेशन",
   "model.badge.bundled": "बिल्ट-इन DB",
   "model.badge.manual": "मैन्युअल",
+  "model.badge.gated": "gated",
   "model.params": "{n} पैरामीटर",
   "model.heads": "heads",
 

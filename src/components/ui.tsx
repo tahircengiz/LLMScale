@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { settledValue, typedValue } from "../lib/numberField";
 import { InfoTip, Tip } from "./tip";
 
 export function Card({
@@ -47,24 +48,30 @@ export function Field({
   children,
   hint,
   info,
+  group = false,
 }: {
   label: string;
   children: ReactNode;
   hint?: string;
   /** What the setting is, on hover of the ⓘ beside its label. */
   info?: string;
+  /** The control is a set of buttons (Segmented). A <label> around those passes a
+   *  click on any of its text to the first button, which changed the setting. */
+  group?: boolean;
 }) {
+  const id = useId();
+  const Wrap = group ? "div" : "label";
   return (
-    <label className="block">
+    <Wrap className="block" {...(group ? { role: "group", "aria-labelledby": id } : {})}>
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5">
-          <span className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</span>
+          <span id={id} className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</span>
           {info && <InfoTip text={info} />}
         </span>
         {hint && <span className="text-xs text-slate-500">{hint}</span>}
       </div>
       {children}
-    </label>
+    </Wrap>
   );
 }
 
@@ -128,16 +135,31 @@ export function NumberInput({
   step?: number;
   suffix?: string;
 }) {
+  // The text as typed, until the field is left or Enter is pressed: the limits
+  // apply then, not to a number that is half typed.
+  const [draft, setDraft] = useState<string | null>(null);
+  const settle = () => {
+    if (draft === null) return;
+    setDraft(null);
+    const v = settledValue(draft, min, max);
+    if (v !== null && v !== typedValue(draft, min, max)) onChange(v);
+  };
   return (
     <div className="flex items-center rounded-xl bg-ink-850 ring-1 ring-control focus-within:ring-brand-500/60">
       <input
         id={id}
         type="number"
-        value={Number.isFinite(value) ? value : ""}
+        value={draft ?? (Number.isFinite(value) ? value : "")}
         min={min}
         max={max}
         step={step}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          const v = typedValue(e.target.value, min, max);
+          if (v !== null) onChange(v);
+        }}
+        onBlur={settle}
+        onKeyDown={(e) => e.key === "Enter" && settle()}
         className="w-full bg-transparent px-3 py-2 text-sm text-white outline-none"
       />
       {suffix && <span className="pe-3 text-xs text-slate-500">{suffix}</span>}

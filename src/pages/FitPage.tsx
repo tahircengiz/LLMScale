@@ -4,6 +4,7 @@ import { placeholderArch, resolveModel } from "../lib/hf";
 import { findKnownByHfId, HERO_MODEL_ID, HERO_MODEL_TYPE } from "../lib/models";
 import { extractCaps, scoreFit, TASKS, type Status, type TaskId } from "../lib/fit";
 import { useLang } from "../lib/i18n";
+import { modelRequest } from "../lib/latest";
 import { Tip } from "../components/tip";
 import { AMBER, AMBER_TEXT, GREEN, GREEN_DEEP, GREEN_TEXT, RED, RED_TEXT } from "../lib/palette";
 import { ModelPicker, type ResolvedMeta } from "../components/ModelPicker";
@@ -43,7 +44,9 @@ export function FitPage() {
 
   useEffect(() => {
     if (hfId && !arch) {
+      const current = modelRequest.begin();
       resolveModel(hfId).then((r) => {
+        if (!current()) return;
         setMeta({
           source: r.source, gated: r.gated, modelType: r.modelType, isMoE: r.isMoE,
           tags: r.tags, pipelineTag: r.pipelineTag, warningKey: r.warningKey, security: r.security,

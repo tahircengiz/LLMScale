@@ -38,6 +38,7 @@
     "test:gpucompare": "node scripts/test-gpucompare.ts",
     "test:presets": "node scripts/test-presets.ts",
     "test:choices": "node scripts/test-choices.ts",
+    "test:ui": "node scripts/test-ui.ts",
     "test:regression": "node scripts/test-regression.ts",
     "vllm:watch": "node scripts/vllm-watch.ts",
     "indexnow": "node scripts/indexnow.ts",

@@ -32,6 +32,7 @@ const zh = {
   "model.badge.base": "基础模型配置",
   "model.badge.bundled": "内置数据库",
   "model.badge.manual": "手动",
+  "model.badge.gated": "受控",
   "model.params": "{n} 参数",
   "model.heads": "头",
 

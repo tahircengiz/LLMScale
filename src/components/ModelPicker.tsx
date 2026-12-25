@@ -12,6 +12,8 @@ import {
 import { KNOWN_MODELS } from "../lib/models";
 import { formatParams } from "../lib/format";
 import { track } from "../lib/analytics";
+import { withTyped } from "../lib/customArch";
+import { modelRequest } from "../lib/latest";
 import { joinList, useLang } from "../lib/i18n";
 import { usesCompressedAttn, usesDsa, usesMla } from "../lib/calc";
 import { Badge, Field, NumberInput, SectionTitle, Segmented } from "./ui";
@@ -80,8 +82,9 @@ export function ModelPicker({
 
   // A model also arrives without a pick(): a `?m=` link, a reload, a page's example
   // button. Its name goes in the box all the same. Before the search effect, which
-  // has to find it in pickedId.
+  // has to find it in pickedId. It is also newer than a pick still being read.
   useEffect(() => {
+    if (hfId !== pickedId.current) modelRequest.cancel();
     pickedId.current = hfId || null;
     setQuery(hfId);
   }, [hfId]);
@@ -126,10 +129,12 @@ export function ModelPicker({
   }, [query, tab]);
 
   async function pick(id: string) {
+    const current = modelRequest.begin();
     setLoadingId(id);
     setError(null);
     try {
       const r = await resolveModel(id);
+      if (!current()) return;
       const m: ResolvedMeta = {
         source: r.source,
         gated: r.gated,
@@ -161,9 +166,9 @@ export function ModelPicker({
       pickedId.current = id;
       setQuery(id);
     } catch {
-      setError(t("model.search.error"));
+      if (current()) setError(t("model.search.error"));
     } finally {
-      setLoadingId(null);
+      setLoadingId((l) => (l === id ? null : l));
     }
   }
 
@@ -175,10 +180,9 @@ export function ModelPicker({
       numAttentionHeads: 32,
       numKeyValueHeads: 8,
     };
-    // Values typed in are the user's own: no longer a placeholder, and counts read
-    // from the old total (speculative layers, lookup tables) no longer apply to a new one.
-    const next: ModelArch = { ...base, ...patch, placeholder: undefined };
-    if (patch.numParams !== undefined) [next.specParams, next.lookupParams] = [undefined, undefined];
+    const next = withTyped(base, patch);
+    if (!next) return;
+    modelRequest.cancel();
     const m: ResolvedMeta = { source: "partial", gated: false };
     onModel("", next, m);
   }
@@ -203,6 +207,7 @@ export function ModelPicker({
         // The box usually holds the loaded model's name: typing starts a new search.
         onFocus={(e) => e.target.select()}
         placeholder={t("model.search.placeholder")}
+        aria-label={t("model.tab.search")}
         // Nothing has been picked yet, so the field that needs filling carries a
         // standing highlight instead of the neutral control ring. It drops back
         // to normal the moment a model is resolved.
@@ -225,7 +230,7 @@ export function ModelPicker({
               >
                 <span className="truncate text-slate-200">{r.id}</span>
                 <span className="flex shrink-0 items-center gap-2">
-                  {r.gated && <Badge tone="warn">gated</Badge>}
+                  {r.gated && <Badge tone="warn">{t("model.badge.gated")}</Badge>}
                   {typeof r.downloads === "number" && (
                     <span className="text-[11px] text-slate-500">↓ {formatParams(r.downloads)}</span>
                   )}
@@ -335,7 +340,7 @@ export function ModelPicker({
         <div className={"flex flex-wrap items-center gap-2 rounded-xl bg-ink-850/50 text-xs ring-1 ring-white/5 " + (compact ? "mt-2 p-2" : "mt-4 p-3")}>
 
           {sourceBadge}
-          {meta?.gated && <Badge tone="warn">gated</Badge>}
+          {meta?.gated && <Badge tone="warn">{t("model.badge.gated")}</Badge>}
           {meta?.isMoE && <Badge tone="neutral">MoE</Badge>}
           {meta?.weightDtype && <Badge tone="good">{meta.weightDtype.toUpperCase()}</Badge>}
           {meta?.kvDtype && <Badge tone="good">KV {meta.kvDtype.toUpperCase()}</Badge>}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { BYTES_PER_GIB, calculate, hostTableBytes, kvBytesPerToken, weightsBytes } from "../lib/calc";
 import { fetchAnatomy, type Anatomy } from "../lib/anatomy";
-import { DEFAULT_IDS, pageSnapshot } from "../lib/compareSnapshot";
+import { DEFAULT_IDS, idsFromQuery, needsRead, pageSnapshot } from "../lib/compareSnapshot";
 import { extractCaps, scoreFit, TASKS, type Caps } from "../lib/fit";
 import { searchModels, type HfSearchResult } from "../lib/hf";
 import { useLang } from "../lib/i18n";
@@ -37,12 +37,8 @@ function initialEntries(): Record<string, Entry> {
 }
 
 function initialIds(): string[] {
-  const m = new URLSearchParams(window.location.search).get("m");
-  if (m) {
-    const arr = m.split(",").map((s) => s.trim()).filter(Boolean).slice(0, MAX_COLS);
-    if (arr.length) return arr;
-  }
-  return DEFAULT_IDS;
+  const ids = idsFromQuery(new URLSearchParams(window.location.search).get("m"), MAX_COLS);
+  return ids.length ? ids : DEFAULT_IDS;
 }
 
 function scoreColor(o: number): string {
@@ -70,10 +66,10 @@ export function ComparePage() {
 
   useEffect(() => {
     for (const id of ids) {
-      const had = entries[id];
-      // Already fetched / fetching (cached across removes); the page's copy is refreshed.
-      if (had && (had.loading || !had.asOf)) continue;
-      setEntries((e) => ({ ...e, [id]: { ...e[id], loading: true } }));
+      // Already fetched / fetching (cached across removes); the page's copy is refreshed,
+      // and a column the Hub did not answer is asked for again.
+      if (!needsRead(entries[id])) continue;
+      setEntries((e) => ({ ...e, [id]: { ...e[id], error: undefined, loading: true } }));
       // Without the Hub the copy stays up; the table says what day it is from.
       const keepCopy = (e: Record<string, Entry>): Entry => (e[id]?.asOf ? { ...e[id], loading: false } : { loading: false, error: true });
       fetchAnatomy(id)
@@ -405,6 +401,7 @@ function AddSearch({ onPick, disabled }: { onPick: (id: string) => void; disable
         onChange={(e) => setQ(e.target.value)}
         disabled={disabled}
         placeholder={disabled ? t("compare.max") : t("compare.search")}
+        aria-label={t("compare.search")}
         className="w-full rounded-xl bg-ink-850 px-3 py-2 text-sm text-white ring-1 ring-control outline-none placeholder:text-slate-500 focus:ring-brand-500/60 disabled:opacity-50"
       />
       {results.length > 0 && (

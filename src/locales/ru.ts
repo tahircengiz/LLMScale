@@ -34,6 +34,7 @@ const ru = {
   "model.badge.base": "конфигурация базовой модели",
   "model.badge.bundled": "встроенная база",
   "model.badge.manual": "вручную",
+  "model.badge.gated": "ограниченный доступ",
   "model.params": "параметров: {n}",
   "model.heads": "гол.",
 

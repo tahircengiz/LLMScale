@@ -248,19 +248,25 @@ function num(v: string | null): number | undefined {
 
 /** A size or a count: positive and finite, or nothing. A hand-edited `ctx=-8192`
  *  or `p=-8e9` used to come out as negative GiB. */
-function pos(v: string | null): number | undefined {
+export function pos(v: string | null): number | undefined {
   const n = num(v);
   return n !== undefined && n > 0 ? n : undefined;
 }
 
 /** A count that may be zero (layers with no cache, a rope part of 0), never negative. */
-function nonneg(v: string | null): number | undefined {
+export function nonneg(v: string | null): number | undefined {
   const n = num(v);
   return n !== undefined && n >= 0 ? n : undefined;
 }
 
+/** A whole number a link carries, held to the limits its field has on the page;
+ *  `d` when the link has none or it is not a size (`b=-8`, `b=Infinity`). */
+export function whole(v: string | null, d: number, min: number, max = Infinity): number {
+  return Math.max(min, Math.min(max, Math.round(pos(v) ?? d)));
+}
+
 /** A precision the engine sizes; anything else (`wd=fp4`) gave "NaN GiB". */
-function dtype(v: string | null): Dtype | undefined {
+export function dtype(v: string | null): Dtype | undefined {
   return v !== null && Object.prototype.hasOwnProperty.call(DTYPE_BYTES, v) ? (v as Dtype) : undefined;
 }
 

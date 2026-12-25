@@ -32,6 +32,7 @@ const en = {
   "model.badge.base": "base model config",
   "model.badge.bundled": "built-in DB",
   "model.badge.manual": "manual",
+  "model.badge.gated": "gated",
   "model.params": "{n} params",
   "model.heads": "heads",
 

@@ -34,6 +34,7 @@ const de = {
   "model.badge.base": "Konfiguration des Basismodells",
   "model.badge.bundled": "integrierte DB",
   "model.badge.manual": "manuell",
+  "model.badge.gated": "eingeschränkter Zugriff",
   "model.params": "{n} Parameter",
   "model.heads": "Köpfe",
 

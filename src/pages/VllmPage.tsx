@@ -8,6 +8,7 @@ import { extractCaps } from "../lib/fit";
 import { recommend, servingDtype, PRIORITIES, VLLM_TASKS, type Priority, type VllmTask } from "../lib/vllm";
 import { GPUS, GPU_CATEGORIES, migMem, migProfilesFor, runsVllm, stepDevice } from "../lib/gpus";
 import { useLang } from "../lib/i18n";
+import { modelRequest } from "../lib/latest";
 import { ModelPicker, type ResolvedMeta } from "../components/ModelPicker";
 import { Card, Field, SectionTitle, Segmented } from "../components/ui";
 import { AdvancedToggle, PickField, Select } from "../components/choice";
@@ -15,6 +16,7 @@ import { Tip } from "../components/tip";
 import { contextChoices, gpuCountChoices, gpuHint } from "../lib/choices";
 import { formatGiB, formatInt } from "../lib/format";
 import { layoutKey, layoutLabel, parseLayoutKey } from "../lib/parallel";
+import { whole } from "../lib/urlState";
 import { LogCheck } from "../components/LogCheck";
 
 const HERO = findKnownByHfId("meta-llama/Llama-3.1-8B-Instruct")!;
@@ -36,7 +38,7 @@ function initial() {
     gpuId: usable ? wanted : "h100-80",
     // As many as the calculator lays out (calc.ts, layoutFor): a link cannot ask for more.
     gpuCount: Math.min(64, Math.max(1, Math.floor(Number(p.get("n")) || 1))),
-    ctx: Number(p.get("ctx")) || 8192,
+    ctx: whole(p.get("ctx"), 8192, 512),
     mig: p.get("mig") || "",
     // A layout the calculator or the planner picked (parallel.ts, layoutKey).
     lay: parseLayoutKey(p.get("lay")) ? p.get("lay")! : "",
@@ -45,7 +47,9 @@ function initial() {
 
 export function VllmPage() {
   const { t, lang } = useLang();
-  const init = initial();
+  // Read once: the page rewrites its own URL, and a later reading had lost the swapped card.
+  const [init] = useState(initial);
+  const [swappedFrom, setSwappedFrom] = useState(init.swappedFrom);
   const [hfId, setHfId] = useState(init.hfId);
   const [arch, setArch] = useState<ModelArch | null>(init.hfId === HERO.hfId ? { ...HERO } : null);
   const [meta, setMeta] = useState<ResolvedMeta | null>(
@@ -77,7 +81,9 @@ export function VllmPage() {
 
   /** Read a model from the Hub (or the bundled list) and put it on the page. */
   function load(id: string) {
+    const current = modelRequest.begin();
     resolveModel(id).then((r) => {
+      if (!current()) return;
       setHfId(id);
       setMeta({
         source: r.source, gated: r.gated, modelType: r.modelType, isMoE: r.isMoE,
@@ -208,13 +214,14 @@ export function VllmPage() {
                   )}
                   onChange={(id) => {
                     setGpuId(id);
+                    setSwappedFrom(null);
                     setMigId("");
                     setLay("");
                   }}
                 />
-                {init.swappedFrom && (
+                {swappedFrom && (
                   <p className="mt-1 text-[11px] text-warn">
-                    {t("vllm.noMetal", { gpu: init.swappedFrom })}
+                    {t("vllm.noMetal", { gpu: swappedFrom })}
                   </p>
                 )}
               </Field>

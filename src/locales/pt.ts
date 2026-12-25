@@ -32,6 +32,7 @@ const pt = {
   "model.badge.base": "config. do modelo base",
   "model.badge.bundled": "BD integrado",
   "model.badge.manual": "manual",
+  "model.badge.gated": "restrito",
   "model.params": "{n} parâmetros",
   "model.heads": "cabeças",
 
