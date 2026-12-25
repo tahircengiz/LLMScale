@@ -18,6 +18,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { FEED_CATEGORIES, validatePost, type FeedCategory, type FeedPost } from "../src/lib/feed.ts";
 import { KNOWN_MODELS } from "../src/lib/models.ts";
+import { SITE_URL } from "../src/lib/site.ts";
 import { FEED_LANGS, LANG_META, type FeedLang as Lang } from "../src/lib/langs.ts";
 import { article, CSS as FEED_CSS, type RenderCtx } from "../scripts/feedRender.ts";
 import { esc, SHELL_CSS, THEME_BOOT } from "../scripts/shell.ts";
@@ -31,7 +32,7 @@ const GATE = process.env.NEWSROOM_GATE ?? "";
 const MODE = (["off", "local", "live"].includes(process.env.PUBLISH_MODE ?? "") ? process.env.PUBLISH_MODE : "off") as PublishMode;
 const REPO = process.env.REPO_DIR ?? fileURLToPath(new URL("..", import.meta.url));
 const BRANCH = process.env.PUBLISH_BRANCH ?? "main";
-const SITE = process.env.SITE_URL ?? "https://tahircengiz.github.io/LLMScale/";
+const SITE = process.env.SITE_URL ?? SITE_URL;
 const DB = process.env.NEWSROOM_DB ?? fileURLToPath(new URL("./data/newsroom.db", import.meta.url));
 /** Claude Opus 5.5 list prices, for the running cost estimate: $ per million tokens. */
 const PRICE = { input: Number(process.env.PRICE_INPUT ?? 4), output: Number(process.env.PRICE_OUTPUT ?? 20) };

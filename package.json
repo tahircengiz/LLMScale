@@ -42,6 +42,9 @@
     "test:regression": "node scripts/test-regression.ts",
     "vllm:watch": "node scripts/vllm-watch.ts",
     "indexnow": "node scripts/indexnow.ts",
+    "domain:set": "node scripts/set-domain.ts",
+    "domain:verify": "node scripts/verify-domain.ts",
+    "test:site": "node scripts/test-site.ts",
     "newsroom": "node newsroom/cli.ts",
     "test:all": "for f in scripts/test-*.ts; do echo \"== $f\"; node \"$f\" > /dev/null || { node \"$f\" | grep FAIL; exit 1; }; done && echo \"ALL SUITES PASS\""
   },

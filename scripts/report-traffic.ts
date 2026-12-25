@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { buildReport, surfaceOf, SIZING_SURFACE, type Report, type Row, type Tally } from "./traffic.ts";
 import { renderEmailHtml } from "./emailReport.ts";
 import { HERO_MODEL_ID } from "../src/lib/models.ts";
+import { PRODUCTION_HOSTS } from "../src/lib/site.ts";
 
 // Purely historical, newest first. The app opens on nothing now, so it has no
 // current default to list — but a report spanning the change still has to
@@ -23,10 +24,10 @@ import { HERO_MODEL_ID } from "../src/lib/models.ts";
 // the page that writes it: `h100-80` is the vLLM helper's own default, but on
 // the sizing page it is an ordinary card a visitor picked, and matching it
 // globally deleted one of the most plausible real answers from the report.
-// Where the site actually lives. Anything reporting from somewhere else is a
-// local preview, a file:// open or a fork — never a visitor. Keep in step with
-// the `data-domains` attribute on the pages and with index.html's canonical URL.
-const PRODUCTION_HOST = "tahircengiz.github.io";
+// Where the site lives (current + historical hosts so reports spanning a custom
+// domain cutover never drop pre-migration traffic). Anything else is a local
+// preview, a file:// open or a fork — never a visitor.
+const ALLOWED_HOSTS = new Set(PRODUCTION_HOSTS);
 
 const DEFAULTS = [
   // Retired: the sizing page opened on these until it went blank on 2026-09-07.
@@ -305,14 +306,14 @@ const rows: Row[] = demo ? demoRows() : JSON.parse(readFileSync(inPath!, "utf8")
 // machine share one session id — three of them did — and dropping whole
 // sessions would throw away the real half. Rows with no hostname at all are
 // kept: an export that does not select the column must still work.
-const kept = rows.filter((r) => r.hostname == null || r.hostname === PRODUCTION_HOST);
+const kept = rows.filter((r) => r.hostname == null || ALLOWED_HOSTS.has(r.hostname));
 const dropped = rows.length - kept.length;
 const report = buildReport(kept, DEFAULTS);
 
 // Never silently: a rising count here means the tracker is reporting from
 // somewhere it should not, which is worth knowing rather than quietly cleaning.
 if (dropped > 0) {
-  console.error(`note: dropped ${dropped} event(s) not from ${PRODUCTION_HOST} (local previews, file:// opens, forks)`);
+  console.error(`note: dropped ${dropped} event(s) not from ${PRODUCTION_HOSTS.join(", ")} (local previews, file:// opens, forks)`);
 }
 
 // Markdown goes to stdout so the weekly job can pipe it straight at the mailer.

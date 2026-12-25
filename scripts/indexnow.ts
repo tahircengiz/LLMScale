@@ -12,7 +12,9 @@
 // submits also controls the site. Kept in the site's folder, it covers the URLs
 // under that folder and no others (https://www.indexnow.org/documentation, option 2).
 
-export const SITE = "https://tahircengiz.github.io/LLMScale/";
+import { SITE_URL } from "../src/lib/site.ts";
+
+export const SITE = SITE_URL;
 export const INDEXNOW_KEY = "4b648d39cb39cc439c70c6686ef33161";
 const KEY_URL = `${SITE}${INDEXNOW_KEY}.txt`;
 const ENDPOINT = "https://api.indexnow.org/indexnow";

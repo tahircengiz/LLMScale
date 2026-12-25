@@ -8,6 +8,7 @@ import { PAGE_META } from "../src/lib/pageMeta.ts";
 import { DEFAULT_LANG, ENABLED_LANGS, LANG_META } from "../src/lib/langs.ts";
 import { CONCEPT_FILES, FEATURED_GPU_IDS } from "../src/lib/staticPages.ts";
 import { SOURCE_URLS } from "../src/lib/sources.ts";
+import { IS_CUSTOM_DOMAIN, SITE_HOST, SITE_URL } from "../src/lib/site.ts";
 import { INDEXNOW_KEY, SITE } from "./indexnow.ts";
 import { TASKS } from "../src/lib/fit.ts";
 import { PRIORITIES, VLLM_TASKS } from "../src/lib/vllm.ts";
@@ -120,7 +121,7 @@ check("every arrival is counted, blank or not", page.includes('track("landed"'))
 // local disk path into the live stats, and `surfaceOf` mapped it to a real
 // surface, so it was indistinguishable from a visit. Every localhost preview
 // landed in production traffic the same way.
-const TRACKER_HOST = "tahircengiz.github.io";
+const TRACKER_HOST = SITE_HOST;
 const entries = readdirSync(".").filter((f) => f.endsWith(".html"));
 const tracked = entries.filter((f) => read(f).includes("stats.delix.dev"));
 const ungated = tracked.filter((f) => !read(f).includes(`data-domains="${TRACKER_HOST}"`));
@@ -129,7 +130,14 @@ check("and the tracker is on every entry", tracked.length === entries.length,
   `${tracked.length} of ${entries.length}`);
 // The canonical URL is where that host name comes from; if the site moves to a
 // custom domain and this is not moved with it, the stats go silent.
-check("the gated host matches the canonical URL", read("index.html").includes(`https://${TRACKER_HOST}/`));
+check("the gated host matches the canonical URL", read("index.html").includes(`href="${SITE_URL}"`));
+const badCanonical = entries.filter((f) => !read(f).includes(`<link rel="canonical" href="${SITE_URL}`));
+check("every entry's canonical URL matches src/lib/site.ts", badCanonical.length === 0, badCanonical.join(", "));
+check("robots.txt declares the canonical sitemap", read("public/robots.txt").includes(`Sitemap: ${SITE_URL}sitemap.xml`));
+const hasCname = existsSync(new URL("public/CNAME", root));
+check("public/CNAME matches custom-domain mode",
+  IS_CUSTOM_DOMAIN ? hasCname && read("public/CNAME").trim() === SITE_HOST : !hasCname,
+  IS_CUSTOM_DOMAIN ? SITE_HOST : "none (github.io)");
 
 // The glass theme styles the selected card through aria-pressed, which only
 // works while GpuFit actually sets it.

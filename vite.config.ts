@@ -4,10 +4,10 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { ENABLED_LANGS, LANG_META } from "./src/lib/langs.ts";
+import { SITE_BASE } from "./src/lib/site.ts";
 
-// `base` must match the GitHub Pages sub-path (https://<user>.github.io/<repo>/).
-// Override with VITE_BASE for a custom domain (set VITE_BASE=/ for the root).
-const base = process.env.VITE_BASE ?? "/LLMScale/";
+// `base` comes from src/lib/site.ts (override with VITE_BASE for previews).
+const base = process.env.VITE_BASE ?? SITE_BASE;
 
 // The app's footer links to the news feed only once it has a post: until then
 // scripts/genFeed.ts writes no feed pages, and the link would lead nowhere.

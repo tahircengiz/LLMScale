@@ -1,77 +1,63 @@
-# Custom Domain Migration Plan (e.g. `llmscale.dev`)
+# Custom Domain & Search Console Migration Runbook
 
-## Why Migrate Off `tahircengiz.github.io/LLMScale/`
+## 1. Verified Domain Availability (checked 2026-12-23 via DNS + RDAP)
 
-The December 2026 Umami traffic audit revealed why Bing/DuckDuckGo/ChatGPT send engaged visitors while **Google organic human traffic is near zero**:
+| Candidate | Status | Notes |
+|---|---|---|
+| `llmscale.dev` | **TAKEN** | Registered 2026-03-31 (DNSimple) — do not plan around it |
+| `llmscale.com` | **TAKEN** | Parked for resale on Afternic (`ns1/ns2.afternic.com`) |
+| **`llmscale.delix.dev`** | **OWNED (Ready Today)** | Under your Cloudflare-managed `delix.dev` zone (`laylah/martin.ns.cloudflare.com`); $0 cost, instant CNAME + DNS TXT GSC verification, first-party same-site with `stats.delix.dev` |
+| **`llmscale.app`** | **Likely Available** | Google Registry RDAP 404; enforces HTTPS (HSTS preload), clean standalone product brand |
+| **`llm-scale.dev`** | **Likely Available** | Google Registry RDAP 404; standalone `.dev` fallback |
 
-1. **Root `robots.txt` is 404:** Crawlers only fetch `https://<host>/robots.txt`. Under a GitHub Pages project subfolder (`/LLMScale/`), `public/robots.txt` is published at `/LLMScale/robots.txt` and ignored by Googlebot, so `Sitemap:` is never auto-discovered.
-2. **Brand & Domain Trust:** Top-ranking competitors for `"LLM VRAM calculator"` use dedicated domains (`llmvramcalculator.com`, `willitrunai.com`, `llmconfigurator.com`), whereas a personal `github.io` project folder starts with zero domain authority and no clean root URL.
-3. **Clean URLs & Shared Links:** Shorter shareable URLs (`https://llmscale.dev/?m=...`) improve click-through rates on HN, Reddit, Hugging Face, and Teams/Slack.
+## 2. Single Source of Truth in Codebase
 
----
+All host/base/canonical settings are centralized via `src/lib/site.ts` and guarded by `scripts/test-invariants.ts` + `scripts/test-site.ts`:
 
-## Pre-Migration Checklist
+- `src/lib/site.ts` — `SITE_HOST`, `SITE_BASE`, `SITE_URL`, `IS_CUSTOM_DOMAIN`, `HISTORICAL_HOSTS`, `PRODUCTION_HOSTS`
+- Wired automatically into: `vite.config.ts`, `scripts/indexnow.ts`, `scripts/report-traffic.ts`, `scripts/test-invariants.ts`, `newsroom/panel.ts`, `newsroom/collect.ts`
 
-- [ ] Register domain (recommended: `llmscale.dev` or `llmscale.com`; avoid `.io` if cost matters — `.dev` enforces HTTPS via HSTS preload, which matches GitHub Pages HTTPS).
-- [ ] Verify the domain in **Google Search Console** (Domain property via DNS TXT record) AND **Bing Webmaster Tools**.
-- [ ] Decide DNS host (Cloudflare DNS-only / grey-cloud is recommended for GitHub Pages APEX + `www`, or proxied if Cloudflare Page Rules / Analytics are desired — note GitHub Pages TLS issuance requires DNS-only during initial cert provisioning).
+## 3. One-Command Cutover Tooling
 
----
+```bash
+# Preview every file change + exact DNS records (writes nothing):
+npm run domain:set -- llmscale.delix.dev
+# or:
+npm run domain:set -- llmscale.app
 
-## DNS & GitHub Pages Configuration
+# Apply atomically across src/lib/site.ts, all 12 .html entries, public/robots.txt, and public/CNAME:
+npm run domain:set -- <chosen-domain> --apply
 
-1. **DNS records** (for apex `llmscale.dev`):
-   - `A` records pointing to GitHub Pages IPs:
-     - `185.199.108.153`
-     - `185.199.109.153`
-     - `185.199.110.153`
-     - `185.199.111.153`
-   - `AAAA` records (optional, recommended):
-     - `2606:50c0:8000::153` .. `2606:50c0:8003::153`
-   - `CNAME` for `www` → `tahircengiz.github.io.`
-2. **GitHub repository settings**:
-   - Add `public/CNAME` containing a single line: `llmscale.dev`
-   - In GitHub → Settings → Pages → Custom domain: set `llmscale.dev` and enable **Enforce HTTPS**.
-   - GitHub Pages automatically issues **HTTP 301 redirects** from `https://tahircengiz.github.io/LLMScale/*` → `https://llmscale.dev/*` once the custom domain is configured on the repository!
+# Validate locally before deploy:
+npm run typecheck && npm run test:all && npm run build
 
----
+# Verify live DNS, HTTPS, root /robots.txt, sitemap, llms-full.txt, IndexNow key & legacy 301:
+npm run domain:verify -- https://<chosen-domain>/ --check-legacy-redirect
 
-## Repository Changes Required (Exact File List)
+# Roll back cleanly to GitHub Pages if ever needed:
+npm run domain:set -- --revert-github --apply
+```
 
-Every place in the codebase that currently hardcodes `tahircengiz.github.io` or `/LLMScale/` (verified against `scripts/test-invariants.ts`):
+## 4. Cutover Sequence (Zero Downtime, Zero History Loss)
 
-1. **`public/CNAME`** (new file):
-   ```
-   llmscale.dev
-   ```
-2. **`vite.config.ts`**:
-   - Change `base` from `"/LLMScale/"` to `"/"`.
-3. **All 12 root `.html` entries** (`index.html`, `anatomy.html`, `compare.html`, `config.html`, `decode.html`, `fit.html`, `gpu-compare.html`, `learn.html`, `plan.html`, `serving.html`, `train.html`, `vllm.html`):
-   - Update `data-domains="tahircengiz.github.io"` → `data-domains="llmscale.dev"` on the Umami `<script>` tag.
-   - Update `<link rel="canonical">`, `og:url`, `og:image`, `twitter:image`, and `index.html` JSON-LD `url` from `https://tahircengiz.github.io/LLMScale/...` → `https://llmscale.dev/...`.
-4. **`public/robots.txt`**:
-   - Update `Sitemap: https://llmscale.dev/sitemap.xml` (now served at root `/robots.txt`!).
-5. **`scripts/indexnow.ts`**:
-   - Update `export const SITE = "https://llmscale.dev/";`
-6. **`scripts/test-invariants.ts`**:
-   - Update `const TRACKER_HOST = "llmscale.dev";`
-7. **`scripts/report-traffic.ts` & `docs/traffic-report.md`**:
-   - Update `PRODUCTION_HOST` to accept both the historical host and new host (e.g. `const PRODUCTION_HOSTS = new Set(["llmscale.dev", "tahircengiz.github.io"]);`) so multi-month reports spanning the migration never drop pre-migration rows!
-8. **Homelab Umami & Weekly Report (`dell5520` + `gtr9`)**:
-   - In Umami (`stats.lab.delix.dev`), update the website's `domain` to `llmscale.dev` (same `website_id`: `22ee565e-f235-43fe-bd5e-3b693cbf86ca`, so full history is preserved!).
-   - In `gtr9:~/projects/infra-llmscale-report/run.sh`, update the SQL filter to `e.hostname in ('llmscale.dev', 'tahircengiz.github.io')` and add `s.screen, s.os, s.browser, s.language` to the `SELECT` so the upgraded bot filter works on the weekly digest.
-9. **External pointers**:
-   - Update GitHub repository "Website" field, `README.md`, `docs/launch-post.md`, and Hugging Face Space links to `https://llmscale.dev/`.
-
----
-
-## Post-Migration Verification
-
-1. Run `npm run typecheck && npm run test:all && npm run build`.
-2. Deploy to `gh-pages` and verify:
-   - `curl -I https://tahircengiz.github.io/LLMScale/` returns `301` → `https://llmscale.dev/`.
-   - `curl -s https://llmscale.dev/robots.txt` returns `200` with `Sitemap: https://llmscale.dev/sitemap.xml`.
-   - `curl -s https://llmscale.dev/sitemap.xml | head` lists `https://llmscale.dev/...` URLs.
-   - Open `https://llmscale.dev/` in a browser and confirm `POST https://stats.delix.dev/u/e` fires `200`.
-3. Submit `https://llmscale.dev/sitemap.xml` in **Google Search Console** and **Bing Webmaster Tools**.
-4. Run `npm run indexnow -- --send` to push all URLs immediately to IndexNow.
+1. **Pre-create DNS (Cloudflare, DNS-only / grey cloud first):**
+   - For **`llmscale.delix.dev`**: `CNAME` `llmscale` → `tahircengiz.github.io.` (DNS only)
+   - For **`llmscale.app`** (apex): 4× GitHub Pages `A` records (`185.199.108.153`..`111.153`), 4× `AAAA` records (`2606:50c0:8000::153`..`8003::153`), plus `CNAME` `www` → `tahircengiz.github.io.`
+2. **Apply repo changes & deploy:**
+   - `npm run domain:set -- <chosen-domain> --apply`
+   - `npm run typecheck && npm run test:all && npm run build`
+   - Commit & push `main`, then `npm run deploy` (`gh-pages`).
+3. **Bind GitHub Pages custom domain & HTTPS:**
+   - `gh api -X PUT repos/tahircengiz/LLMScale/pages -f cname=<chosen-domain> -F https_enforced=true`
+   - GitHub Pages automatically issues **HTTP 301** from `https://tahircengiz.github.io/LLMScale/*` → `https://<chosen-domain>/*`.
+4. **Verify live endpoints:**
+   - `npm run domain:verify -- https://<chosen-domain>/ --check-legacy-redirect`
+5. **Preserve Umami analytics continuity (no data loss):**
+   - In Umami (`stats.lab.delix.dev`), update website domain to `<chosen-domain>` while keeping the same `website_id` (`22ee565e-f235-43fe-bd5e-3b693cbf86ca`).
+   - On GTR9 (`~/projects/infra-llmscale-report/`): copy updated `src/lib/site.ts` and `scripts/report-traffic.ts`, and change `run.sh` SQL filter from `e.hostname = '${HOST}'` to `e.hostname in ('<chosen-domain>', 'tahircengiz.github.io')`.
+6. **Search Engines:**
+   - **Google Search Console**: Verify Domain Property via DNS TXT record → Submit `https://<chosen-domain>/sitemap.xml` → Inspect home + 2 key model guides (`/models/qwen3.8-27b.html`, `/models/gemma-4-31b.html`).
+   - **Bing Webmaster Tools**: Verify via DNS TXT (or import from GSC) → Submit `https://<chosen-domain>/sitemap.xml`.
+   - **IndexNow**: Run `npm run indexnow -- --send`.
+7. **External pointers:**
+   - Update GitHub repository Homepage URL (`gh repo edit tahircengiz/LLMScale --homepage https://<chosen-domain>/`), `README.md`, `docs/launch-post.md`, and Hugging Face Space links.

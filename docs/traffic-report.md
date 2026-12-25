@@ -125,7 +125,10 @@ in as a page. It cannot be cleaned up afterwards by dropping sessions, because
 real browsing from the same machine land under the *same* session id, and three
 sessions are blended that way. The filter has to be per event, before anything
 is aggregated per session. `report-traffic.ts` applies the same filter again as
-a backstop and prints what it dropped.
+a backstop and prints what it dropped. List every host the site has served from,
+the same ones as `PRODUCTION_HOSTS` in `src/lib/site.ts`: after a domain move the
+old host still holds the earlier visits. Until there is a custom domain, the
+placeholder matches nothing and can stay.
 
 ```sql
 SELECT json_agg(t) FROM (
@@ -135,7 +138,7 @@ SELECT json_agg(t) FROM (
   FROM   website_event e
   JOIN   session s ON s.session_id = e.session_id
   WHERE  e.website_id = '<your website id>'
-    AND  e.hostname = 'tahircengiz.github.io'
+    AND  e.hostname IN ('tahircengiz.github.io', '<your custom domain>')
     AND  e.created_at >= now() - interval '30 days'
   ORDER  BY e.created_at
 ) t;

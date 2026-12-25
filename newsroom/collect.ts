@@ -2,12 +2,13 @@
 // of it, so tomorrow's run does not see today's items as new.
 
 import { parseFeed, parseHfModels, parseHn, type RawItem } from "./feeds.ts";
+import { SITE_URL } from "../src/lib/site.ts";
 import { keepsRelease, passesPrefilter, relevance } from "./relevance.ts";
 import { SOURCES, type Source } from "./sources.ts";
 import type { Store } from "./store.ts";
 import { clip, hfRepoOf, htmlToText, links, mainHtml } from "./text.ts";
 
-export const USER_AGENT = "LLMScale-newsroom/0.1 (+https://tahircengiz.github.io/LLMScale/feed/)";
+export const USER_AGENT = `LLMScale-newsroom/0.1 (+${SITE_URL}feed/)`;
 
 export async function fetchText(url: string, timeoutMs = 20_000): Promise<string> {
   const res = await fetch(url, { headers: { "user-agent": USER_AGENT, accept: "*/*" }, signal: AbortSignal.timeout(timeoutMs), redirect: "follow" });
