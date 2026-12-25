@@ -255,13 +255,13 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="ph"><b>LLMScale</b><span aria-hidden="true">·</span><time datetime="2026-10-20T05:38:45Z" data-full>Oct 20, 2026, 05:38 UTC</time><span aria-hidden="true">·</span><span class="cat">Model</span></div>
 <h1 class="lead">Unsloth opens GGUF repo for DeepSeek-V4.1-Flash-1017; quants not yet posted</h1>
 <p>Unsloth has opened a Hugging Face repo for GGUF builds of DeepSeek-V4.1-Flash-1017, an MIT-licensed minor update to DeepSeek-V4.1-Flash with reported gains in reasoning, coding and agentic tasks. The page says the quants are not posted yet.</p>
-<p>LLMScale estimates 748.49B parameters, about 17B active per token (MoE). For one user at 8,192 tokens of context: 505.6 GiB at FP8 (4× B200) and 271.0 GiB at INT4, enough for a 512GB M3 Ultra. Recommended context is 1M tokens.</p>
+<p>LLMScale estimates 748.49B parameters, about 17B active per token (MoE). For one user at 8,192 tokens of context: 517.8 GiB at FP8 (4× B200) and 277.5 GiB at INT4, enough for a 512GB M3 Ultra. Recommended context is 1M tokens.</p>
 <p class="tags">#deepseek #gguf #moe #quantization</p>
 <figure class="mem">
 <figcaption>DeepSeek-V4.1-Flash-1017-GGUF · 748.49B parameters · 8k context, one user</figcaption>
 <table>
 <thead><tr><th scope="col">Precision</th><th scope="col">Memory</th><th scope="col">Fits on</th></tr></thead>
-<tbody><tr><th scope="row">BF16</th><td><span class="meter" aria-hidden="true"><span style="width:100%"></span></span>1006.1 GiB</td><td>7× <a href="/LLMScale/gpus/b200-192.html">B200 180GB</a></td></tr><tr><th scope="row">FP8</th><td><span class="meter" aria-hidden="true"><span style="width:50%"></span></span>505.6 GiB</td><td>4× <a href="/LLMScale/gpus/b200-192.html">B200 180GB</a></td></tr><tr><th scope="row">INT4</th><td><span class="meter" aria-hidden="true"><span style="width:27%"></span></span>271.0 GiB</td><td><a href="/LLMScale/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></td></tr></tbody>
+<tbody><tr><th scope="row">BF16</th><td><span class="meter" aria-hidden="true"><span style="width:100%"></span></span>1030.6 GiB</td><td>8× <a href="/LLMScale/gpus/b200-192.html">B200 180GB</a></td></tr><tr><th scope="row">FP8</th><td><span class="meter" aria-hidden="true"><span style="width:50%"></span></span>517.8 GiB</td><td>4× <a href="/LLMScale/gpus/b200-192.html">B200 180GB</a></td></tr><tr><th scope="row">INT4</th><td><span class="meter" aria-hidden="true"><span style="width:27%"></span></span>277.5 GiB</td><td><a href="/LLMScale/gpus/apple-m3ultra-512.html">Apple M3 Ultra (512GB)</a></td></tr></tbody>
 </table>
 <p class="memnote">FP16 KV cache and vLLM's overhead on each device at its defaults. “Fits on”: the smallest device that holds it alone, or how many of the largest it takes. <a href="/LLMScale/?m=unsloth%2FDeepSeek-V4.1-Flash-1017-GGUF">Change the context, users or GPU in the calculator</a></p>
 </figure>
