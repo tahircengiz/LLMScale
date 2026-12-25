@@ -65,6 +65,8 @@ export interface HfModelInfo {
   usedStorage?: number;
   /** Bytes in the repository's top-level safetensors weight files. */
   weightFileBytes?: number;
+  /** Bytes in its top-level PyTorch weights (pytorch_model.bin, or its shards). */
+  binFileBytes?: number;
   /** The repository's file names. */
   files?: string[];
   /** Bytes in its model.safetensors.index.json, when it has one. */
@@ -212,6 +214,9 @@ export async function fetchModelInfo(hfId: string): Promise<HfModelInfo> {
     files: Array.isArray(d?.siblings) ? d.siblings.map((x: any) => String(x.rfilename)) : undefined,
     weightFileBytes: Array.isArray(d?.siblings)
       ? weightFileBytes(d.siblings.map((x: any) => ({ name: String(x.rfilename), size: x.size })))
+      : undefined,
+    binFileBytes: Array.isArray(d?.siblings)
+      ? d.siblings.reduce((a: number, x: any) => a + (/^pytorch_model(-\d+-of-\d+)?\.bin$/.test(x?.rfilename) && typeof x.size === "number" ? x.size : 0), 0)
       : undefined,
     indexBytes: Array.isArray(d?.siblings)
       ? d.siblings.find((x: any) => x?.rfilename === "model.safetensors.index.json" && typeof x.size === "number")?.size
@@ -481,18 +486,55 @@ function dtypeFromQuantConfig(q: any): Dtype | null {
   return null;
 }
 
+/** The precision a GGUF repo's name gives its files. Q8_0 takes 8.5 bits a parameter,
+ *  F16 and F32 are not quantized. Q6_K (6.6 bits) and Q5_K_M (5.7) fall between the two
+ *  sizes there are: they count as INT8, because at INT4's 4.25 bits a model that does
+ *  not fit would be said to. The smallest one counts when the name lists several. */
+function dtypeFromGgufTag(s: string): Dtype | null {
+  const bits = [...s.matchAll(/(?:^|[-_.\/])i?q([1-8])(?=[-_.]|$)/g)].map((m) => Number(m[1]));
+  if (bits.length) return Math.min(...bits) >= 5 ? "int8" : "int4";
+  const float = /(?:^|[-_.\/])(bf16|f16|fp16|f32|fp32)(?=[-_.]|$)/.exec(s)?.[1];
+  return float ? (float === "bf16" ? "bf16" : float.endsWith("16") ? "fp16" : "fp32") : null;
+}
+
 /** Detect quantization from the repo id (GGUF / name-tagged repos). */
 function dtypeFromName(id: string): Dtype | null {
   const s = id.toLowerCase();
   if (/fp8/.test(s)) return "fp8";
+  if (/gguf/.test(s) && !/fp4/.test(s)) {
+    const gguf = dtypeFromGgufTag(s);
+    if (gguf) return gguf;
+  }
   if (/(nvfp4|mxfp4|fp4|w4a16|awq|gptq|[-_.]int4|4[-_.]?bit|gguf|q4|q3|q2)/.test(s)) return "int4";
   if (/(w8a8|w8a16|[-_.]int8|8[-_.]?bit|q8)/.test(s)) return "int8";
   return null;
 }
 
+/** Families vLLM refuses to run in FP16 (vllm/config/model.py, _FLOAT16_NOT_SUPPORTED_MODELS). */
+const NO_FP16 = new Set(["gemma2", "gemma3", "gemma3_text", "glm4"]);
+
+/** The precision vLLM 0.31.0 loads float32 weights in under --dtype auto
+ *  (_resolve_auto_dtype): FP16 for a pooling model, else BF16, the first type its
+ *  platform supports. A model pools when it is a Sentence Transformers repo or its
+ *  class says so (_get_default_runner_type, _SUFFIX_TO_DEFAULTS). */
+function downcastFloat32(cfg: any, files?: string[]): Dtype {
+  const cls = String(cfg?.architectures?.[0] ?? "");
+  const pools =
+    files?.includes("modules.json") ||
+    (!/(ForCausalLM|ForConditionalGeneration|ChatModel|LMHeadModel)$/.test(cls) &&
+      /(ForTextEncoding|Classification|ForRewardModeling|Model)$/.test(cls));
+  return pools && !NO_FP16.has(String(cfg?.model_type ?? "")) ? "fp16" : "bf16";
+}
+
+/** The dtype a config declares: torch_dtype, or dtype as Transformers v5 writes it. */
+function configDtype(cfg: any): string {
+  const t = cfg?.text_config;
+  return String(t?.torch_dtype ?? t?.dtype ?? cfg?.torch_dtype ?? cfg?.dtype ?? "").toLowerCase();
+}
+
 /** Effective weight precision to preselect in the sizing controls. Priority:
  * quantization_config → repo-id tag → torch_dtype → safetensors dtype. */
-function detectWeightDtype(id: string, cfg: any, paramDtype?: string): Dtype | undefined {
+function detectWeightDtype(id: string, cfg: any, paramDtype?: string, files?: string[]): Dtype | undefined {
   // A GGUF repo ships its base model's config, FP8 quantization block and all; its
   // files are the GGUF quant its name says (DeepSeek-V3-0324-GGUF came out at 671 GB).
   if (/gguf/i.test(id)) {
@@ -504,16 +546,17 @@ function detectWeightDtype(id: string, cfg: any, paramDtype?: string): Dtype | u
   if (fromQ) return fromQ;
   const fromName = dtypeFromName(id);
   if (fromName) return fromName;
-  const td = String(cfg?.text_config?.torch_dtype ?? cfg?.torch_dtype ?? "").toLowerCase();
+  const td = configDtype(cfg);
   if (td.includes("bfloat16")) return "bf16";
   if (td.includes("float16")) return "fp16";
   if (td.includes("float8")) return "fp8";
-  if (td.includes("float32")) return "fp32";
+  if (td.includes("float32")) return downcastFloat32(cfg, files);
   const pd = String(paramDtype ?? "").toLowerCase();
   if (pd.includes("bf16") || pd.includes("bfloat16")) return "bf16";
   if (pd === "f16" || pd.includes("float16") || pd === "fp16") return "fp16";
   if (pd.includes("f8") || pd.includes("fp8")) return "fp8";
   if (pd === "i8" || pd === "int8") return "int8";
+  if (pd === "f32" && cfg) return downcastFloat32(cfg, files);
   return undefined;
 }
 
@@ -627,6 +670,22 @@ export function ownRuntime(cfg: any, pipelineTag: string | undefined): string | 
   return named.some((x) => GENERATOR.test(x)) ? undefined : cls;
 }
 
+/** Whether a repo ships a PEFT adapter's files. Not proof that it is only an adapter:
+ *  some hold the merged model beside it (don0ox1/Qwen3-8B-Roleplay-CN-v7), so the
+ *  parameter count decides (resolveModel). */
+const hasAdapterFiles = (info: HfModelInfo | null) =>
+  Boolean(info?.files?.some((f) => f === "adapter_config.json" || /^adapter_model\./.test(f)));
+
+/** Parameters in a repo's top-level PyTorch weights, for one the Hub gives no count for
+ *  (BAAI/bge-m3 has no safetensors): their bytes over the declared precision's. 0 when
+ *  the config declares none, or the weights are quantized. */
+function paramsFromBin(info: HfModelInfo | null, cfg: any): number {
+  const bytes = info?.binFileBytes;
+  const td = configDtype(cfg);
+  const per = td.includes("float32") ? 4 : td.includes("float16") ? 2 : 0;
+  return bytes && per && !(cfg?.quantization_config ?? cfg?.text_config?.quantization_config) ? Math.round(bytes / per) : 0;
+}
+
 /**
  * Full resolution pipeline:
  *  1. metadata (param count, gated) — always works
@@ -634,6 +693,11 @@ export function ownRuntime(cfg: any, pipelineTag: string | undefined): string | 
  *  3. bundled DB fallback — covers popular gated models
  */
 export async function resolveModel(hfId: string): Promise<ResolvedModel> {
+  return resolveFrom(hfId, []);
+}
+
+/** `adapters`: the adapter repos that led here, so two that name each other end. */
+async function resolveFrom(hfId: string, adapters: string[]): Promise<ResolvedModel> {
   const known = findKnownByHfId(hfId);
   const [info, cfg] = await Promise.all([
     fetchModelInfo(hfId).catch(() => null),
@@ -641,16 +705,28 @@ export async function resolveModel(hfId: string): Promise<ResolvedModel> {
   ]);
 
   const gated = info?.gated ?? Boolean(known?.gated);
-  const numParams =
-    info?.numParams ?? known?.numParams ?? paramsFromName(hfId) ?? 0;
+  let numParams =
+    info?.numParams ?? known?.numParams ?? (paramsFromName(hfId) || paramsFromBin(info, cfg));
   const tags = info?.tags ?? [];
   const pipelineTag = info?.pipelineTag;
-  const weightDtype = detectWeightDtype(hfId, cfg, info?.paramDtype);
+  const weightDtype = detectWeightDtype(hfId, cfg, info?.paramDtype, info?.files);
   const hfQuant = info?.files?.includes("hf_quant_config.json") ? await fetchHfQuantConfig(hfId) : null;
   const kvDtype = detectKvDtype(cfg, hfQuant);
   const security = info
     ? buildSecuritySummary({ repoStatus: info.securityRepoStatus, files: info.files, cfg, gated })
     : undefined;
+
+  // An adapter is served on its base model, so it is sized as the base: the Hub's count
+  // is the adapter's own 50M parameters (dymoo's Qwen4-35B LoRA came out at 0.09 GiB).
+  // One that counts half the base or more holds the merged model.
+  if (info?.baseModel && hasAdapterFiles(info) && !adapters.includes(info.baseModel.toLowerCase())) {
+    const base = await resolveFrom(info.baseModel, [...adapters, hfId.toLowerCase()]);
+    const whole = base.numParams || paramsFromName(hfId);
+    if (!info.numParams || info.numParams < whole / 2) {
+      if (base.arch) return { ...base, hfId, gated, source: "base", tags, pipelineTag, warningKey: "archFromBase", info, security };
+      numParams = whole;
+    }
+  }
 
   if (cfg) {
     const arch = archFromConfig(cfg, numParams || known?.numParams || 0);
@@ -709,7 +785,7 @@ export async function resolveModel(hfId: string): Promise<ResolvedModel> {
           isMoE: (modelType ?? "").includes("moe") || isMoEFromConfig(baseCfg) || known?.isMoE,
           tags,
           pipelineTag,
-          weightDtype: detectWeightDtype(hfId, baseCfg, info?.paramDtype),
+          weightDtype: detectWeightDtype(hfId, baseCfg, info?.paramDtype, info?.files),
           kvDtype: detectKvDtype(baseCfg),
           warningKey: "archFromBase",
           info,
@@ -785,7 +861,7 @@ export async function resolveModel(hfId: string): Promise<ResolvedModel> {
       isMoE: (modelType ?? "").includes("moe") || isMoEFromConfig(mirrorCfg),
       tags,
       pipelineTag,
-      weightDtype: detectWeightDtype(hfId, mirrorCfg, info?.paramDtype),
+      weightDtype: detectWeightDtype(hfId, mirrorCfg, info?.paramDtype, info?.files),
       kvDtype: detectKvDtype(mirrorCfg),
       warningKey: "archFromMirror",
       mirror: id,

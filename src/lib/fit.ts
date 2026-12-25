@@ -59,7 +59,7 @@ export function extractCaps(o: {
   const generative =
     !embedding &&
     !reranker &&
-    (pt === "text-generation" || pt === "image-text-to-text" || has("text-generation") || (!pt && !!o.arch));
+    (pt === "text-generation" || pt === "image-text-to-text" || pt === "any-to-any" || has("text-generation") || (!pt && !!o.arch));
 
   const instruct =
     has("conversational", "chat") ||
@@ -67,9 +67,11 @@ export function extractCaps(o: {
     nameHas(/-it$/) ||
     nameHas(/[-_/]it[-_/]/);
   const base = !instruct && nameHas(/[-_/]base([-_/.]|$)/);
-  const code = has("code") || tags.some((t) => t.includes("coder")) || nameHas(/cod(e|er|eqwen)/);
+  // "decoder" and "encoder" hold "coder"; OpenCoder and QwenCoder hold "encoder".
+  const codeWord = (s: string, re: RegExp) => re.test(s.replace(/decode|(^|[^pw])encode/g, " "));
+  const code = has("code") || tags.some((t) => codeWord(t, /coder/)) || codeWord(id, /code/);
   const math = has("math") || nameHas(/math/);
-  const reasoning = has("reasoning") || nameHas(/(r1|qwq|reason|think|distill|deepseek-r|[-_/]o1|[-_/]o3|grpo)/);
+  const reasoning = has("reasoning") || nameHas(/(r1(?!\d)|qwq|reason|think|distill|deepseek-r|[-_/]o1|[-_/]o3|grpo)/);
 
   const langCount = tags.filter((t) => LANG_CODES.has(t)).length;
   const multilingual = has("multilingual") || langCount >= 3 || nameHas(/multiling/);
@@ -179,12 +181,13 @@ function multiCrit(caps: Caps, weight: number): FitCriterion {
 }
 function edgeSizeCrit(caps: Caps, weight: number): FitCriterion {
   const b = caps.params / 1e9;
-  const score = b <= 3 ? 1 : b <= 8 ? 0.6 : b <= 14 ? 0.3 : 0.12;
+  // 0 is a size nobody knows, not the smallest one: neutral, as an unknown context is.
+  const score = b <= 0 ? 0.5 : b <= 3 ? 1 : b <= 8 ? 0.6 : b <= 14 ? 0.3 : 0.12;
   return { labelKey: "fit.crit.size", weight, score, status: st(score), msgKey: "fit.msg.edgeSize", vars: { params: fmtB(b) } };
 }
 function throughputCrit(caps: Caps, weight: number): FitCriterion {
   const b = caps.params / 1e9;
-  const score = caps.isMoE ? 1 : b <= 8 ? 0.8 : b <= 14 ? 0.55 : b <= 32 ? 0.35 : 0.18;
+  const score = caps.isMoE ? 1 : b <= 0 ? 0.5 : b <= 8 ? 0.8 : b <= 14 ? 0.55 : b <= 32 ? 0.35 : 0.18;
   return { labelKey: "fit.crit.efficiency", weight, score, status: st(score), msgKey: caps.isMoE ? "fit.msg.effMoE" : "fit.msg.effDense", vars: { params: fmtB(b) } };
 }
 

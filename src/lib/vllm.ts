@@ -40,6 +40,9 @@ export interface VllmInput {
    * name-based quant guess for the VRAM-fit sanity check so natively-quantized
    * models aren't sized as bf16. */
   weightDtype?: Dtype;
+  /** The precision the checkpoint turns its KV cache to by default (hf.ts,
+   *  detectKvDtype): NVIDIA's FP8 repos ship FP8, which --kv-cache-dtype auto follows. */
+  kvDtype?: Dtype;
   /** The tool and reasoning parsers the Serving Brief read from the chat template
    *  (serving.ts). Given, they win over the name-based guess below, so the two
    *  pages cannot name different parsers for one model. */
@@ -134,11 +137,12 @@ export function recommend(i: VllmInput): VllmRec {
   // V4 keeps DeepSeek's fp8_ds_mla rows: --kv-cache-dtype auto resolves to them on
   // that layout, and 16-bit is refused there (vllm/models/deepseek_v4/attention.py,
   // _resolve_dsv4_kv_cache_dtype); its vLLM recipe sets fp8 outright.
-  let kvDtype: Dtype = "fp16";
+  const fp8Default = !v4 && i.kvDtype === "fp8";
+  let kvDtype: Dtype = fp8Default ? "fp8" : "fp16";
   if (v4) {
     kvDtype = "fp8";
   } else if (i.priority === "accuracy") {
-    warnings.push({ key: "vllm.w.kvfull" });
+    warnings.push({ key: fp8Default ? "vllm.w.fp8acc" : "vllm.w.kvfull" });
   } else if (wantFp8Kv && longCtx) {
     warnings.push({ key: "vllm.w.fp8acc" });
     kvDtype = "fp8";
@@ -221,7 +225,7 @@ export function recommend(i: VllmInput): VllmRec {
     // deepseek_v4/sparse_mla.py) and the sizing assumes (calc.ts, V4_BLOCK). Without
     // it vLLM picks a size its backends share; the flag holds 256 on every platform.
     flags.push({ flag: "--block-size", value: "256", reasonKey: "vllm.r.blockV4" });
-  } else if (kvDtype === "fp8") {
+  } else if (kvDtype === "fp8" && !fp8Default) {
     flags.push({ flag: "--kv-cache-dtype", value: "fp8", reasonKey: "vllm.r.kvfp8" });
   }
 

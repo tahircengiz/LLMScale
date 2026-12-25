@@ -2959,7 +2959,8 @@
    "gated": false,
    "modelType": "gpt2",
    "numParams": 137022720,
-   "source": "config"
+   "source": "config",
+   "weightDtype": "bf16"
   },
   "weights": {
    "bf16": 274045440,
@@ -3973,6 +3974,330 @@
    "bf16": 52170660320,
    "fp8": 28628126960,
    "int4": 17592564447.5
+  }
+ },
+ "InternScience/Sage-A1.5-Q8_0-GGUF": {
+  "arch": {
+   "activeParams": 3458455726.8292694,
+   "attnLayers": 10,
+   "expertsPerToken": 8,
+   "headDim": 256,
+   "hiddenSize": 2048,
+   "maxContext": 262144,
+   "moeIntermediateSize": 512,
+   "numAttentionHeads": 16,
+   "numExperts": 256,
+   "numKeyValueHeads": 2,
+   "numLayers": 40,
+   "numParams": 35505251456,
+   "specParams": 841173969.1707317,
+   "stateBytesPerSeq": 64389120,
+   "stateLayers": 30,
+   "tieEmbeddings": false,
+   "vision": {
+    "hidden": 1152,
+    "patches": 65536,
+    "tokens": 16384
+   },
+   "vocabSize": 248320
+  },
+  "expertWeightsBf16": 64424509440,
+  "headDim": 256,
+  "kvPerToken": {
+   "bf16": 20480,
+   "fp8": 10240
+  },
+  "kvReserved": {
+   "bf16@131072": 2833121280,
+   "bf16@32768": 821821440,
+   "bf16@32768,tp2": 410910720,
+   "bf16@4096": 216268800,
+   "fp8@32768": 472186880
+  },
+  "resolution": {
+   "gated": false,
+   "isMoE": true,
+   "modelType": "qwen3_5_moe_text",
+   "numParams": 35505251456,
+   "source": "base",
+   "warningKey": "archFromBase",
+   "weightDtype": "int8"
+  },
+  "weights": {
+   "bf16": 69328154973.65854,
+   "fp8": 35681196206.82927,
+   "int4": 19909184284.878048,
+   "int8": 35681196206.82927
+  }
+ },
+ "dymoo/Qwen4-35B-A3B-Pi-Hermes-Concise-LoRA": {
+  "arch": {
+   "activeParams": 4276026836.0975647,
+   "attnLayers": 10,
+   "expertsPerToken": 8,
+   "headDim": 256,
+   "hiddenSize": 2048,
+   "lookupOnHost": true,
+   "lookupParams": 20480000000,
+   "maxContext": 1048576,
+   "moeIntermediateSize": 512,
+   "numAttentionHeads": 16,
+   "numExperts": 256,
+   "numKeyValueHeads": 2,
+   "numLayers": 40,
+   "numParams": 56823261843,
+   "specParams": 861613246.902439,
+   "stateBytesPerSeq": 32931840,
+   "stateLayers": 30,
+   "tieEmbeddings": false,
+   "vision": {
+    "hidden": 1152,
+    "patches": 65536,
+    "tokens": 16384
+   },
+   "vocabSize": 248320
+  },
+  "expertWeightsBf16": 64424509440,
+  "headDim": 256,
+  "kvPerToken": {
+   "bf16": 20480,
+   "fp8": 10240
+  },
+  "kvReserved": {
+   "bf16@131072": 2751856640,
+   "bf16@32768": 746455040,
+   "bf16@32768,tp2": 373227520,
+   "bf16@4096": 155975680,
+   "fp8@32768": 406159360
+  },
+  "resolution": {
+   "gated": false,
+   "isMoE": true,
+   "modelType": "qwen4_moe_text",
+   "numParams": 56823261843,
+   "source": "base",
+   "warningKey": "archFromBase",
+   "weightDtype": "bf16"
+  },
+  "weights": {
+   "bf16": 111923297192.19513,
+   "fp8": 56978767316.097565,
+   "int4": 31223518936.67683
+  }
+ },
+ "Qwen/Qwen4-35B-A3B": {
+  "arch": {
+   "activeParams": 4276026836.0975647,
+   "attnLayers": 10,
+   "expertsPerToken": 8,
+   "headDim": 256,
+   "hiddenSize": 2048,
+   "lookupOnHost": true,
+   "lookupParams": 20480000000,
+   "maxContext": 1048576,
+   "moeIntermediateSize": 512,
+   "numAttentionHeads": 16,
+   "numExperts": 256,
+   "numKeyValueHeads": 2,
+   "numLayers": 40,
+   "numParams": 56823261843,
+   "specParams": 861613246.902439,
+   "stateBytesPerSeq": 32931840,
+   "stateLayers": 30,
+   "tieEmbeddings": false,
+   "vision": {
+    "hidden": 1152,
+    "patches": 65536,
+    "tokens": 16384
+   },
+   "vocabSize": 248320
+  },
+  "expertWeightsBf16": 64424509440,
+  "headDim": 256,
+  "kvPerToken": {
+   "bf16": 20480,
+   "fp8": 10240
+  },
+  "kvReserved": {
+   "bf16@131072": 2751856640,
+   "bf16@32768": 746455040,
+   "bf16@32768,tp2": 373227520,
+   "bf16@4096": 155975680,
+   "fp8@32768": 406159360
+  },
+  "resolution": {
+   "gated": false,
+   "isMoE": true,
+   "modelType": "qwen4_moe_text",
+   "numParams": 56823261843,
+   "source": "config",
+   "weightDtype": "bf16"
+  },
+  "weights": {
+   "bf16": 111923297192.19513,
+   "fp8": 56978767316.097565,
+   "int4": 31223518936.67683
+  }
+ },
+ "don0ox1/Qwen3-8B-Roleplay-CN-v7": {
+  "arch": {
+   "headDim": 128,
+   "hiddenSize": 4096,
+   "intermediateSize": 12288,
+   "maxContext": 40960,
+   "numAttentionHeads": 32,
+   "numKeyValueHeads": 8,
+   "numLayers": 36,
+   "numParams": 8190735360,
+   "tieEmbeddings": false,
+   "vocabSize": 151936
+  },
+  "expertWeightsBf16": 0,
+  "headDim": 128,
+  "kvPerToken": {
+   "bf16": 147456,
+   "fp8": 73728
+  },
+  "kvReserved": {
+   "bf16@131072": 19327352832,
+   "bf16@32768": 4831838208,
+   "bf16@32768,tp2": 2415919104,
+   "bf16@4096": 603979776,
+   "fp8@32768": 2415919104
+  },
+  "resolution": {
+   "gated": false,
+   "modelType": "qwen3",
+   "numParams": 8190735360,
+   "source": "base",
+   "warningKey": "archFromBase",
+   "weightDtype": "bf16"
+  },
+  "weights": {
+   "bf16": 16381470720,
+   "fp8": 9435395072,
+   "int4": 6179422112
+  }
+ },
+ "allenai/OLMo-2-0425-1B": {
+  "arch": {
+   "hiddenSize": 2048,
+   "intermediateSize": 8192,
+   "maxContext": 4096,
+   "numAttentionHeads": 16,
+   "numKeyValueHeads": 16,
+   "numLayers": 16,
+   "numParams": 1484916736,
+   "tieEmbeddings": false,
+   "vocabSize": 100352
+  },
+  "expertWeightsBf16": 0,
+  "headDim": 128,
+  "kvPerToken": {
+   "bf16": 131072,
+   "fp8": 65536
+  },
+  "kvReserved": {
+   "bf16@131072": 17179869184,
+   "bf16@32768": 4294967296,
+   "bf16@32768,tp2": 2147483648,
+   "bf16@4096": 536870912,
+   "fp8@32768": 2147483648
+  },
+  "resolution": {
+   "gated": false,
+   "modelType": "olmo2",
+   "numParams": 1484916736,
+   "source": "config",
+   "weightDtype": "bf16"
+  },
+  "weights": {
+   "bf16": 2969833472,
+   "fp8": 1895958528,
+   "int4": 1392579648
+  }
+ },
+ "nvidia/Llama-3.1-8B-Instruct-FP8": {
+  "arch": {
+   "headDim": 128,
+   "hiddenSize": 4096,
+   "intermediateSize": 14336,
+   "maxContext": 131072,
+   "numAttentionHeads": 32,
+   "numKeyValueHeads": 8,
+   "numLayers": 32,
+   "numParams": 8030261248,
+   "shipped": {
+    "bytes": 9081287040,
+    "dtype": "fp8"
+   },
+   "tieEmbeddings": false,
+   "vocabSize": 128256
+  },
+  "expertWeightsBf16": 0,
+  "headDim": 128,
+  "kvPerToken": {
+   "bf16": 131072,
+   "fp8": 65536
+  },
+  "kvReserved": {
+   "bf16@131072": 17179869184,
+   "bf16@32768": 4294967296,
+   "bf16@32768,tp2": 2147483648,
+   "bf16@4096": 536870912,
+   "fp8@32768": 2147483648
+  },
+  "resolution": {
+   "gated": false,
+   "kvDtype": "fp8",
+   "modelType": "llama",
+   "numParams": 8030261248,
+   "source": "config",
+   "weightDtype": "fp8"
+  },
+  "weights": {
+   "bf16": 16060522496,
+   "fp8": 9081287040,
+   "int4": 5809252480
+  }
+ },
+ "BAAI/bge-m3": {
+  "arch": {
+   "hiddenSize": 1024,
+   "intermediateSize": 4096,
+   "maxContext": 8194,
+   "numAttentionHeads": 16,
+   "numKeyValueHeads": 16,
+   "numLayers": 24,
+   "numParams": 567786458,
+   "tieEmbeddings": false,
+   "vocabSize": 250002
+  },
+  "expertWeightsBf16": 0,
+  "headDim": 64,
+  "kvPerToken": {
+   "bf16": 98304,
+   "fp8": 49152
+  },
+  "kvReserved": {
+   "bf16@131072": 12884901888,
+   "bf16@32768": 3221225472,
+   "bf16@32768,tp2": 1610612736,
+   "bf16@4096": 402653184,
+   "fp8@32768": 1610612736
+  },
+  "resolution": {
+   "gated": false,
+   "modelType": "xlm-roberta",
+   "numParams": 567786458,
+   "source": "config",
+   "weightDtype": "fp16"
+  },
+  "weights": {
+   "bf16": 1135572916,
+   "fp16": 1135572916,
+   "fp8": 1079790554,
+   "int4": 1053642571.8125
   }
  }
 }

@@ -87,7 +87,9 @@ export interface Report {
   humanBlankActivated: number;
   /** Sessions referred by internal channels (e.g. Microsoft Teams). */
   internalSessions: number;
+  /** The ten countries with the most sessions; countryCount is how many there were. */
   countries: Tally[];
+  countryCount: number;
   referrers: Tally[];
   /** Referring sites excluding internal channels (Teams, localhost). */
   externalReferrers: Tally[];
@@ -123,6 +125,9 @@ const SURFACES: Record<string, string> = {
 /** The only surface that opens on nothing. vllm.html and train.html still seed
  *  a model and a device, so the blank-start metrics do not describe them. */
 export const SIZING_SURFACE = "VRAM Sizing";
+
+/** The static guides, whose links open the tools on the model or card they describe. */
+const GUIDE_SURFACES = new Set(["Model pages", "GPU pages", "Concept pages", "News feed"]);
 
 export function surfaceOf(urlPath: string): string {
   // The generated guides live in folders of their own (scripts/genPages.ts). Their
@@ -261,6 +266,7 @@ function counter() {
       set.add(sessionId);
       seen.set(label, set);
     },
+    size: () => seen.size,
     tally(limit?: number) {
       const counts = new Map<string, number>();
       for (const [label, set] of seen) counts.set(label, set.size);
@@ -356,6 +362,10 @@ export function buildReport(rows: readonly Row[], defaults: DefaultState | Defau
     const settled = stateful[stateful.length - 1] ?? last;
     const entry = snapshot(baseline.url_query);
     const final = snapshot(settled.url_query);
+    // A guide read before the first configuration means our own link opened it: the
+    // visitor picked that model or card by following it, and nobody shared it.
+    const fromGuide = events.slice(0, events.indexOf(baseline)).some((e) => GUIDE_SURFACES.has(surfaceOf(e.url_path)));
+    const given = fromGuide ? { model: "", device: "", hasArch: false } : entry;
     // Which page the settled state came from. It decides whether a seeded
     // default could be responsible for it — see `isOurs` below.
     const settledSurface = surfaceOf(settled.url_path);
@@ -408,19 +418,19 @@ export function buildReport(rows: readonly Row[], defaults: DefaultState | Defau
     // of that visitor, so nothing they ended on can be our own default. A
     // session that drifts on to vllm.html or train.html is settling on a page
     // that still seeds, so those values stay filtered.
-    const startedBlank = blankOnSizing && settledSurface === SIZING_SURFACE;
+    const startedBlank = (blankOnSizing || fromGuide) && settledSurface === SIZING_SURFACE;
     // Arriving on a configuration that matches none of the app's own defaults
     // means the link came from someone else. An architecture with no model id
     // is one too: the app never seeds one, so it can only have been shared.
-    const arrivedOnSomeoneElses = entry.model
-      ? !knownDefaults.some((d) => d.model === entry.model)
-      : entry.hasArch;
+    const arrivedOnSomeoneElses = given.model
+      ? !knownDefaults.some((d) => d.model === given.model)
+      : given.hasArch;
     if (arrivedOnSomeoneElses) fromSharedLink++;
 
 
     modelsSeen.add(modelLabel(final.model), sessionId);
-    if (final.model && final.model !== entry.model) changedModel++;
-    if (final.device && final.device !== entry.device) changedDevice++;
+    if (final.model && final.model !== given.model) changedModel++;
+    if (final.device && final.device !== given.device) changedDevice++;
 
     // A value we put in front of people is never credited as a choice, even when
     // the session technically moved onto it. 60% of sessions end on whatever the
@@ -435,14 +445,14 @@ export function buildReport(rows: readonly Row[], defaults: DefaultState | Defau
     const modelIsOurs = !startedBlank && isOurs((d) => d.model, final.model);
     const deviceIsOurs = !startedBlank && isOurs((d) => d.device, final.device);
     if (final.model && modelIsOurs) endedOnDefault++;
-    if (final.model && final.model !== entry.model && !modelIsOurs) {
+    if (final.model && final.model !== given.model && !modelIsOurs) {
       modelsChosen.add(modelLabel(final.model), sessionId);
       // Surface single-model HF picks (excluding compare comma-lists) that lack a guide page.
       if (final.model.includes("/") && !final.model.includes(",") && !findKnownByHfId(final.model)) {
         missingGuideModels.add(final.model, sessionId);
       }
     }
-    if (final.device && final.device !== entry.device && !deviceIsOurs) {
+    if (final.device && final.device !== given.device && !deviceIsOurs) {
       devicesChosen.add(deviceLabel(final.device), sessionId);
     }
 
@@ -472,6 +482,7 @@ export function buildReport(rows: readonly Row[], defaults: DefaultState | Defau
     humanBlankActivated,
     internalSessions,
     countries: countries.tally(),
+    countryCount: countries.size(),
     referrers: referrers.tally(),
     externalReferrers: externalReferrers.tally(),
     surfaces: surfaces.tally(),

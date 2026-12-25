@@ -17,6 +17,7 @@ import { KNOWN_MODELS, type KnownModel } from "../src/lib/models.ts";
 import { batchFor, GPUS, needOn, usableGiB, type Gpu } from "../src/lib/gpus.ts";
 import { FEATURED_GPU_IDS, gpuPageFile, modelPageFile } from "../src/lib/staticPages.ts";
 import { formatGiB, formatParams } from "../src/lib/format.ts";
+import { attentionType } from "./concepts.ts";
 
 /** The folders the other languages' pages live in: "tr/". */
 const OTHER_LANG_DIRS = ENABLED_LANGS.map((l) => LANG_META[l].prefix).filter(Boolean);
@@ -122,7 +123,7 @@ const archTag = (m: KnownModel) => {
   if (m.stateLayers) tags.push("HybridState");
   if (m.slidingLayers) tags.push("SlidingWindow");
   if (m.lookupOnHost) tags.push("HostLookup");
-  return tags.length ? tags.join(", ") : "GQA";
+  return tags.length ? tags.join(", ") : attentionType(m);
 };
 
 const modelRows = sortedModels.map((m) => {

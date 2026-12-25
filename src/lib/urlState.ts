@@ -253,6 +253,14 @@ export function pos(v: string | null): number | undefined {
   return n !== undefined && n > 0 ? n : undefined;
 }
 
+/** A count of whole things (layers, heads, widths): anything else is dropped, as the
+ *  dotted fields above drop it. Not for the attention and sliding layer counts, which
+ *  hold an average (layers.ts): 46.375 for Nemotron-51B, 43.5 for MiMo-V2-Flash. */
+function int(v: string | null): number | undefined {
+  const n = pos(v);
+  return Number.isInteger(n) ? n : undefined;
+}
+
 /** A count that may be zero (layers with no cache, a rope part of 0), never negative. */
 export function nonneg(v: string | null): number | undefined {
   const n = num(v);
@@ -276,10 +284,10 @@ export function decodeState(search: string): Partial<AppState> {
   if (p.get("m")) out.hfId = p.get("m")!;
 
   const numParams = pos(p.get("p"));
-  const numLayers = pos(p.get("L"));
-  const hiddenSize = pos(p.get("h"));
-  const numAttentionHeads = pos(p.get("a"));
-  const numKeyValueHeads = pos(p.get("k"));
+  const numLayers = int(p.get("L"));
+  const hiddenSize = int(p.get("h"));
+  const numAttentionHeads = int(p.get("a"));
+  const numKeyValueHeads = int(p.get("k"));
   if (numParams && numLayers && hiddenSize && numAttentionHeads && numKeyValueHeads) {
     out.arch = {
       numParams,
@@ -287,23 +295,23 @@ export function decodeState(search: string): Partial<AppState> {
       hiddenSize,
       numAttentionHeads,
       numKeyValueHeads,
-      headDim: pos(p.get("d")),
-      maxContext: pos(p.get("mc")),
-      kvLoraRank: pos(p.get("kl")),
+      headDim: int(p.get("d")),
+      maxContext: int(p.get("mc")),
+      kvLoraRank: int(p.get("kl")),
       qkRopeHeadDim: nonneg(p.get("qr")),
       activeParams: pos(p.get("ap")),
       specParams: pos(p.get("xp")),
       lookupParams: pos(p.get("lk")),
       lookupOnHost: p.get("lh") === "1" ? true : undefined,
-      vocabSize: pos(p.get("v")),
-      intermediateSize: pos(p.get("i")),
-      moeIntermediateSize: pos(p.get("mi")),
+      vocabSize: int(p.get("v")),
+      intermediateSize: int(p.get("i")),
+      moeIntermediateSize: int(p.get("mi")),
       tieEmbeddings: p.get("te") === "1" ? true : undefined,
       attnLayers: nonneg(p.get("al")),
       slidingLayers: pos(p.get("sl")),
-      slidingWindow: pos(p.get("sw")),
+      slidingWindow: int(p.get("sw")),
       globalAttn: globalOf(p.get("ga")),
-      vHeadDim: pos(p.get("vd")),
+      vHeadDim: int(p.get("vd")),
       crossAttn: crossOf(p.get("ca")),
       compressedAttn: compressedOf(p.get("cx"), p.get("cs"), p.get("cp")),
       sparseAttn: sparseOf(p.get("dx")),
@@ -312,9 +320,9 @@ export function decodeState(search: string): Partial<AppState> {
       ownRuntime: ownRuntimeOf(p.get("or")),
       placeholder: p.get("ph") === "1" ? true : undefined,
       stateBytesPerSeq: pos(p.get("st")),
-      stateLayers: pos(p.get("sn")),
-      numExperts: pos(p.get("ne")),
-      expertsPerToken: pos(p.get("ek")),
+      stateLayers: int(p.get("sn")),
+      numExperts: int(p.get("ne")),
+      expertsPerToken: int(p.get("ek")),
       mxfp4: p.get("mx") === "1" ? true : undefined,
       vision: visionOf(p.get("vi")),
     } as ModelArch;
@@ -331,7 +339,7 @@ export function decodeState(search: string): Partial<AppState> {
   const kd = dtype(p.get("kd"));
   if (kd) out.kvDtype = kd;
   const ctx = pos(p.get("ctx"));
-  if (ctx) out.contextLength = Math.round(ctx);
+  if (ctx) out.contextLength = Math.max(1, Math.round(ctx));
   const n = pos(p.get("n"));
   if (n) out.concurrency = Math.max(1, Math.round(n));
   // Links made before 2026-10-13 carry `ov`, a share of the weights and cache added
@@ -340,9 +348,9 @@ export function decodeState(search: string): Partial<AppState> {
   if (gu !== undefined && gu > 0 && gu <= 1) out.gpuUtil = gu;
   const lp = num(p.get("lp"));
   if (lp && lp > 0) {
-    out.loadPrompt = lp;
-    out.loadOutput = Math.max(0, num(p.get("lo")) ?? 0);
-    out.loadPrefix = Math.max(0, num(p.get("lx")) ?? 0);
+    out.loadPrompt = Math.max(1, Math.round(lp));
+    out.loadOutput = Math.max(0, Math.round(num(p.get("lo")) ?? 0));
+    out.loadPrefix = Math.max(0, Math.round(num(p.get("lx")) ?? 0));
   }
   if (p.get("g")) out.gpuId = p.get("g")!;
   if (p.get("mig")) out.migId = p.get("mig")!;

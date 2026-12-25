@@ -297,5 +297,25 @@ for (const q of BAD) {
   }
 }
 
+// Audit 2026-12-24, D7: ctx=0.3 rounded to a context of 0, and a layer count of 32.5 went in.
+const whole = new Prop("counts read from a link are whole numbers of at least 1");
+for (const [q, want] of [["ctx=0.3", 1], ["ctx=8192.4", 8192], ["ctx=8192", 8192]] as const) {
+  const got = decodeState(q).contextLength;
+  whole.ok(got === want, () => `${q}: ${got}, not ${want}`);
+}
+for (const k of ["L", "h", "a", "k"]) {
+  const p = new URLSearchParams(BASE);
+  p.set(k, String(Number(p.get(k)) + 0.5));
+  whole.ok(decodeState(p.toString()).arch === undefined, () => `${k}=${p.get(k)} was taken`);
+}
+for (const [k, field] of [["d", "headDim"], ["mc", "maxContext"], ["v", "vocabSize"], ["i", "intermediateSize"], ["sw", "slidingWindow"], ["ne", "numExperts"], ["ek", "expertsPerToken"], ["kl", "kvLoraRank"], ["sn", "stateLayers"]] as const) {
+  const a = decodeState(`${BASE}&${k}=2.5`).arch;
+  whole.ok(a != null && a[field] === undefined, () => `${k}=2.5: ${field} is ${a?.[field]}`);
+}
+{
+  const s = decodeState("lp=0.3&lo=10.4&lx=0.2");
+  whole.ok(s.loadPrompt === 1 && s.loadOutput === 10 && s.loadPrefix === 0, () => `load: ${s.loadPrompt}, ${s.loadOutput}, ${s.loadPrefix}`);
+}
+
 console.log(`${FIELDS.length} ModelArch fields, ${KNOWN_MODELS.length} presets, ${resolved.length} resolved repos, ${BAD.length} malformed links`);
-finish([fieldsCovered, fieldsBack, realBack, fillRead, ...Object.values(figures), malformed], t0);
+finish([fieldsCovered, fieldsBack, realBack, fillRead, ...Object.values(figures), malformed, whole], t0);

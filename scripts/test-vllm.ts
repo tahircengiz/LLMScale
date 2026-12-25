@@ -187,6 +187,24 @@ console.log("\n--- layouts: the calculator's (A3) ---");
   check("no count of GPUs holds it → says so, with no count", none.warnings.some((w) => w.key === "vllm.w.fitNone") && !none.warnings.some((w) => w.key === "vllm.w.fit"));
 }
 
+console.log("\n--- a checkpoint whose KV cache defaults to FP8 (audit 2026-12-24, O10) ---");
+{
+  // nvidia/Llama-3.1-8B-Instruct-FP8: hf_quant_config.json says kv_cache_quant_algo FP8,
+  // which vLLM's --kv-cache-dtype auto follows.
+  const fp8 = { hfId: "nvidia/Llama-3.1-8B-Instruct-FP8", weightDtype: "fp8" as const };
+  const as16 = seqsOf(recommend(base({ ...fp8, priority: "throughput" })).command);
+  const auto = recommend(base({ ...fp8, kvDtype: "fp8", priority: "throughput" }));
+  check("throughput: about twice the sequences fit", seqsOf(auto.command) >= 2 * as16, `${as16} → ${seqsOf(auto.command)}`);
+  check("…with no flag, as it is the checkpoint's default", !has(auto.command, "--kv-cache-dtype"));
+  const acc = recommend(base({ ...fp8, kvDtype: "fp8", priority: "accuracy" })).warnings.map((w) => w.key);
+  check("accuracy: does not claim a full-precision cache", !acc.includes("vllm.w.kvfull") && acc.includes("vllm.w.fp8acc"), acc.join(", "));
+  const plain = recommend(base({ priority: "accuracy" })).warnings.map((w) => w.key);
+  check("…a 16-bit one still says so", plain.includes("vllm.w.kvfull") && !plain.includes("vllm.w.fp8acc"));
+  const long = recommend(base({ ...fp8, kvDtype: "fp8", priority: "memory", maxModelLen: 65536 }));
+  check("long context: FP8 is not asked for twice", !has(long.command, "--kv-cache-dtype") && long.warnings.some((w) => w.key === "vllm.w.fp8acc"));
+  check("the vLLM page passes it on", /kvDtype: meta\?\.kvDtype/.test(readFileSync(new URL("../src/pages/VllmPage.tsx", import.meta.url), "utf8")));
+}
+
 console.log("\n--- k8s args format ---");
 const k8s = recommend(base({ task: "tool" }));
 check("k8s uses --key=value", k8s.k8sArgs.includes("--max-model-len=8192"));

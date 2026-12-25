@@ -1,0 +1,84 @@
+{
+ "id": "nvidia/Llama-3.1-8B-Instruct-FP8",
+ "gated": false,
+ "pipeline_tag": "text-generation",
+ "tags": [
+  "transformers",
+  "safetensors",
+  "llama",
+  "text-generation",
+  "conversational",
+  "base_model:meta-llama/Llama-3.1-8B-Instruct",
+  "base_model:finetune:meta-llama/Llama-3.1-8B-Instruct",
+  "license:llama3.1",
+  "text-generation-inference",
+  "endpoints_compatible",
+  "region:us"
+ ],
+ "config": {
+  "model_type": "llama"
+ },
+ "cardData": {
+  "base_model": [
+   "meta-llama/Llama-3.1-8B-Instruct"
+  ]
+ },
+ "safetensors": {
+  "parameters": {
+   "BF16": 1050939392,
+   "F8_E4M3": 6979321856
+  },
+  "total": 8030261248,
+  "totalFileSize": 9081355149
+ },
+ "siblings": [
+  {
+   "rfilename": ".gitattributes",
+   "size": 1519
+  },
+  {
+   "rfilename": "LICENSE.pdf",
+   "size": 151612
+  },
+  {
+   "rfilename": "README.md",
+   "size": 5354
+  },
+  {
+   "rfilename": "config.json",
+   "size": 879
+  },
+  {
+   "rfilename": "generation_config.json",
+   "size": 189
+  },
+  {
+   "rfilename": "hf_quant_config.json",
+   "size": 241
+  },
+  {
+   "rfilename": "model-00001-of-00002.safetensors",
+   "size": 4997857256
+  },
+  {
+   "rfilename": "model-00002-of-00002.safetensors",
+   "size": 4083429784
+  },
+  {
+   "rfilename": "model.safetensors.index.json",
+   "size": 68109
+  },
+  {
+   "rfilename": "special_tokens_map.json",
+   "size": 325
+  },
+  {
+   "rfilename": "tokenizer.json",
+   "size": 9085822
+  },
+  {
+   "rfilename": "tokenizer_config.json",
+   "size": 50925
+  }
+ ]
+}

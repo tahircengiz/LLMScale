@@ -1,0 +1,154 @@
+{
+ "id": "dymoo/Qwen4-35B-A3B-Pi-Hermes-Concise-LoRA",
+ "gated": false,
+ "pipeline_tag": "text-generation",
+ "tags": [
+  "peft",
+  "safetensors",
+  "gguf",
+  "qwen4",
+  "qwen4-35b-a3b",
+  "lora",
+  "qlora",
+  "dpo",
+  "mtp",
+  "speculative-decoding",
+  "agentic",
+  "tool-use",
+  "code-mode",
+  "llama-cpp",
+  "text-generation",
+  "base_model:Qwen/Qwen4-35B-A3B",
+  "base_model:adapter:Qwen/Qwen4-35B-A3B",
+  "license:apache-2.0",
+  "region:us"
+ ],
+ "cardData": {
+  "base_model": "Qwen/Qwen4-35B-A3B"
+ },
+ "gguf": {
+  "total": 50135040
+ },
+ "siblings": [
+  {
+   "rfilename": ".gitattributes",
+   "size": 2102
+  },
+  {
+   "rfilename": "LICENSE",
+   "size": 4005
+  },
+  {
+   "rfilename": "Qwen4-35B-A3B-Pi-Hermes-Concise-LoRA-f16.gguf",
+   "size": 100301984
+  },
+  {
+   "rfilename": "Qwen4-35B-A3B-Pi-Hermes-Concise-LoRA-unmerged-f16.gguf",
+   "size": 76713152
+  },
+  {
+   "rfilename": "README.md",
+   "size": 10946
+  },
+  {
+   "rfilename": "adapter_config.json",
+   "size": 1292
+  },
+  {
+   "rfilename": "adapter_model.safetensors",
+   "size": 153425240
+  },
+  {
+   "rfilename": "eval_report.json",
+   "size": 16714
+  },
+  {
+   "rfilename": "evals/gate1_ood_mtp_transcripts.json",
+   "size": 34625
+  },
+  {
+   "rfilename": "evals/gate1_ood_mtp_transcripts.md",
+   "size": 24350
+  },
+  {
+   "rfilename": "evals/gate3_7pillar_base.md",
+   "size": 22097
+  },
+  {
+   "rfilename": "evals/gate3_7pillar_v3_scale0.75.md",
+   "size": 20824
+  },
+  {
+   "rfilename": "evals/gate3_7pillar_v3_scale1.0.md",
+   "size": 19953
+  },
+  {
+   "rfilename": "gguf/Qwen4-35B-A3B-Pi-Hermes-Concise-LoRA-v3-f16.gguf",
+   "size": 100301984
+  },
+  {
+   "rfilename": "gguf/Qwen4-35B-A3B-Pi-Hermes-Concise-LoRA-v3-unmerged-f16.gguf",
+   "size": 76713152
+  },
+  {
+   "rfilename": "mtp/baseline_1207_val.json",
+   "size": 181
+  },
+  {
+   "rfilename": "mtp/best_val.json",
+   "size": 213
+  },
+  {
+   "rfilename": "mtp/live_mtp_bench.json",
+   "size": 9551
+  },
+  {
+   "rfilename": "mtp/mtp-Qwen4-35B-A3B-Pi-Hermes-BF16.gguf",
+   "size": 3763560192
+  },
+  {
+   "rfilename": "mtp/mtp-Qwen4-35B-A3B-Pi-Hermes-Q8_0.gguf",
+   "size": 2006806272
+  },
+  {
+   "rfilename": "mtp/mtp_1207_pi_hermes_bf16.safetensors",
+   "size": 1717345656
+  },
+  {
+   "rfilename": "pareto_thinking_accuracy.png",
+   "size": 159405
+  },
+  {
+   "rfilename": "scripts/eval_5pillar_suite.py",
+   "size": 121228
+  },
+  {
+   "rfilename": "scripts/eval_longctx_stress.py",
+   "size": 17849
+  },
+  {
+   "rfilename": "scripts/eval_ood_kld_and_mtp.py",
+   "size": 29840
+  },
+  {
+   "rfilename": "scripts/run_evalscope_gate.py",
+   "size": 12857
+  },
+  {
+   "rfilename": "scripts/think_preserve.py",
+   "size": 6610
+  },
+  {
+   "rfilename": "scripts/train_dpo_v2.py",
+   "size": 113650
+  },
+  {
+   "rfilename": "scripts/train_mtp_1207.py",
+   "size": 81283
+  },
+  {
+   "rfilename": "scripts/train_sft_v3.py",
+   "size": 91925
+  }
+ ]
+}

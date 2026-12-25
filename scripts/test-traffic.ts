@@ -4,10 +4,11 @@
 // lies: one visitor tuning settings emits dozens of rows, and a visitor who
 // touched nothing still emits the app's defaults as though they had chosen them.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { renderEmailHtml } from "./emailReport.ts";
 import { buildReport, contextBucket, concurrencyBucket, isLikelyBot, surfaceOf, type Row } from "./traffic.ts";
 
 let fails = 0;
@@ -333,6 +334,43 @@ check("internal Teams sessions are separated from external referrers", rBot.inte
 check("unbundled HF picks appear in missingGuideModels while bundled presets do not",
   find(rBot.missingGuideModels, "org/Unbundled-Future-Model-14B") === 1 && find(rBot.missingGuideModels, "Qwen/Qwen3-8B") === 0,
   JSON.stringify(rBot.missingGuideModels));
+
+console.log("\n--- the country total is not the length of the top-ten list (audit 2026-12-24, O11) ---");
+const world = Array.from({ length: 25 }, (_, i) => row(`W${i}`, "", { country: `C${i}` }));
+const rWorld = buildReport([...world, row("W25", "", { country: null })], DEFAULTS);
+check("25 countries are counted, 10 listed", rWorld.countryCount === 25 && rWorld.countries.length === 10, `${rWorld.countryCount} / ${rWorld.countries.length}`);
+check("the e-mail says 25", renderEmailHtml(rWorld).includes("25 ülke"));
+{
+  const dir = mkdtempSync(join(tmpdir(), "llmscale-traffic-"));
+  try {
+    writeFileSync(join(dir, "rows.json"), JSON.stringify(world));
+    const script = fileURLToPath(new URL("./report-traffic.ts", import.meta.url));
+    const run = (...extra: string[]) => execFileSync(process.execPath, [script, join(dir, "rows.json"), join(dir, "out.html"), ...extra], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    run();
+    const out = run("--markdown");
+    check("so does the text the weekly job mails", out.includes("from 25 countries"), out.split("\n")[0]);
+    check("…and the page", readFileSync(join(dir, "out.html"), "utf8").includes('<div class="num">25</div>'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+console.log("\n--- a link on our own guide is not a shared link (O12) ---");
+const LLAMA = "meta-llama/Llama-3.3-70B-Instruct";
+const guide = (s: string, path: string) => row(s, "", { url_path: `/LLMScale/${path}` });
+const rGuide = buildReport([guide("G", "models/llama-3.3-70b.html"), row("G", `m=${encodeURIComponent(LLAMA)}`), row("G", q(LLAMA, ""))], DEFAULTS);
+check("guide → calculator is not a shared link", rGuide.fromSharedLink === 0, String(rGuide.fromSharedLink));
+check("…the model it was clicked for is a choice", find(rGuide.modelsChosen, "Llama 3.3 70B Instruct") === 1 && rGuide.changedModel === 1, JSON.stringify(rGuide.modelsChosen));
+check("…and it was no blank arrival", rGuide.blankStart === 0);
+const rGpu = buildReport([guide("H", "gpus/b200-192.html"), row("H", "g=b200-192")], DEFAULTS);
+check("a GPU guide's card is a choice too", rGpu.changedDevice === 1 && rGpu.devicesChosen.length === 1 && rGpu.fromSharedLink === 0, JSON.stringify(rGpu.devicesChosen));
+const rOld = buildReport([guide("I", "models/qwen2.5-32b.html"), row("I", q(DEFAULTS.model, ""))], DEFAULTS);
+check("…even for a model the page once opened on", find(rOld.modelsChosen, "Qwen2.5 32B Instruct") === 1, JSON.stringify(rOld.modelsChosen));
+const rAfter = buildReport([row("J", q(LLAMA, "")), guide("J", "models/llama-3.3-70b.html")], DEFAULTS);
+check("a shared link read before the guide still is one", rAfter.fromSharedLink === 1 && rAfter.modelsChosen.length === 0);
+const seeded = buildReport([guide("K", "models/llama-3.3-70b.html"), row("K", `m=${encodeURIComponent(LLAMA)}&gpu=h100-80`, { url_path: "/LLMScale/vllm.html" })],
+  [{ model: DEFAULTS.model, device: "h100-80", surface: "vLLM Params" }]);
+check("a device the vLLM page seeds is still not a choice", seeded.devicesChosen.length === 0 && find(seeded.modelsChosen, "Llama 3.3 70B Instruct") === 1, JSON.stringify(seeded.devicesChosen));
 
 console.log("\n--- degenerate input ---");
 const r5 = buildReport([], DEFAULTS);
