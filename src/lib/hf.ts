@@ -629,12 +629,74 @@ export function unpackedParams(dtypeParams: Record<string, number> | undefined):
  *  and GLM-5's 5.4 MB would be downloaded with every pick of the model, so they stay unread. */
 const SPEC_INDEX_MAX_BYTES = 2_000_000;
 
+/** The layers a GGUF file holds, from the metadata its first bytes carry: the
+ *  architecture's block_count, which counts the speculative layers when they are in
+ *  the file (unsloth's Qwen3.6-35B-A3B-MTP-GGUF says 41, its plain one 40).
+ *  undefined when `bytes` is not GGUF or ends before the count. */
+export function ggufBlockCount(bytes: ArrayBuffer): number | undefined {
+  const v = new DataView(bytes);
+  const size: Record<number, number> = { 0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8 };
+  let at = 24; // magic, version, tensor count, metadata count
+  const long = () => {
+    at += 8;
+    return Number(v.getBigUint64(at - 8, true));
+  };
+  const word = () => {
+    at += 4;
+    return v.getUint32(at - 4, true);
+  };
+  const skip = (n: number) => {
+    at += n;
+  };
+  try {
+    if (v.getUint32(0, true) !== 0x46554747) return undefined; // "GGUF"
+    for (let left = Number(v.getBigUint64(16, true)); left > 0; left--) {
+      const n = long();
+      const key = new TextDecoder().decode(new Uint8Array(bytes, at, n));
+      at += n;
+      const type = word();
+      if (key.endsWith(".block_count") && (type === 4 || type === 5)) return word();
+      if (type === 8) skip(long());
+      else if (type === 9) {
+        const item = word();
+        const count = long();
+        if (item === 8) for (let i = 0; i < count; i++) skip(long());
+        else if (size[item]) skip(count * size[item]);
+        else return undefined;
+      } else if (size[type]) skip(size[type]);
+      else return undefined;
+    }
+  } catch {
+    /* the bytes end here */
+  }
+  return undefined;
+}
+
+/** ggufBlockCount of a repo's first model file; undefined when it cannot be read. */
+async function fetchGgufBlocks(hfId: string, files: string[]): Promise<number | undefined> {
+  const file = files.filter((f) => f.endsWith(".gguf") && !/^(mmproj|mtp|imatrix)/i.test(f.split("/").pop()!)).sort()[0];
+  if (!file) return undefined;
+  try {
+    const url = `${HF}/${hfId}/resolve/main/${file.split("/").map(encodeURIComponent).join("/")}`;
+    const res = await fetchWithTimeout(url, 8000, { headers: { Range: "bytes=0-65535" } });
+    if (res.status === 206) return ggufBlockCount(await res.arrayBuffer());
+    void res.body?.cancel(); // the whole file: tens of GB
+  } catch {
+    /* unread */
+  }
+  return undefined;
+}
+
 /** Whether a checkpoint ships none of the speculative-decoding layers its config
- *  declares: true only when its safetensors index was read and names no tensor of
+ *  declares. A GGUF repo's files say so in their layer count: most leave the layers
+ *  out, and DeepSeek-V4.1-Flash-1017-GGUF came out 12 GiB short at FP8. Otherwise true only when its safetensors index was read and names no tensor of
  *  them (tensors.ts, specTensors). vllm-sr/d3-ultra declares one MTP layer and its
  *  index has no mtp.* tensor. An index too large to read, or one that does not load,
  *  leaves the layers out as the config says. */
 async function specLayersMissing(hfId: string, info: HfModelInfo | null, numLayers: number): Promise<boolean> {
+  if (info?.files && !info.dtypeParams && info.files.some((f) => f.endsWith(".gguf"))) {
+    return (await fetchGgufBlocks(hfId, info.files)) === numLayers;
+  }
   const size = info?.indexBytes;
   if (!size || size > SPEC_INDEX_MAX_BYTES) return false;
   try {
@@ -772,6 +834,9 @@ async function resolveFrom(hfId: string, adapters: string[]): Promise<ResolvedMo
     if (baseCfg) {
       const arch = archFromConfig(baseCfg, numParams || 0);
       if (arch && arch.numParams > 0) {
+        if (arch.specParams && (await specLayersMissing(hfId, info, arch.numLayers))) {
+          countParams(arch, withoutSpecLayers(textConfig(baseCfg), arch.numLayers));
+        }
         const knownBase = findKnownByHfId(info.baseModel);
         if (knownBase?.activeParams && arch.activeParams) arch.activeParams = knownBase.activeParams;
         const modelType = textConfig(baseCfg)?.model_type ?? baseCfg.model_type ?? info?.modelType;

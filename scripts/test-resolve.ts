@@ -1,5 +1,5 @@
 // What the resolver picks for a repo from its name, its files and its base model
-// (code audit 2026-12-24, O4, O5, O6 and D8). Run: node scripts/test-resolve.ts
+// (code audit 2026-12-24, O4, O5, O6 and D8), and what a GGUF's header says. Run: node scripts/test-resolve.ts
 //
 // The real repos replay the Hub's answers from scripts/fixtures/configs-regression/
 // (scripts/hub-replay.ts); the small variations are made up here.
@@ -107,6 +107,67 @@ try {
   made["x--nameless.config.json"] = llama;
   made["x--nameless.api.json"] = { siblings: [{ rfilename: "pytorch_model.bin", size: 4e9 }] };
   check("files of an unknown precision are not counted", (await resolveModel("x/nameless")).arch === null);
+  console.log("\n--- a GGUF without the speculative layers its base declares ---");
+  // The first bytes of a GGUF file: its metadata, up to the layer count and one key past it.
+  const gguf = (blocks: number) => {
+    const u32 = (n: number) => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
+    const u64 = (n: number) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b; };
+    const text = (v: string) => Buffer.concat([u64(Buffer.byteLength(v)), Buffer.from(v)]);
+    return Buffer.concat([
+      Buffer.from("GGUF"), u32(3), u64(0), u64(5),
+      text("general.architecture"), u32(8), text("made"),
+      text("general.tags"), u32(9), u32(8), u64(2), text("a"), text("bc"),
+      text("general.sampling.temp"), u32(6), u32(0),
+      text("made.block_count"), u32(4), u32(blocks),
+      text("tokenizer.ggml.tokens"), u32(9), u32(8), u64(150_000), text("cut off here"),
+    ]);
+  };
+  const moe = {
+    architectures: ["DeepseekV3ForCausalLM"], model_type: "deepseek_v3", num_hidden_layers: 61, num_nextn_predict_layers: 1, hidden_size: 7168,
+    num_attention_heads: 128, num_key_value_heads: 128, intermediate_size: 18432, moe_intermediate_size: 2048, n_routed_experts: 256,
+    num_experts_per_tok: 8, first_k_dense_replace: 3, vocab_size: 129280,
+  };
+  made["x--moe.config.json"] = moe;
+  const hub = globalThis.fetch;
+  let header: Buffer | null = null;
+  let status = 206;
+  const asked: string[] = [];
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (!url.endsWith(".gguf")) return hub(input, init);
+    asked.push(`${url.split("/main/")[1]} ${new Headers(init?.headers).get("range")}`);
+    return header ? new Response(new Uint8Array(header), { status }) : new Response("", { status: 404 });
+  }) as typeof fetch;
+  const files = ["mmproj-F16.gguf", "BF16/moe-BF16-00001-of-00002.gguf", "BF16/moe-BF16-00002-of-00002.gguf"].map((rfilename) => ({ rfilename, size: 1e9 }));
+  const total = 671_026_419_200;
+  made["x--moe-GGUF.api.json"] = { gguf: { total }, cardData: { base_model: "x/moe" }, siblings: files };
+  made["x--moe-own-GGUF.api.json"] = { gguf: { total }, siblings: files };
+  made["x--moe-own-GGUF.config.json"] = moe;
+  for (const id of ["x/moe-GGUF", "x/moe-own-GGUF"]) {
+    const from = id === "x/moe-GGUF" ? "its base's config" : "its own config";
+    header = gguf(61);
+    status = 206;
+    asked.length = 0;
+    const without = (await sized(id)).r.arch!;
+    check(`61 blocks for 61 layers, ${from}: nothing is left out`, without.specParams === undefined && weightsBytes(without, "fp8") >= total, String(without.specParams));
+    check("…and the active count is not short of them", Math.abs(without.activeParams! / 37.5e9 - 1) < 0.02, String(without.activeParams));
+    check("…read from the start of the first weight file", asked.join() === "BF16/moe-BF16-00001-of-00002.gguf bytes=0-65535", asked.join());
+    header = gguf(62);
+    const spec = (await sized(id)).r.arch!.specParams;
+    check(`62 blocks, ${from}: the MTP layer is in the file and is left out`, spec! > 10e9, String(spec));
+    header = null;
+    check("a header that cannot be read leaves it out, as the config says", (await sized(id)).r.arch!.specParams === spec);
+    header = Buffer.from("not a GGUF file");
+    check("…nor one that is not GGUF", (await sized(id)).r.arch!.specParams === spec);
+    header = gguf(61);
+    status = 200;
+    check("a server that sends the whole file is not read", (await sized(id)).r.arch!.specParams === spec);
+  }
+  asked.length = 0;
+  made["x--plain-GGUF.api.json"] = { gguf: { total: 7e9 }, siblings: files };
+  made["x--plain-GGUF.config.json"] = llama;
+  await sized("x/plain-GGUF");
+  check("a model with no speculative layers costs no extra request", asked.length === 0, asked.join());
 } finally {
   restore();
 }
