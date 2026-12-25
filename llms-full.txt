@@ -164,7 +164,7 @@ Overview: https://tahircengiz.github.io/LLMScale/feed/ Also in Turkish under htt
 | [Mixtral 8x22B Instruct](https://tahircengiz.github.io/LLMScale/models/mixtral-8x22b.html) | `mistralai/Mixtral-8x22B-Instruct-v0.1` | 140.60B | 39.00B | MoE | 265.6 GiB | 135.1 GiB | 73.87 GiB | 64k | H100 NVL 94GB |
 | [gpt-oss 20B](https://tahircengiz.github.io/LLMScale/models/gpt-oss-20b.html) | `openai/gpt-oss-20b` | 20.91B | 3.60B | MoE, SlidingWindow | 41.22 GiB | 22.82 GiB | 15.08 GiB | 128k | NVIDIA L4 |
 | [gpt-oss 120B](https://tahircengiz.github.io/LLMScale/models/gpt-oss-120b.html) | `openai/gpt-oss-120b` | 116.83B | 5.10B | MoE, SlidingWindow | 220.1 GiB | 112.4 GiB | 63.24 GiB | 128k | A100 80GB |
-| [Phi-3 mini 4k](https://tahircengiz.github.io/LLMScale/models/phi-3-mini.html) | `microsoft/Phi-3-mini-4k-instruct` | 3.82B | — | GQA | 9.42 GiB | 6.04 GiB | 4.46 GiB | 4k | RTX 3060 |
+| [Phi-3 mini 4k](https://tahircengiz.github.io/LLMScale/models/phi-3-mini.html) | `microsoft/Phi-3-mini-4k-instruct` | 3.82B | — | MHA | 9.42 GiB | 6.04 GiB | 4.46 GiB | 4k | RTX 3060 |
 | [Qwen2.5 0.5B Instruct](https://tahircengiz.github.io/LLMScale/models/qwen2.5-0.5b.html) | `Qwen/Qwen2.5-0.5B-Instruct` | 494.0M | — | GQA | 1.85 GiB | 1.52 GiB | 1.36 GiB | 32k | RTX 3060 |
 | [Qwen2.5 Coder 7B](https://tahircengiz.github.io/LLMScale/models/qwen2.5-coder-7b.html) | `Qwen/Qwen2.5-Coder-7B-Instruct` | 7.62B | — | GQA | 16.37 GiB | 10.30 GiB | 7.45 GiB | 32k | RTX 3060 |
 | [Qwen2.5 7B Instruct](https://tahircengiz.github.io/LLMScale/models/qwen2.5-7b.html) | `Qwen/Qwen2.5-7B-Instruct` | 7.62B | — | GQA | 16.37 GiB | 10.30 GiB | 7.45 GiB | 32k | RTX 3060 |
