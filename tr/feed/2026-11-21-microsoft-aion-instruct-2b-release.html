@@ -296,7 +296,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="ph"><b>LLMScale</b><span aria-hidden="true">·</span><a class="when" href="/LLMScale/tr/feed/2026-10-20-inclusionai-ling-3-1-flash-moe.html"><time datetime="2026-10-20T05:42:40Z" data-age>20 Eki 2026</time></a><span aria-hidden="true">·</span><span class="cat">Model</span></div>
 <h3 class="lead"><a href="/LLMScale/tr/feed/2026-10-20-inclusionai-ling-3-1-flash-moe.html">inclusionAI, 25B aktif parametreli 560B hybrid-linear MoE Ling-3.1-flash'ı yayınladı</a></h3>
 <p>inclusionAI, toplam 560B ve token başına 25B aktif parametreye sahip, 1M token context desteği belirtilen hybrid-linear MoE modeli Ling-3.1-flash'ı yayınladı. 72 katmanın 63'ü KDA, 9'u Gated MLA. Bu yüzden klasik KV cache tutan katman sayısı az.</p>
-<p>LLMScale tahminleri, tek kullanıcı ve 8K context için: FP8'de 537,3 GiB (4× B200), INT4'te 287,8 GiB (512GB M3 Ultra'ya sığıyor). Model kartındaki SGLang tarifi 8× H200 ya da 4× GB300 kullanıyor. vLLM için ayrı bir branch gerekiyor.</p>
+<p>LLMScale tahminleri, tek kullanıcı ve 8K context için: FP8'de 530,3 GiB (4× B200), INT4'te 284,1 GiB (512GB M3 Ultra'ya sığıyor). Model kartındaki SGLang tarifi 8× H200 ya da 4× GB300 kullanıyor. vLLM için ayrı bir branch gerekiyor.</p>
 <p class="tags">#moe #kv-cache #long-context #sglang</p>
 <figure class="mem">
 <figcaption>Ling-3.1-flash · 572,12B parametre · 8k context, tek kullanıcı</figcaption>
@@ -316,7 +316,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="ph"><b>LLMScale</b><span aria-hidden="true">·</span><a class="when" href="/LLMScale/tr/feed/2026-10-20-liquid-ai-lfm2-5-24b-a2b.html"><time datetime="2026-10-20T05:42:15Z" data-age>20 Eki 2026</time></a><span aria-hidden="true">·</span><span class="cat">Model</span></div>
 <h3 class="lead"><a href="/LLMScale/tr/feed/2026-10-20-liquid-ai-lfm2-5-24b-a2b.html">Liquid AI, 2B aktif parametreli ve 131K context'li 24B MoE LFM2.5-24B-A2B'yi yayımladı</a></h3>
 <p>Liquid AI, açık ağırlıklı LFM2.5-24B-A2B'yi yayımladı. Model 24B parametreli bir reasoning MoE; token başına yaklaşık 2B parametre aktif ve top-4 yönlendirmeli 64 expert içeriyor. Context 32.768'den 131.072 token'a çıktı. Mimari, gated kısa konvolüsyonları GQA ile birleştiriyor. Liquid, Apple M5 Max'te saniyede 184 token decode hızı bildiriyor.</p>
-<p>LLMScale tahmini, 8.192 token context'te tek kullanıcı için: BF16'da 45,97 GiB (A100 80GB), FP8'de 23,89 GiB (RTX 5090), INT4'te 13,54 GiB (RTX 4060 Ti 16GB).</p>
+<p>LLMScale tahmini, 8.192 token context'te tek kullanıcı için: BF16'da 46,07 GiB (RTX PRO 5000 72GB), FP8'de 23,99 GiB (RTX 5090), INT4'te 13,64 GiB (RTX 4060 Ti 16GB).</p>
 <p class="tags">#moe #on-device #long-context #quantization</p>
 <figure class="mem">
 <figcaption>LFM2.5-24B-A2B · 23,97B parametre · 8k context, tek kullanıcı</figcaption>

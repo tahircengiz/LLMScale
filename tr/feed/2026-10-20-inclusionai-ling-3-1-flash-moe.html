@@ -255,7 +255,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="ph"><b>LLMScale</b><span aria-hidden="true">·</span><time datetime="2026-10-20T05:42:40Z" data-full>20 Eki 2026 05:42 UTC</time><span aria-hidden="true">·</span><span class="cat">Model</span></div>
 <h1 class="lead">inclusionAI, 25B aktif parametreli 560B hybrid-linear MoE Ling-3.1-flash'ı yayınladı</h1>
 <p>inclusionAI, toplam 560B ve token başına 25B aktif parametreye sahip, 1M token context desteği belirtilen hybrid-linear MoE modeli Ling-3.1-flash'ı yayınladı. 72 katmanın 63'ü KDA, 9'u Gated MLA. Bu yüzden klasik KV cache tutan katman sayısı az.</p>
-<p>LLMScale tahminleri, tek kullanıcı ve 8K context için: FP8'de 537,3 GiB (4× B200), INT4'te 287,8 GiB (512GB M3 Ultra'ya sığıyor). Model kartındaki SGLang tarifi 8× H200 ya da 4× GB300 kullanıyor. vLLM için ayrı bir branch gerekiyor.</p>
+<p>LLMScale tahminleri, tek kullanıcı ve 8K context için: FP8'de 530,3 GiB (4× B200), INT4'te 284,1 GiB (512GB M3 Ultra'ya sığıyor). Model kartındaki SGLang tarifi 8× H200 ya da 4× GB300 kullanıyor. vLLM için ayrı bir branch gerekiyor.</p>
 <p class="tags">#moe #kv-cache #long-context #sglang</p>
 <figure class="mem">
 <figcaption>Ling-3.1-flash · 572,12B parametre · 8k context, tek kullanıcı</figcaption>
@@ -276,7 +276,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="ph"><b>LLMScale</b><span aria-hidden="true">·</span><a class="when" href="/LLMScale/tr/feed/2026-10-20-liquid-ai-lfm2-5-24b-a2b.html"><time datetime="2026-10-20T05:42:15Z" data-age>20 Eki 2026</time></a><span aria-hidden="true">·</span><span class="cat">Model</span></div>
 <h3 class="lead"><a href="/LLMScale/tr/feed/2026-10-20-liquid-ai-lfm2-5-24b-a2b.html">Liquid AI, 2B aktif parametreli ve 131K context'li 24B MoE LFM2.5-24B-A2B'yi yayımladı</a></h3>
 <p>Liquid AI, açık ağırlıklı LFM2.5-24B-A2B'yi yayımladı. Model 24B parametreli bir reasoning MoE; token başına yaklaşık 2B parametre aktif ve top-4 yönlendirmeli 64 expert içeriyor. Context 32.768'den 131.072 token'a çıktı. Mimari, gated kısa konvolüsyonları GQA ile birleştiriyor. Liquid, Apple M5 Max'te saniyede 184 token decode hızı bildiriyor.</p>
-<p>LLMScale tahmini, 8.192 token context'te tek kullanıcı için: BF16'da 45,97 GiB (A100 80GB), FP8'de 23,89 GiB (RTX 5090), INT4'te 13,54 GiB (RTX 4060 Ti 16GB).</p>
+<p>LLMScale tahmini, 8.192 token context'te tek kullanıcı için: BF16'da 46,07 GiB (RTX PRO 5000 72GB), FP8'de 23,99 GiB (RTX 5090), INT4'te 13,64 GiB (RTX 4060 Ti 16GB).</p>
 <p class="tags">#moe #on-device #long-context #quantization</p>
 <figure class="mem">
 <figcaption>LFM2.5-24B-A2B · 23,97B parametre · 8k context, tek kullanıcı</figcaption>
@@ -340,7 +340,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="ph"><b>LLMScale</b><span aria-hidden="true">·</span><a class="when" href="/LLMScale/tr/feed/2026-10-20-unsloth-deepseek-v41-flash-1017-gguf.html"><time datetime="2026-10-20T05:38:45Z" data-age>20 Eki 2026</time></a><span aria-hidden="true">·</span><span class="cat">Model</span></div>
 <h3 class="lead"><a href="/LLMScale/tr/feed/2026-10-20-unsloth-deepseek-v41-flash-1017-gguf.html">Unsloth, DeepSeek-V4.1-Flash-1017 için GGUF reposu açtı; quant'lar henüz yok</a></h3>
 <p>Unsloth, DeepSeek-V4.1-Flash-1017'nin GGUF sürümleri için Hugging Face'te bir repo açtı. Model, DeepSeek-V4.1-Flash'ın MIT lisanslı küçük bir güncellemesi; reasoning, kodlama ve agentic görevlerde iyileşme bildiriliyor. Sayfaya göre quant'lar henüz yüklenmedi.</p>
-<p>LLMScale tahmini: 748,49B parametre, token başına yaklaşık 173,27B aktif (MoE). 8.192 token context ile tek kullanıcı için FP8'de 701,1 GiB (8× B200), INT4'te 374,9 GiB; bu da 512GB M3 Ultra'ya sığıyor. Önerilen context 1M token.</p>
+<p>LLMScale tahmini: 748,49B parametre, token başına yaklaşık 17B aktif (MoE). 8.192 token context ile tek kullanıcı için FP8'de 505,6 GiB (4× B200), INT4'te 271,0 GiB; bu da 512GB M3 Ultra'ya sığıyor. Önerilen context 1M token.</p>
 <p class="tags">#deepseek #gguf #moe #quantization</p>
 <figure class="mem">
 <figcaption>DeepSeek-V4.1-Flash-1017-GGUF · 748,49B parametre · 8k context, tek kullanıcı</figcaption>

@@ -276,7 +276,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="ph"><b>LLMScale</b><span aria-hidden="true">·</span><a class="when" href="/LLMScale/feed/2026-10-20-kimi-k3-mi355x-vllm-throughput.html"><time datetime="2026-10-20T05:38:34Z" data-age>Oct 20, 2026</time></a><span aria-hidden="true">·</span><span class="cat">Hardware</span></div>
 <h3 class="lead"><a href="/LLMScale/feed/2026-10-20-kimi-k3-mi355x-vllm-throughput.html">vLLM on eight MI355X GPUs tops HGX B300 per-GPU throughput on Kimi K3</a></h3>
 <p>vLLM reports that an eight-GPU AMD Instinct MI355X system serving Kimi K3 reaches about 7,567 total tokens/s per GPU on the AgentX coding-agent benchmark. That is 24.4% more than NVIDIA HGX B300 (6,083) at 50 tokens/s/user P90. Both GPUs have 288 GB HBM3E.</p>
-<p>The biggest gains came from cache handling. DCP8 splits the MLA KV history across GPUs, cutting a 142K-token conversation from about 1.96 GB to 245 MB per GPU. LLMScale estimates 1458.6 GiB at INT4 for one user at 8K context.</p>
+<p>The biggest gains came from cache handling. DCP8 splits the MLA KV history across GPUs, cutting a 142K-token conversation from about 1.96 GB to 245 MB per GPU. LLMScale estimates 1459.9 GiB at INT4 for one user at 8K context.</p>
 <p class="tags">#moe #kv-cache #vllm #amd</p>
 <figure class="mem">
 <figcaption>Kimi-K3 · 2.78T parameters · 8k context, one user</figcaption>

@@ -255,7 +255,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="ph"><b>LLMScale</b><span aria-hidden="true">·</span><time datetime="2026-10-20T05:42:15Z" data-full>Oct 20, 2026, 05:42 UTC</time><span aria-hidden="true">·</span><span class="cat">Model</span></div>
 <h1 class="lead">Liquid AI releases LFM2.5-24B-A2B, a 24B MoE with 2B active and 131K context</h1>
 <p>Liquid AI released LFM2.5-24B-A2B, an open-weight reasoning MoE with 24B parameters, about 2B active per token and 64 experts with top-4 routing. Context grows from 32,768 to 131,072 tokens, on a hybrid of gated short convolutions and GQA. Liquid reports 184 tokens/s decode on an Apple M5 Max.</p>
-<p>LLMScale estimates for one user at 8,192 tokens of context: 45.97 GiB in BF16 (A100 80GB), 23.89 GiB in FP8 (RTX 5090) and 13.54 GiB in INT4 (RTX 4060 Ti 16GB).</p>
+<p>LLMScale estimates for one user at 8,192 tokens of context: 46.07 GiB in BF16 (RTX PRO 5000 72GB), 23.99 GiB in FP8 (RTX 5090) and 13.64 GiB in INT4 (RTX 4060 Ti 16GB).</p>
 <p class="tags">#moe #on-device #long-context #quantization</p>
 <figure class="mem">
 <figcaption>LFM2.5-24B-A2B · 23.97B parameters · 8k context, one user</figcaption>
@@ -320,7 +320,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="ph"><b>LLMScale</b><span aria-hidden="true">·</span><a class="when" href="/LLMScale/feed/2026-10-20-unsloth-deepseek-v41-flash-1017-gguf.html"><time datetime="2026-10-20T05:38:45Z" data-age>Oct 20, 2026</time></a><span aria-hidden="true">·</span><span class="cat">Model</span></div>
 <h3 class="lead"><a href="/LLMScale/feed/2026-10-20-unsloth-deepseek-v41-flash-1017-gguf.html">Unsloth opens GGUF repo for DeepSeek-V4.1-Flash-1017; quants not yet posted</a></h3>
 <p>Unsloth has opened a Hugging Face repo for GGUF builds of DeepSeek-V4.1-Flash-1017, an MIT-licensed minor update to DeepSeek-V4.1-Flash with reported gains in reasoning, coding and agentic tasks. The page says the quants are not posted yet.</p>
-<p>LLMScale estimates 748.49B parameters, about 173.27B active per token (MoE). For one user at 8,192 tokens of context: 701.1 GiB at FP8 (8× B200) and 374.9 GiB at INT4, enough for a 512GB M3 Ultra. Recommended context is 1M tokens.</p>
+<p>LLMScale estimates 748.49B parameters, about 17B active per token (MoE). For one user at 8,192 tokens of context: 505.6 GiB at FP8 (4× B200) and 271.0 GiB at INT4, enough for a 512GB M3 Ultra. Recommended context is 1M tokens.</p>
 <p class="tags">#deepseek #gguf #moe #quantization</p>
 <figure class="mem">
 <figcaption>DeepSeek-V4.1-Flash-1017-GGUF · 748.49B parameters · 8k context, one user</figcaption>

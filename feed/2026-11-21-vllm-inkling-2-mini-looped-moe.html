@@ -276,7 +276,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="ph"><b>LLMScale</b><span aria-hidden="true">·</span><a class="when" href="/LLMScale/feed/2026-10-20-inclusionai-ling-3-1-flash-moe.html"><time datetime="2026-10-20T05:42:40Z" data-age>Oct 20, 2026</time></a><span aria-hidden="true">·</span><span class="cat">Model</span></div>
 <h3 class="lead"><a href="/LLMScale/feed/2026-10-20-inclusionai-ling-3-1-flash-moe.html">inclusionAI releases Ling-3.1-flash, a 560B hybrid-linear MoE with 25B active</a></h3>
 <p>inclusionAI has released Ling-3.1-flash, a hybrid-linear MoE with 560B total and 25B active parameters and a stated 1M-token context. Its 72 layers split into 63 KDA and 9 Gated MLA layers, so only a small share of layers hold a conventional KV cache.</p>
-<p>LLMScale estimates for one user at 8K context: 537.3 GiB at FP8 (4× B200) and 287.8 GiB at INT4 (fits a 512GB M3 Ultra). The card's SGLang recipe uses 8× H200 or 4× GB300. vLLM needs a dedicated branch.</p>
+<p>LLMScale estimates for one user at 8K context: 530.3 GiB at FP8 (4× B200) and 284.1 GiB at INT4 (fits a 512GB M3 Ultra). The card's SGLang recipe uses 8× H200 or 4× GB300. vLLM needs a dedicated branch.</p>
 <p class="tags">#moe #kv-cache #long-context #sglang</p>
 <figure class="mem">
 <figcaption>Ling-3.1-flash · 572.12B parameters · 8k context, one user</figcaption>
@@ -296,7 +296,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="ph"><b>LLMScale</b><span aria-hidden="true">·</span><a class="when" href="/LLMScale/feed/2026-10-20-liquid-ai-lfm2-5-24b-a2b.html"><time datetime="2026-10-20T05:42:15Z" data-age>Oct 20, 2026</time></a><span aria-hidden="true">·</span><span class="cat">Model</span></div>
 <h3 class="lead"><a href="/LLMScale/feed/2026-10-20-liquid-ai-lfm2-5-24b-a2b.html">Liquid AI releases LFM2.5-24B-A2B, a 24B MoE with 2B active and 131K context</a></h3>
 <p>Liquid AI released LFM2.5-24B-A2B, an open-weight reasoning MoE with 24B parameters, about 2B active per token and 64 experts with top-4 routing. Context grows from 32,768 to 131,072 tokens, on a hybrid of gated short convolutions and GQA. Liquid reports 184 tokens/s decode on an Apple M5 Max.</p>
-<p>LLMScale estimates for one user at 8,192 tokens of context: 45.97 GiB in BF16 (A100 80GB), 23.89 GiB in FP8 (RTX 5090) and 13.54 GiB in INT4 (RTX 4060 Ti 16GB).</p>
+<p>LLMScale estimates for one user at 8,192 tokens of context: 46.07 GiB in BF16 (RTX PRO 5000 72GB), 23.99 GiB in FP8 (RTX 5090) and 13.64 GiB in INT4 (RTX 4060 Ti 16GB).</p>
 <p class="tags">#moe #on-device #long-context #quantization</p>
 <figure class="mem">
 <figcaption>LFM2.5-24B-A2B · 23.97B parameters · 8k context, one user</figcaption>
