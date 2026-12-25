@@ -1,5 +1,13 @@
 # Kod taraması ve hata raporu (2026-12-24)
 
+> **Durum (2026-12-25): 35 hatanın hepsi düzeltildi.** Aşağıdaki metin tarama günündeki hâli anlatır; satır numaraları `e2be715d` içindir.
+>
+> - Y1, Y2, O1, O2, O3, O13, O14, O16: [#31](https://github.com/tahircengiz/LLMScale/pull/31); yazı metinlerindeki sayılar [#35](https://github.com/tahircengiz/LLMScale/pull/35)
+> - Y3, Y4, Y5, Y6, O7, O8, O9, D10, D11, D12, D13: [#34](https://github.com/tahircengiz/LLMScale/pull/34)
+> - O4, O5, O6, O10, O11, O12, D4, D5, D6, D7, D8, D9: [#33](https://github.com/tahircengiz/LLMScale/pull/33)
+> - O15, D1, D2, D3: [`0bb65774`](https://github.com/tahircengiz/LLMScale/commit/0bb65774)
+> - Yapay zekâ uyarı barı: [#32](https://github.com/tahircengiz/LLMScale/pull/32)
+
 **Kapsam:** `main` @ `e2be715d` ve o gün commit'siz duran domain geçişi değişiklikleri. Tarama salt okunurdu; kod düzeltilmedi.
 
 **Sonuç:** 35 hata: 6 yüksek, 16 orta, 13 düşük. Typecheck, 48 test betiği ve build temiz geçiyor, yani mevcut testler bu hataların hiçbirini yakalamıyor.
