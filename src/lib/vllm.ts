@@ -230,8 +230,9 @@ export function recommend(i: VllmInput): VllmRec {
   }
 
   /** Full-length sequences the KV cache holds once the weights are resident, on one
-   *  replica: --max-num-seqs counts per data-parallel rank (data_parallel_deployment.md). */
-  const seqCap = Math.max(1, picked ? Math.floor(picked.maxUsers / picked.layout.dp) : maxConcurrency({ ...sizing, gpus: 1 }, usableGiB));
+   *  replica: --max-num-seqs counts per data-parallel rank (data_parallel_deployment.md).
+   *  An encoder keeps no cache, so nothing clamps its preset. */
+  const seqCap = i.arch.encoderOnly ? Infinity : Math.max(1, picked ? Math.floor(picked.maxUsers / picked.layout.dp) : maxConcurrency({ ...sizing, gpus: 1 }, usableGiB));
   // A sliding layer holds its window plus every token in flight, two batches of
   // --max-num-batched-tokens (kvReservedPerSeq in calc.ts), so the batch, not the
   // window, sets what Gemma-style models keep.

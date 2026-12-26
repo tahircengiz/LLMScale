@@ -6,7 +6,7 @@
 import type { Dtype, ModelArch } from "./calc";
 import { findKnownByHfId } from "./models.ts";
 import { activeParamsOf, denseParamsOf, expertCount, expertsPerToken, expertWidth, lookupOnHost, lookupParams, specParamsOf, withoutSpecLayers } from "./moe.ts";
-import { vllmRefuses } from "./vllmSupport.ts";
+import { encoderOnly, vllmRefuses } from "./vllmSupport.ts";
 import { compressedLayers, crossAttention, layerPlan, mimoAttention, nasAttention, sparseIndexer, textConfig, unmodelledCacheKeys } from "./layers.ts";
 import { digestTensors, specTensors } from "./tensors.ts";
 import {
@@ -334,6 +334,9 @@ export function archFromConfig(cfg: any, numParams: number): ModelArch | null {
   if (unmodelled.length) arch.unmodelled = unmodelled;
   const refused = vllmRefuses(cfg);
   if (refused) arch.notInVllm = refused;
+  // An encoder has no output head. Read as an untied one, bge-m3's INT4 weights came
+  // out 0.98 GiB with its 250k-word table counted twice, where they are 0.63.
+  if (encoderOnly(cfg)) arch.encoderOnly = arch.tieEmbeddings = true;
   // The vision encoder vLLM profiles before the language model (overhead.ts).
   const vision = visionEncoder(cfg);
   if (vision) arch.vision = vision;

@@ -100,6 +100,10 @@ export interface ModelArch {
    *  modeling_d3.D3Model. The figures follow vLLM serving a text generator; the pages
    *  say so beside them. */
   ownRuntime?: string;
+  /** vLLM 0.31.0 runs it as an encoder and keeps no KV cache for it (vllmSupport.ts,
+   *  encoderOnly): BERT, RoBERTa and their kin, and decoders made bidirectional.
+   *  What bounds its requests is then max_num_seqs. */
+  encoderOnly?: boolean;
   /** Layers that keep a KV cache, when not all of them do: hybrids keep a fixed
    *  state in their linear-attention or Mamba layers instead (layers.ts). */
   attnLayers?: number;
@@ -297,8 +301,10 @@ export function kvBytesPerFullLayerToken(arch: ModelArch, kvDtype: Dtype): numbe
   return 2 * g.kvHeads * g.headDim * DTYPE_BYTES[kvDtype];
 }
 
-/** Layers that keep a cache, split by kind: full attention, sliding window. */
+/** Layers that keep a cache, split by kind: full attention, sliding window. None in
+ *  an encoder, so every KV figure below comes out 0 for it. */
 function attnCounts(arch: ModelArch): { full: number; sliding: number } {
+  if (arch.encoderOnly) return { full: 0, sliding: 0 };
   const attn = arch.attnLayers ?? arch.numLayers;
   const sliding = arch.slidingWindow ? Math.min(arch.slidingLayers ?? 0, attn) : 0;
   return { full: attn - sliding, sliding };
@@ -746,6 +752,7 @@ export function typicalConcurrency(
   const batch = input.batch ?? SMALL_CARD_BATCH;
   const per = kvReservedPerSeq(input.arch, input.kvDtype, inUse, batch.tokens, tp, batch.sparseMla);
   const shared = Math.min(kvSharedPrefix(input.arch, input.kvDtype, Math.min(load.sharedPrefix, inUse), tp, batch.sparseMla), per);
+  if (room > 0 && input.arch.encoderOnly) return { users: batch.seqs, inUse, capped: true };
   if (room <= 0 || !(per > 0) || room < shared) return { users: 0, inUse, capped: false };
   // The shared blocks sit in the pool once; each request adds the rest of its own.
   const unique = per - shared;
@@ -809,7 +816,8 @@ function kvRoom(input: Omit<CalcInput, "concurrency" | "contextLength">, usableG
 /**
  * Reverse calculation: given each GPU's usable memory (GiB) and everything except
  * concurrency, how many concurrent sequences fit?
- * Returns 0 if the model weights alone don't fit.
+ * Returns 0 if the model weights alone don't fit, and max_num_seqs for an encoder,
+ * which keeps no cache to run out of.
  */
 export function maxConcurrency(input: Omit<CalcInput, "concurrency">, usableGiB: number): number {
   const room = kvRoom(input, usableGiB);
@@ -818,7 +826,7 @@ export function maxConcurrency(input: Omit<CalcInput, "concurrency">, usableGiB:
   const kvPerSeq = kvReservedPerSeq(input.arch, input.kvDtype, input.contextLength, batch.tokens, input.gpus ?? 1, batch.sparseMla);
   // Guard a degenerate arch (0 KV heads / 0 context) so we never divide by zero
   // and surface an "Infinity" in the UI.
-  if (!(kvPerSeq > 0)) return 0;
+  if (!(kvPerSeq > 0)) return input.arch.encoderOnly ? batch.seqs : 0;
   return Math.floor(room / kvPerSeq);
 }
 
@@ -851,7 +859,7 @@ export function contextShortfall(input: Omit<CalcInput, "contextLength">, usable
  *  `perSeq` bytes, up to the model's own. */
 function contextWithin(arch: ModelArch, kvDtype: Dtype, batch: BatchShape, perSeq: number, tp = 1): number {
   const need = (ctx: number) => kvReservedPerSeq(arch, kvDtype, ctx, batch.tokens, tp, batch.sparseMla);
-  if (perSeq <= 0 || !(need(VLLM_BLOCK) > 0) || need(1) > perSeq) return 0;
+  if (perSeq <= 0 || (!(need(VLLM_BLOCK) > 0) && !arch.encoderOnly) || need(1) > perSeq) return 0;
   // The reservation grows with the context, in steps of a block; past the
   // sliding layers' bound only the full-attention layers keep growing, and a
   // model with none stops growing at all.
@@ -1189,6 +1197,7 @@ export function typicalOnLayout(
   const b = layoutBasis({ ...input, contextLength: inUse });
   const room = usableGiB - layoutFixedGiB(b, l);
   const per = layoutRequestGiB(b, l);
+  if (room > 0 && input.arch.encoderOnly) return b.batch.seqs;
   if (room <= 0 || !(per > 0)) return 0;
   const prefix = kvSharedPrefix(input.arch, input.kvDtype, Math.min(load.sharedPrefix, inUse), l.tp, b.batch.sparseMla);
   const shared = Math.min((prefix * stageShare(b, l.pp)) / BYTES_PER_GIB, per);
@@ -1261,7 +1270,8 @@ export function layoutsOn(input: CalcInput, usableGiB: number, gpus: number, spe
         const shape = { tp, pp, dp, ep };
         const room = usableGiB - layoutFixedGiB(b, shape);
         const per = layoutRequestGiB(b, shape);
-        const maxUsers = room > 0 && per > 0 ? Math.floor(room / per) * dp : 0;
+        // Requests a replica holds at `each` GiB of cache; an encoder's take none, up to max_num_seqs.
+        const held = (each: number) => (room <= 0 ? 0 : arch.encoderOnly ? b.batch.seqs : each > 0 ? Math.floor(room / each) : 0) * dp;
         // The longest context each replica's share of the requests fits in.
         const perSeq = room > 0 ? (room * BYTES_PER_GIB) / stageShare(b, pp) / Math.ceil(users / dp) : 0;
         // What one request reserves at a single token, on a GPU of the layout.
@@ -1270,10 +1280,10 @@ export function layoutsOn(input: CalcInput, usableGiB: number, gpus: number, spe
         out.push({
           layout,
           fits: layout.perGpuGiB <= usableGiB,
-          maxUsers,
+          maxUsers: held(per),
           maxContext: contextWithin(arch, kvDtype, b.batch, perSeq, tp),
           room: room > 0,
-          shortUsers: room > 0 && least > 0 ? Math.floor(room / least) * dp : 0,
+          shortUsers: held(least),
           ...(speed ? { stepMs: speed(layout) } : {}),
         });
       }

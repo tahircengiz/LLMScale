@@ -129,6 +129,8 @@ export function encodeState(s: AppState): string {
     if (a.placeholder) p.set("ph", "1");
     if (a.notInVllm) p.set("nv", `${a.notInVllm.arch}${a.notInVllm.until ? `@${a.notInVllm.until}` : ""}${a.notInVllm.linear ? "!" : ""}`);
     if (a.ownRuntime) p.set("or", a.ownRuntime);
+    // Without it a reload gives an encoder a cache vLLM never allocates.
+    if (a.encoderOnly) p.set("eo", "1");
     if (a.stateBytesPerSeq) p.set("st", String(a.stateBytesPerSeq));
     if (a.stateLayers) p.set("sn", String(a.stateLayers));
     if (a.numExperts && a.expertsPerToken) {
@@ -318,6 +320,7 @@ export function decodeState(search: string): Partial<AppState> {
       unmodelled: unmodelledOf(p.get("um")),
       notInVllm: notInVllmOf(p.get("nv")),
       ownRuntime: ownRuntimeOf(p.get("or")),
+      encoderOnly: p.get("eo") === "1" ? true : undefined,
       placeholder: p.get("ph") === "1" ? true : undefined,
       stateBytesPerSeq: pos(p.get("st")),
       stateLayers: int(p.get("sn")),

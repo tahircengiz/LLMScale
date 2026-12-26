@@ -21,6 +21,7 @@
     "test:mla": "node scripts/test-mla.ts",
     "test:langpath": "node scripts/test-langpath.ts",
     "test:moe": "node scripts/test-moe.ts",
+    "test:encoder": "node scripts/test-encoder.ts",
     "test:fit": "node scripts/test-fit.ts",
     "test:vllm": "node scripts/test-vllm.ts",
     "test:anatomy": "node scripts/test-anatomy.ts",

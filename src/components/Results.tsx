@@ -15,16 +15,19 @@ const SEGMENTS = [
 /** `moe`: the model routes to experts, the case the multi-GPU overhead note is about (E1). */
 /** `ownRuntime`: the model runs on its own code (calc.ts, ModelArch.ownRuntime); only its
  *  weights are shown, as the cache and the overhead are vLLM's. */
+/** `encoderOnly`: vLLM keeps no KV cache for the model, which a note under the zeros says. */
 export function Results({
   result,
   cardName,
   moe = false,
   ownRuntime = false,
+  encoderOnly = false,
 }: {
   result: CalcResult;
   cardName?: string;
   moe?: boolean;
   ownRuntime?: boolean;
+  encoderOnly?: boolean;
 }) {
   const { t } = useLang();
   if (ownRuntime)
@@ -107,6 +110,7 @@ export function Results({
           sub={result.compressed ? t("stat.kvCompressed") : t("stat.headDim", { n: result.headDim })}
         />
       </div>
+      {encoderOnly && <p className="mt-2 text-[11px] leading-relaxed text-slate-500">{t("results.encoderNote")}</p>}
       {result.compressed && (
         <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
           {t(result.compressed.shared ? "results.compressedNote41" : "results.compressedNote", {

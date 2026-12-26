@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { BYTES_PER_GIB, DTYPE_BYTES, kvBytesPerToken, type ModelArch } from "../lib/calc";
-import { fetchAnatomy, tierOf, type Anatomy, type DtypeTier } from "../lib/anatomy";
+import type { ModelArch } from "../lib/calc";
+import { fetchAnatomy, kvGrowth, precisionSizes, tierOf, type Anatomy, type DtypeTier } from "../lib/anatomy";
 import { useLang } from "../lib/i18n";
 import { AMBER, BLUE, COBALT, GREEN, GREY, PURPLE, RED } from "../lib/palette";
 import { formatGiB, formatInt, formatParams } from "../lib/format";
@@ -112,8 +112,8 @@ export function AnatomyPage() {
               <MetaStrip a={anatomy} />
               <ParamCard a={anatomy} />
               <PrecisionCard a={anatomy} />
-              {/* The cache curve is a text generator's; not drawn for a model on its own code (calc.ts, ModelArch.ownRuntime). */}
-              {!anatomy.arch.ownRuntime && <KvCard a={anatomy} />}
+              {/* The cache curve is a text generator's; not drawn for a model on its own code or an encoder, which keeps none (calc.ts, ModelArch). */}
+              {!anatomy.arch.ownRuntime && !anatomy.arch.encoderOnly && <KvCard a={anatomy} />}
             </div>
           </div>
         </div>
@@ -169,18 +169,9 @@ function ParamCard({ a }: { a: Anatomy }) {
 
 function PrecisionCard({ a }: { a: Anatomy }) {
   const { t } = useLang();
-  const p = a.numParams;
-  const rows: { label: string; bytes: number; tiers: DtypeTier[] }[] = [
-    { label: "BF16 / FP16", bytes: DTYPE_BYTES.fp16, tiers: ["half"] },
-    { label: "FP8 / INT8", bytes: DTYPE_BYTES.fp8, tiers: ["fp8", "int8"] },
-    { label: "INT4", bytes: DTYPE_BYTES.int4, tiers: ["int4"] },
-  ];
-  if (a.weightDtype === "fp32") rows.unshift({ label: "FP32", bytes: DTYPE_BYTES.fp32, tiers: ["full"] });
-  const bars = rows.map((b) => {
-    const gib = (p * b.bytes) / BYTES_PER_GIB;
-    const native = a.weightDtype ? b.tiers.includes(tierOf(a.weightDtype)) : false;
-    return { label: b.label, value: gib, valueLabel: formatGiB(gib), color: COBALT, highlight: native };
-  });
+  const bars = precisionSizes(a.arch, a.weightDtype).map((r) => (
+    { label: r.label, value: r.gib, valueLabel: formatGiB(r.gib), color: COBALT, highlight: r.native }
+  ));
 
   return (
     <Card className="shrink-0 px-3 py-2">
@@ -202,22 +193,9 @@ function PrecisionCard({ a }: { a: Anatomy }) {
 
 function KvCard({ a }: { a: Anatomy }) {
   const { t } = useLang();
-  const ar = a.arch;
-  const maxCtx = Math.min(ar.maxContext || 131072, 131072);
-  const N = 24;
-  const perTokenGQA = kvBytesPerToken(ar, "fp16");
-  const mhaFactor = ar.numKeyValueHeads > 0 ? ar.numAttentionHeads / ar.numKeyValueHeads : 1;
-  const pts = Array.from({ length: N + 1 }, (_, i) => (maxCtx * i) / N);
-  const gqaSeries = pts.map((x) => ({ x, y: (perTokenGQA * x) / BYTES_PER_GIB }));
-  const mhaSeries = pts.map((x) => ({ x, y: (perTokenGQA * mhaFactor * x) / BYTES_PER_GIB }));
-  const yMax = mhaSeries[mhaSeries.length - 1].y || 1;
-  const gqa = ar.numKeyValueHeads < ar.numAttentionHeads;
-  const series = gqa
-    ? [
-        { points: mhaSeries, color: GREY, dashed: true },
-        { points: gqaSeries, color: COBALT },
-      ]
-    : [{ points: gqaSeries, color: COBALT }];
+  const { maxCtx, model, mha } = kvGrowth(a.arch);
+  const yMax = (mha ?? model)[model.length - 1].y || 1;
+  const series = [...(mha ? [{ points: mha, color: GREY, dashed: true }] : []), { points: model, color: COBALT }];
   const ticks = [0, maxCtx / 2, maxCtx];
   const fmtX = (x: number) => (x >= 1024 ? `${Math.round(x / 1024)}k` : String(Math.round(x)));
 
@@ -230,7 +208,7 @@ function KvCard({ a }: { a: Anatomy }) {
             <span className="h-2 w-4 rounded-full" style={{ backgroundColor: COBALT }} />
             {t("anatomy.kv.gqaLegend")}
           </span>
-          {gqa && (
+          {mha && (
             <span className="flex items-center gap-1.5">
               <span className="h-0.5 w-4" style={{ backgroundColor: GREY }} />
               {t("anatomy.kv.mhaLegend")}

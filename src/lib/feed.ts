@@ -121,6 +121,7 @@ const ARCH_FIELDS: Record<keyof FeedArch, Check> = {
     shared: opt({ list: { ratio: "count", sources: "zero", keys: "zero", readers: "zero", indexers: "zero" } }),
   },
   sparseAttn: { topk: "count", indexDim: "count", indexLayers: "zero", kpool: opt("count") },
+  encoderOnly: "flag",
   attnLayers: "zero",
   slidingLayers: "zero",
   slidingWindow: "count",

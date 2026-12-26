@@ -10,6 +10,7 @@ export function setFormatLang(lang: Lang): void {
 }
 
 export function formatGiB(gib: number): string {
+  if (gib === 0) return "0 GiB"; // an encoder's KV cache, an axis
   if (gib < 0.01) return "<0.01 GiB";
   if (gib < 1) return `${(gib * 1024).toFixed(0)} MiB`;
   if (gib < 100) return `${gib.toFixed(2)} GiB`;

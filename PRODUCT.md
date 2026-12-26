@@ -86,21 +86,24 @@ Model architecture resolves live from the Hugging Face Hub (`config.json` plus
 the model API), with a bundled database covering popular gated models — Llama,
 Gemma, Mistral — whose config a browser cannot read.
 
-The site is bilingual, English and Turkish, and the URL decides the language:
-every page has an English address and a Turkish one under `/tr/`, tied together
-with hreflang. A visitor whose preference differs from the page's is offered the
-other version and never redirected. The app's strings go through the dictionary
-(`src/lib/dict.ts`); the Turkish heads of the entry pages live in
-`src/lib/pageMeta.ts`, and the generated guides carry both languages in their
-generators.
+The site is in 12 languages (`ENABLED_LANGS` in `src/lib/langs.ts`: English,
+Turkish, Chinese, Hindi, Spanish, French, Portuguese, Indonesian, Bengali,
+Russian, German and Japanese), and the URL decides the language: every page has
+an English address and one under each other language's prefix (`/tr/`, `/zh/`, …),
+tied together with hreflang. The news feed is in English and Turkish only. A
+visitor whose preference differs from the page's is offered the other version
+and never redirected. The app's strings go through the dictionary
+(`src/lib/dict.ts`); the translated heads of the entry pages live in
+`src/lib/pageMeta.ts`, and the generated guides are written in every language by
+their generators.
 
 ## Capabilities and Constraints
 
 - **Fully client-side.** Static site, no backend, no server state, no account.
   All computation happens in the browser.
 - **Static hosting.** Published to GitHub Pages from the `gh-pages` branch;
-  Vite `base` is the repo path. The build prerenders every entry to HTML in both
-  languages (`scripts/prerender.ts`), generates the model, GPU and concept guides
+  Vite `base` is the repo path. The build prerenders every entry to HTML in every
+  language (`scripts/prerender.ts`), generates the model, GPU and concept guides
   from the engine (`scripts/genPages.ts`, `scripts/concepts.ts`), builds the news
   feed from the approved posts in `content/feed/` (`scripts/genFeed.ts`), and reads
   the sitemap off the built pages (`scripts/sitemap.ts`). The app replaces the
@@ -142,8 +145,9 @@ generators.
   published results the engine is checked against, and the tool's own output.
   Nothing invites contributions or promises support; say so only once it is
   actually offered.
-- Bilingual English/Turkish is a product commitment, not a feature — new copy
-  ships in both, and each language keeps its own address.
+- The 12 languages are a product commitment, not a feature — new copy ships in
+  all of them (news posts in English and Turkish), and each language keeps its
+  own address.
 - **The computation stays client-side.** No backend performs the sizing and no
   account is required; nothing may introduce a server round-trip for the
   calculation itself without the user deciding to change that.

@@ -95,6 +95,7 @@ npm test                  # the VRAM engine
 npm run test:mla          # multi-head latent attention, against the paper
 npm run test:moe          # MoE active parameters, against model cards
 npm run test:train        # fine-tuning memory
+npm run test:encoder      # encoder-only models, which keep no KV cache
 npm run test:invariants   # guards against silent drift between lists
 npm run test:regression   # 83 real repos against the golden file
 ```
@@ -110,13 +111,14 @@ files it follows (report only, needs the network).
 
 | Component | Formula |
 |---|---|
-| Weights | `params × bytes_per_param` |
+| Weights | the published files at their own precision; otherwise `params × bytes_per_param`, and at INT4 4.25 bits a weight with the embedding and output head at 16-bit (`weightsBytes`) |
 | KV cache (GQA/MHA) | `2 × layers × kv_heads × head_dim × bytes × context × concurrency` |
 | KV cache (MLA) | `layers × (kv_lora_rank + qk_rope_head_dim) × bytes × context × concurrency` |
 | KV cache as vLLM reserves it | sliding layers hold `min(window − 1 + 2 × batched_tokens, context)`, Mamba and linear-attention layers two state blocks, each kind grouped and padded as vLLM groups it (`kvReservedPerSeq`) |
+| KV cache (encoder-only) | none: vLLM allocates no cache for BERT-style encoders, so `max_num_seqs` bounds the requests |
 | Overhead per GPU | `0.15 GiB + 4 B × max_num_seqs × vocab + max(8 B × batched_tokens × ffn_width, 2 B × vocab × hidden) ÷ TP + CUDA graphs` (`src/lib/overhead.ts`) |
-| Decode step | slower of `(weights read + kv_cache of the batch) ÷ (bandwidth × 0.8)` and `batch × 2 × active_params ÷ (dense TFLOPS × e)` |
-| Time to first token | slower of `prompt FLOPs ÷ (dense TFLOPS × e)` and one read of the weights |
+| Decode step | slower of `weights read ÷ (bandwidth × 0.92) + kv_cache of the batch ÷ (bandwidth × 0.75)` and `batch FLOPs ÷ (dense TFLOPS × e)`, plus about 0.065 ms per layer and, on several GPUs, two all-reduces per layer (`src/lib/perf.ts`) |
+| Time to first token | slower of `prompt FLOPs ÷ (dense TFLOPS × e)` and one read of the weights, plus the same per-layer cost and 6 ms per request |
 
 `e` is 0.9 on GeForce cards, measured with vLLM 0.31.0 on an RTX 4070 Ti (a 2,048-token prompt ran at 97% of the rated BF16 peak; these cards clock above their rating), and 0.6 on other cards, an estimate. On the same card the decode estimate lands within 8% of vLLM's measured step time (`scripts/fixtures/vllm/calib-rtx4070ti.json`).
 
@@ -129,7 +131,8 @@ Strix Halo, 120 of 128 GB on DGX Spark.
 
 > These are **planning figures, not guarantees**. Real usage depends on the
 > serving engine — vLLM, TGI, llama.cpp — and on paged-attention efficiency.
-> Prefill (time to first token) is not modelled. The KV cache is counted layer
+> Time to first token is estimated for one request alone; the calculator does not
+> count queueing. The KV cache is counted layer
 > by layer: sliding-window layers (Gemma 2 and 3, gpt-oss) at their window, and
 > hybrid models' linear-attention and Mamba layers as a fixed state.
 
@@ -144,7 +147,8 @@ that counter receives.
 ## Tech
 
 Vite · React 19 · TypeScript · Tailwind CSS v4. Three themes — dark, light, and
-a translucent "glass" material. English and Turkish, each at its own address. No
+a translucent "glass" material. Twelve languages, each at its own address; the
+news feed is in English and Turkish. No
 runtime dependencies beyond React (plus Three.js, code-split into the LLM 101
 page alone). The build and the tests run TypeScript directly, so they need a
 Node with type stripping on by default (22.18 or newer).
@@ -153,7 +157,7 @@ Node with type stripping on by default (22.18 or newer).
 npm install
 npm run dev        # local dev server (serves /tr/ paths from the English entries)
 npm run typecheck
-npm run build      # → dist/: the app prerendered in both languages, the guides, the news feed, sitemap.xml
+npm run build      # → dist/: the app prerendered in every language, the guides, the news feed, sitemap.xml
 npm run deploy     # → gh-pages branch
 ```
 
