@@ -1,9 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect x="4" y="4" width="56" height="56" rx="14" fill="#16181d" />
-  <rect x="16" y="16" width="32" height="32" rx="6" fill="none" stroke="#4d8bff" stroke-width="3.5" />
-  <rect x="25" y="25" width="14" height="14" rx="2.5" fill="#4d8bff" />
-  <g stroke="#4d8bff" stroke-width="3.5" stroke-linecap="round">
-    <path d="M24 8v8M32 8v8M40 8v8M24 48v8M32 48v8M40 48v8" />
-    <path d="M8 24h8M8 32h8M8 40h8M48 24h8M48 32h8M48 40h8" />
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#16181d" stroke="#353a44" stroke-width="1.5" />
+  <!-- Causal attention matrix (4x4): lower triangle = weights/KV, diagonal = active fit, upper dots = headroom -->
+  <!-- Row 0 -->
+  <rect x="11" y="11" width="9" height="9" rx="2.4" fill="#29c48a" />
+  <circle cx="26.5" cy="15.5" r="1.75" fill="#5b6270" opacity="0.65" />
+  <circle cx="37.5" cy="15.5" r="1.75" fill="#5b6270" opacity="0.65" />
+  <circle cx="48.5" cy="15.5" r="1.75" fill="#5b6270" opacity="0.65" />
+  <!-- Row 1 -->
+  <rect x="11" y="22" width="9" height="9" rx="2.4" fill="#4d8bff" />
+  <rect x="22" y="22" width="9" height="9" rx="2.4" fill="#29c48a" />
+  <circle cx="37.5" cy="26.5" r="1.75" fill="#5b6270" opacity="0.65" />
+  <circle cx="48.5" cy="26.5" r="1.75" fill="#5b6270" opacity="0.65" />
+  <!-- Row 2 (4) -->
+  <rect x="11" y="33" width="9" height="9" rx="2.4" fill="#4d8bff" />
+  <rect x="22" y="33" width="9" height="9" rx="2.4" fill="#3778f5" opacity="0.78" />
+  <rect x="33" y="33" width="9" height="9" rx="2.4" fill="#29c48a" />
+  <circle cx="48.5" cy="37.5" r="1.75" fill="#5b6270" opacity="0.65" />
+  <!-- Row 3 (8, _, x, =) -->
+  <rect x="11" y="44" width="9" height="9" rx="2.4" fill="#4d8bff" />
+  <rect x="22" y="44" width="9" height="9" rx="2.4" fill="#4d8bff" />
+  <rect x="33" y="44" width="9" height="9" rx="2.4" fill="#4d8bff" />
+  <rect x="44" y="44" width="9" height="9" rx="2.4" fill="#29c48a" />
+  <!-- Calculator glyphs: 4, 8, ×, = (vector paths, zero font dependency) -->
+  <g fill="none" stroke="#0e1013" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 4 at (11, 33) -->
+    <path d="M16.45 39.95V35.05L13.6 38.45H17.4" />
+    <!-- 8 at (11, 44) -->
+    <path d="M15.5 48.35C14.55 48.35 13.95 47.85 13.95 47.15C13.95 46.45 14.6 46.05 15.5 46.05C16.4 46.05 17.05 46.45 17.05 47.15C17.05 47.85 16.45 48.35 15.5 48.35ZM15.5 48.35C14.4 48.35 13.75 48.9 13.75 49.65C13.75 50.45 14.5 50.95 15.5 50.95C16.5 50.95 17.25 50.45 17.25 49.65C17.25 48.9 16.6 48.35 15.5 48.35Z" />
+    <!-- × at (33, 44) -->
+    <path d="M36 47L39 50M39 47L36 50" />
+    <!-- = at (44, 44) -->
+    <path d="M46.55 47.5H50.45M46.55 49.5H50.45" />
   </g>
 </svg>
