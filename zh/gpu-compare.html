@@ -65,7 +65,7 @@
       content="2–4 款 GPU 并排对比：架构、显存与带宽、稠密 Tensor TFLOPS、功耗和互连，数据来自厂商数据表。"
     />
     <script type="module" crossorigin src="/LLMScale/assets/langPath-Dah7Kh8_.js"></script>
-    <script type="module" crossorigin src="/LLMScale/assets/main-CaXHqkpk.js"></script>
+    <script type="module" crossorigin src="/LLMScale/assets/main-DgtdUhnD.js"></script>
     <link rel="stylesheet" crossorigin href="/LLMScale/assets/main-B_uoTp6L.css">
     <!-- prerender: language alternates and structured data -->
     <link rel="alternate" hreflang="en" href="https://tahircengiz.github.io/LLMScale/gpu-compare.html" />
@@ -81,9 +81,9 @@
     <link rel="alternate" hreflang="de" href="https://tahircengiz.github.io/LLMScale/de/gpu-compare.html" />
     <link rel="alternate" hreflang="ja" href="https://tahircengiz.github.io/LLMScale/ja/gpu-compare.html" />
     <link rel="alternate" hreflang="x-default" href="https://tahircengiz.github.io/LLMScale/gpu-compare.html" />
-    <link rel="modulepreload" crossorigin href="/LLMScale/assets/dict-zh-D7GaGmQY.js" />
+    <link rel="modulepreload" crossorigin href="/LLMScale/assets/dict-zh-DmcR1zNF.js" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://tahircengiz.github.io/LLMScale/zh/"},{"@type":"ListItem","position":2,"name":"GPU 对比","item":"https://tahircengiz.github.io/LLMScale/zh/gpu-compare.html"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"LLMScale GPU 对比","url":"https://tahircengiz.github.io/LLMScale/zh/gpu-compare.html","description":"根据数据表并排对比 2–4 款 GPU：架构、显存类型与带宽、稠密 BF16、FP8 和 FP4 TFLOPS、功耗、NVLink 和外形规格，涵盖消费级与数据中心显卡、Apple Silicon 和 AI PC。","applicationCategory":"DeveloperApplication","operatingSystem":"Any — runs entirely in the browser","browserRequirements":"Requires JavaScript","inLanguage":"zh-Hans","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/zh/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-25T09:31:59+03:00"}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"LLMScale GPU 对比","url":"https://tahircengiz.github.io/LLMScale/zh/gpu-compare.html","description":"根据数据表并排对比 2–4 款 GPU：架构、显存类型与带宽、稠密 BF16、FP8 和 FP4 TFLOPS、功耗、NVLink 和外形规格，涵盖消费级与数据中心显卡、Apple Silicon 和 AI PC。","applicationCategory":"DeveloperApplication","operatingSystem":"Any — runs entirely in the browser","browserRequirements":"Requires JavaScript","inLanguage":"zh-Hans","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://tahircengiz.github.io/LLMScale/zh/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-26T15:15:02+03:00"}</script>
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"zh-Hans","mainEntity":[{"@type":"Question","name":"运行 LLM 时，这些数字中哪个最重要？","acceptedAnswer":{"@type":"Answer","text":"显存决定能放下什么：权重，以及每个用户上下文所需的 KV 缓存。带宽决定单个用户看到 token 的速度，因为每个 token 都要把每个权重读取一遍；1,792 GB/s 的 RTX 5090 为单个用户生成的速度约为 864 GB/s 的 L40S 的两倍，尽管 L40S 的 BF16 额定算力更高。张量算力决定提示的读取速度以及大批次能扩展到什么程度。"}},{"@type":"Question","name":"为什么这里的某些 TFLOPS 数值比厂商页面上的低？","acceptedAnswer":{"@type":"Answer","text":"NVIDIA 经常按 2:4 结构化稀疏标注张量算力，这会让数值翻倍，但只适用于按该模式剪枝过的权重——而几乎没有哪个用于推理服务的 LLM 是这样剪枝的。LLMScale 列出的是稠密算力；如果厂商只印出稀疏值，就取其一半。GeForce 显卡按 FP32 累加的算力列出，即 FP16 累加算力的一半。"}},{"@type":"Question","name":"统一内存对 LLM 意味着什么？","acceptedAnswer":{"@type":"Answer","text":"CPU 和 GPU 共享一个内存池，因此小设备也能容纳大模型——但默认情况下 GPU 只能寻址其中一部分：36 GB 及以上的 Mac 为四分之三，以下为三分之二；Windows 下的 Strix Halo 为 128 GB 中的 96 GB；DGX Spark 上几乎是全部。它们的带宽也只有显卡的几分之一，因此能装下大模型，但运行得很慢。"}}]}</script>
   </head>
   <body>
