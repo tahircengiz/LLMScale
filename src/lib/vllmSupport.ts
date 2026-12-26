@@ -6,6 +6,8 @@
 // code cannot build. Their figures still show what the model would hold, beside a
 // warning, so nobody plans a deployment that will not start (audit B15).
 //
+// Also which models it runs as encoders, without a KV cache (encoderOnly).
+//
 // React-free: hf.ts reads it and the tests run it.
 
 // Configs are free-form JSON.
@@ -69,4 +71,24 @@ export function vllmRefuses(cfg: Json): { arch: string; until?: string; linear?:
     return { arch, linear: true };
   }
   return undefined;
+}
+
+/** Classes vLLM 0.31.0 builds with EncoderOnlyAttention whatever their config says
+ *  (bert.py, roberta.py, bert_with_rope.py, modernbert.py, colbert.py), and those its
+ *  config step or class makes bidirectional (models/config.py, is_causal = False). */
+const ENCODER_CLASS =
+  /^(Bert|Roberta|XLMRoberta|ModernBert|NomicBert|GteModel|GteNew|BgeM3|HF_ColBERT|ColBERT(ModernBert|JinaRoberta)|LlamaBidirectional|LlamaNemotronVL|VoyageQwen3Bidirectional|OpenAIPrivacyFilter)/;
+
+/** Whether vLLM 0.31.0 runs this config as an encoder, for which it allocates no KV
+ *  cache (AttentionType.ENCODER_ONLY, skipped in v1/worker/gpu_model_runner.py).
+ *  Read from the class and the switches vLLM reads, not from the model's purpose:
+ *  Qwen3-Embedding embeds with a causal decoder and keeps its cache. */
+export function encoderOnly(cfg: Json): boolean {
+  const arch: unknown = Array.isArray(cfg?.architectures) ? cfg.architectures[0] : undefined;
+  if (typeof arch !== "string") return false;
+  if (ENCODER_CLASS.test(arch) || cfg.is_causal === false) return true;
+  // Alibaba's gte-*-v1.5 name their class NewModel; vLLM serves it as GteNewModel.
+  if (arch.startsWith("New") && cfg.model_type === "new") return true;
+  if (arch === "Gemma3TextModel") return cfg.use_bidirectional_attention === true;
+  return arch === "JinaEmbeddingsV5Model" && cfg.is_decoder === false;
 }

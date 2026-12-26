@@ -4263,6 +4263,7 @@
  },
  "BAAI/bge-m3": {
   "arch": {
+   "encoderOnly": true,
    "hiddenSize": 1024,
    "intermediateSize": 4096,
    "maxContext": 8194,
@@ -4270,21 +4271,21 @@
    "numKeyValueHeads": 16,
    "numLayers": 24,
    "numParams": 567786458,
-   "tieEmbeddings": false,
+   "tieEmbeddings": true,
    "vocabSize": 250002
   },
   "expertWeightsBf16": 0,
   "headDim": 64,
   "kvPerToken": {
-   "bf16": 98304,
-   "fp8": 49152
+   "bf16": 0,
+   "fp8": 0
   },
   "kvReserved": {
-   "bf16@131072": 12884901888,
-   "bf16@32768": 3221225472,
-   "bf16@32768,tp2": 1610612736,
-   "bf16@4096": 402653184,
-   "fp8@32768": 1610612736
+   "bf16@131072": 0,
+   "bf16@32768": 0,
+   "bf16@32768,tp2": 0,
+   "bf16@4096": 0,
+   "fp8@32768": 0
   },
   "resolution": {
    "gated": false,
@@ -4296,8 +4297,8 @@
   "weights": {
    "bf16": 1135572916,
    "fp16": 1135572916,
-   "fp8": 1079790554,
-   "int4": 1053642571.8125
+   "fp8": 823788506,
+   "int4": 677639563.8125
   }
  }
 }

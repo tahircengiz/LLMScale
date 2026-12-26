@@ -423,7 +423,9 @@ export function explainConfig({ cfg, lang, numParams = 0, rebuilt = false, isMoE
   }
 
   // ── What does each token cost in memory?
-  if (arch) {
+  if (arch?.encoderOnly) {
+    answers.push({ id: "kvcache", parts: [{ k: "kv.encoder" }], working: [], cites: cites("architectures") });
+  } else if (arch) {
     const dt: Dtype = "bf16";
     // Every layer's cost first; the hybrid line below then says how much of it is real.
     // Layers that keep no cache of their own never count: Gemma 4 and 3n's shared
@@ -668,7 +670,9 @@ export function explainConfig({ cfg, lang, numParams = 0, rebuilt = false, isMoE
       const k = moeUncounted ? "portrait.moeUncountedNoParams" : isMoE ? "portrait.moeNoParams" : hybrid ? "portrait.hybridNoParams" : "portrait.denseNoParams";
       portrait[0] = { k, v: portrait[0].v };
     }
-    if (maxCtx) {
+    if (maxCtx && arch.encoderOnly) {
+      portrait.push({ k: "portrait.contextEncoder", v: { s: shortTokens(maxCtx, lang) } });
+    } else if (maxCtx) {
       // For a hybrid, only the attention layers keep a cache — the same figure the
       // KV answer gives, so the two never disagree on one page.
       const perToken = hybrid ? kvBytesPerToken({ ...arch, numLayers: hybrid.attention }, "bf16") : kvBytesPerToken(arch, "bf16");

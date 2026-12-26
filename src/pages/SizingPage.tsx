@@ -221,6 +221,7 @@ export function SizingPage() {
                   cardName={cardName && state.migId ? `${cardName} MIG ${state.migId}` : cardName}
                   moe={!!state.arch?.numExperts}
                   ownRuntime={!!state.arch?.ownRuntime}
+                  encoderOnly={!!state.arch?.encoderOnly}
                 />
               </>
             ) : (

@@ -62,7 +62,7 @@ try {
   // Its cache, overhead, users, context and speed would be vLLM's guesses, so every
   // page that sizes a Hub model with the engine holds them back for it; the weights stay.
   const pages = new URL("../src/pages/", import.meta.url);
-  const ENGINE = /\b(calculate|maxConcurrency|planOptions|recommend|kvBytesPerToken|buildBrief)\(/;
+  const ENGINE = /\b(calculate|maxConcurrency|planOptions|recommend|kvBytesPerToken|kvGrowth|buildBrief)\(/;
   const sizing = readdirSync(pages).filter((f) => ENGINE.test(readFileSync(new URL(f, pages), "utf8")));
   for (const f of sizing) check(`${f} holds vLLM's figures back for it`, /\.ownRuntime\b/.test(readFileSync(new URL(f, pages), "utf8")));
   check("…six pages size a Hub model", sizing.length === 6, sizing.join(", "));

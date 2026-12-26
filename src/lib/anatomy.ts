@@ -2,7 +2,7 @@
 // visual tab renders. Pure helpers (computeParamDist / classifyDtype) are
 // dependency-free and unit-tested; fetchAnatomy plumbs the live data in.
 
-import { resolveHeadDim, type Dtype, type ModelArch } from "./calc.ts";
+import { BYTES_PER_GIB, kvBytesPerSeq, resolveHeadDim, weightsBytes, type Dtype, type ModelArch } from "./calc.ts";
 import { placeholderArch, resolveModel, type HfSecuritySummary, type WarningKey } from "./hf.ts";
 import { textConfig } from "./layers.ts";
 import { expertCount, expertsPerToken } from "./moe.ts";
@@ -56,6 +56,43 @@ export function computeParamDist(a: ParamDistInput): ParamDist {
       : undefined;
 
   return { embeddings, attention, ffn, ffnLabel, ffnActive, total: a.numParams };
+}
+
+// ---- weight size and KV cache cards ----------------------------------------
+
+/** The weights at each precision, in GiB, as the calculator counts them
+ *  (weightsBytes): the published files at their own precision, and a 16-bit
+ *  embedding and head beside INT4 layers. `native` marks the published precision. */
+export function precisionSizes(arch: ModelArch, native?: Dtype): { label: string; gib: number; native: boolean }[] {
+  const rows: { label: string; dtypes: Dtype[] }[] = [
+    ...(native === "fp32" ? [{ label: "FP32", dtypes: ["fp32"] as Dtype[] }] : []),
+    { label: "BF16 / FP16", dtypes: ["bf16", "fp16"] },
+    { label: "FP8 / INT8", dtypes: ["fp8", "int8"] },
+    { label: "INT4", dtypes: ["int4"] },
+  ];
+  return rows.map(({ label, dtypes }) => {
+    const own = dtypes.find((d) => d === arch.shipped?.dtype) ?? dtypes.find((d) => d === native);
+    return { label, gib: weightsBytes(arch, own ?? dtypes[0]) / BYTES_PER_GIB, native: native !== undefined && dtypes.includes(native) };
+  });
+}
+
+/** Points on the cache curve besides the bends. */
+const KV_POINTS = 24;
+
+/** One sequence's KV cache in GiB as its context grows to the model's own, at most
+ *  128k (kvBytesPerSeq, FP16): sliding layers stop at their window. `mha` is the
+ *  same model with a key-value head for every query head, when that holds more. */
+export function kvGrowth(arch: ModelArch): { maxCtx: number; model: { x: number; y: number }[]; mha?: { x: number; y: number }[] } {
+  const maxCtx = Math.min(arch.maxContext || 131072, 131072);
+  const xs = Array.from({ length: KV_POINTS + 1 }, (_, i) => (maxCtx * i) / KV_POINTS);
+  const bend = arch.slidingWindow;
+  if (bend && bend < maxCtx && !xs.includes(bend)) xs.push(bend);
+  xs.sort((a, b) => a - b);
+  const curve = (a: ModelArch) => xs.map((x) => ({ x, y: kvBytesPerSeq(a, "fp16", x) / BYTES_PER_GIB }));
+  const heads = arch.numAttentionHeads;
+  const model = curve(arch);
+  const mha = curve({ ...arch, numKeyValueHeads: heads, ...(arch.globalAttn ? { globalAttn: { ...arch.globalAttn, kvHeads: heads } } : {}) });
+  return { maxCtx, model, ...(mha[mha.length - 1].y > model[model.length - 1].y ? { mha } : {}) };
 }
 
 // ---- dtype composition ----------------------------------------------------

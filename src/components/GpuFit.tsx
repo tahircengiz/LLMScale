@@ -385,7 +385,13 @@ export function GpuFit({
           <Stat
             label={t("gpu.maxUsers")}
             value={shown.users > 0 ? formatInt(shown.users) : "0"}
-            sub={best ? t("gpu.atCtxOn", { x: ctxLabel(contextLength), n: count }) : t("gpu.atCtx", { x: ctxLabel(contextLength) })}
+            sub={
+              best
+                ? t("gpu.atCtxOn", { x: ctxLabel(contextLength), n: count })
+                : arch.encoderOnly && shown.users > 0
+                  ? t("gpu.typicalCapped", { n: formatInt(selBatch.seqs) })
+                  : t("gpu.atCtx", { x: ctxLabel(contextLength) })
+            }
             accent={shown.users > 0 && !typical}
           />
           {/* The worst case above is what vLLM reports at startup; this is what
