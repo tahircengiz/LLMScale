@@ -36,6 +36,7 @@ import { ServingPage } from "../pages/ServingPage";
 import { VllmPage } from "../pages/VllmPage";
 import { PlanPage } from "../pages/PlanPage";
 import { GpuComparePage } from "../pages/GpuComparePage";
+import { LearnPage } from "../pages/LearnPage";
 
 const VALID_PAGES: ReadonlySet<string> = new Set<ToolPageId>([
   "sizing",
@@ -49,6 +50,7 @@ const VALID_PAGES: ReadonlySet<string> = new Set<ToolPageId>([
   "vllm",
   "plan",
   "gpucompare",
+  "learn",
 ]);
 
 function pageFromHash(hash: string): ToolPageId | null {
@@ -121,6 +123,8 @@ function renderTool(page: ToolPageId) {
       return <PlanPage />;
     case "gpucompare":
       return <GpuComparePage />;
+    case "learn":
+      return <LearnPage />;
   }
 }
 

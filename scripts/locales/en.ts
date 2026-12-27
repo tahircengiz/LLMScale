@@ -145,7 +145,7 @@ const en: PageText = {
       description:
         "The terms that decide how much GPU memory an LLM needs — the KV cache, grouped-query and latent attention, quantization — explained with real models and computed figures.",
       h1: "How LLM memory works",
-      lede: "Three guides to the terms that decide how much GPU memory a language model needs. Each works through real models, and every number in them is computed by the same engine as the calculator.",
+      lede: "Six guides to the mechanics behind LLM memory, speed and fine-tuning — KV cache, attention variants, quantization, prefill vs decode, MoE and LoRA/QLoRA. Every number is computed by the same engine as the calculator.",
       links: { calculator: "Open the calculator", byModel: "VRAM requirements by model", byGpu: "Which LLMs fit on which GPU" },
     },
   },
@@ -278,6 +278,102 @@ ${v.table}
   <li><a href="${v.kvHref}">KV cache size</a></li>
   <li><a href="${v.attentionHref}">GQA, MQA and MLA</a></li>
   <li><a href="${v.gpusHref}">Which LLMs fit on which GPU</a></li>
+</ul>`,
+      }),
+    },
+    prefillDecode: {
+      thGpu: "GPU",
+      thBw: "Bandwidth",
+      thTflops: "BF16 TFLOPS",
+      thPrefill: "2k prefill TTFT",
+      thDecode1: "Decode (batch 1)",
+      thDecode32: "Decode (batch 32 total)",
+      text: (v) => ({
+        title: "Prefill vs Decode: Compute and Memory in LLMs",
+        description: `Why reading a prompt is compute-bound while generating tokens hits the memory bandwidth wall, with ${v.ex} worked through on H100 and unified-memory hardware.`,
+        h1: "Prefill vs decode: why LLM inference has two bottlenecks",
+        crumb: "Prefill vs decode",
+        summary: "Why prompt reading tracks TFLOPS, why token generation tracks memory bandwidth, and how batching bridges the two.",
+        body: `<p class="lede">Serving a language model runs in two distinct phases with opposite hardware limits. Prefill reads the whole prompt in parallel and saturates tensor cores; decode generates one token at a time and spends almost every millisecond waiting on memory bandwidth.</p>
+<h2>Phase 1 · Prefill (compute-bound)</h2>
+<p>When a prompt arrives, every prompt token passes through the weights together as a dense matrix-matrix multiply (GEMM). Reading the weights once serves hundreds or thousands of tokens, so arithmetic intensity (FLOPs per byte read) rises far above the GPU's ridge point — roughly ${v.h100Ridge} FLOPs/byte on an ${v.h100} (${v.h100Tflops} BF16 TFLOPS over ${v.h100Bw}). For ${v.exLink} in BF16, a 2,048-token prompt finishes prefill in ${v.h100PrefillMs}.</p>
+<h2>Phase 2 · Decode (memory-bandwidth bound)</h2>
+<p>Generating output is sequential: each new token depends on the one before it. At batch 1, the GPU streams every active weight plus the KV cache from memory just to run a matrix-vector multiply for one token, landing near 1–2 FLOPs/byte. That puts ${v.ex} at ${v.h100Decode1} on an ${v.h100} (${v.h100Bw}), versus ${v.sparkDecode1} on ${v.spark} (${v.sparkBw}) — a ${v.speedRatio} gap set by bandwidth, not capacity.</p>
+<pre><code>Prefill FLOPs  ≈ 2 × active_params × prompt_tokens + attention_flops
+Decode step ms ≈ (active_weight_bytes / (BW × 0.92)) + (kv_bytes / (BW × 0.75)) + layer_floor</code></pre>
+<h2>Why batching scales throughput</h2>
+<p>Serving 32 users at once reads the model weights once per step and shares them across all 32 tokens. Total throughput rises almost linearly until arithmetic intensity catches up to the GPU's compute ceiling: on ${v.h100}, ${v.ex} climbs from ${v.h100Decode1} at batch 1 to ${v.h100Decode32} total at batch 32.</p>
+<h2>Five GPUs side by side (${v.ex}, BF16)</h2>
+${v.table}
+<p class="note">2,048-token prompt, FP16 KV cache, dense tensor TFLOPS (no structured sparsity). Estimates follow LLMScale's calibrated bandwidth efficiency (0.92 weights, 0.75 KV) and per-layer CUDA-graph floor.</p>
+<ul class="links">
+  <li><a class="primary" href="${v.planHref}">Plan GPUs for your latency target</a></li>
+  <li><a href="${v.learnHref}">Try the live Prefill vs Decode lab</a></li>
+  <li><a href="${v.kvHref}">KV cache size</a></li>
+  <li><a href="${v.gpusHref}">Compare GPU memory and bandwidth</a></li>
+</ul>`,
+      }),
+    },
+    moe: {
+      thModel: "Model",
+      thParams: "Total / Active",
+      thExperts: "Experts (k / E)",
+      thBf16: "BF16 weights",
+      thInt4: "INT4 weights",
+      thTouched32: "Touched at batch 32",
+      text: (v) => ({
+        title: "Mixture of Experts (MoE): VRAM vs Active Params",
+        description: `Why MoE models like ${v.moe} need VRAM for all experts while decoding like a small model — and why large batches touch nearly every expert.`,
+        h1: "Mixture of Experts (MoE): why VRAM tracks total params while speed tracks active",
+        crumb: "Mixture of Experts",
+        summary: "Why all experts stay resident in VRAM, why single-user decode is fast, and how batch size drives active weight reads back toward 100%.",
+        body: `<p class="lede">A Mixture-of-Experts Transformer replaces each layer's single dense feed-forward network with dozens or hundreds of smaller expert MLPs and a learned router. Every token only passes through a handful of experts — cutting compute per token, not memory footprint.</p>
+<h2>All experts must stay in VRAM</h2>
+<p>Because the router picks different experts for every token in every layer, serving engines keep every expert resident in GPU memory. ${v.moeLink} has ${v.moeTotal} total parameters (${v.moeActive} active per token, routing ${v.moePerTok} of ${v.moeExperts} experts per layer). Its BF16 weights take ${v.moeBf16} — nearly identical to the dense ${v.denseLink} at ${v.denseBf16}.</p>
+<h2>Fast at batch 1, dense-like at high batch</h2>
+<p>For a single request on an ${v.h100}, ${v.moe} reads only ${v.moeRead1} of weights per decode step (${v.moeTouched1} of its routed experts) and runs at ${v.moeTok1}, compared to ${v.denseTok1} for dense ${v.dense}. As concurrent tokens grow, each token picks its own experts independently; the expected fraction of routed experts touched in one batch of <em>n</em> tokens is:</p>
+<pre><code>P(expert touched by batch n) = 1 − (1 − k / E)^n</code></pre>
+<p>For ${v.moe} (k=${v.moePerTok}, E=${v.moeExperts}), a single token touches ${v.moeTouched1} of routed experts, batch 16 touches ${v.moeTouched16}, and batch 32 touches ${v.moeTouched32} — pushing the per-step weight read from ${v.moeRead1} up to ${v.moeRead32}. Sizing MoE throughput from the batch-1 active count alone overstates high-concurrency speed.</p>
+<h2>Popular MoE models side by side</h2>
+${v.table}
+<p class="note">Weights only, before KV cache and overhead. Models that ship quantized (such as gpt-oss MXFP4) are sized from their shipped checkpoint at their native precision.</p>
+<ul class="links">
+  <li><a class="primary" href="${v.anatomyHref}">Inspect MoE parameter breakdown</a></li>
+  <li><a href="${v.learnHref}">Explore MoE batch routing interactively</a></li>
+  <li><a href="${v.quantHref}">Quantization and VRAM</a></li>
+  <li><a href="${v.modelsHref}">VRAM by model</a></li>
+</ul>`,
+      }),
+    },
+    fineTuning: {
+      thModel: "Model",
+      thFull: "Full (BF16)",
+      thLora: "LoRA (r=16)",
+      thQlora: "QLoRA (r=16)",
+      thTrainable: "Trainable (r=16)",
+      text: (v) => ({
+        title: "Full Fine-Tuning vs LoRA vs QLoRA: VRAM Guide",
+        description: `Why full fine-tuning needs 16 bytes per parameter, how LoRA and QLoRA cut optimizer state, and why activations still scale with sequence length.`,
+        h1: "Full fine-tuning, LoRA and QLoRA: where training VRAM goes",
+        crumb: "LoRA & QLoRA",
+        summary: "The ZeRO 16-byte identity for mixed-precision Adam, how low-rank adapters and NF4 double quantization cut it, and why activations do not disappear.",
+        body: `<p class="lede">Inference holds weights and a KV cache. Fine-tuning drops the KV cache but adds gradients, optimizer state and saved activations — which is why a model that fits one 24 GB card for serving can need more than 100 GB to fully fine-tune.</p>
+<h2>Full fine-tuning: 16 bytes per parameter</h2>
+<p>Standard mixed-precision Adam (the ZeRO paper, Rajbhandari et al., 2020, arXiv:1910.02054) keeps four copies of every trainable parameter: 2 bytes for BF16 weights, 2 bytes for BF16 gradients, and 12 bytes for Adam's FP32 master weights plus first and second moments (4 + 4 + 4). With gradient checkpointing at 2,048 tokens and batch 1, ${v.ex8Link} takes ${v.full8} and ${v.ex70Link} takes ${v.full70}.</p>
+<pre><code>Full mixed-precision Adam = 2Ψ (weights) + 2Ψ (grads) + 12Ψ (FP32 master + m + v) = 16Ψ bytes
+LoRA adapter params       = Σ r × (d_in + d_out) over targeted linear projections</code></pre>
+<h2>LoRA and QLoRA</h2>
+<p>LoRA (Hu et al., 2021) freezes the base weights and trains small rank-<em>r</em> adapter matrices. On ${v.ex8} with rank 16 on all linear projections, only ${v.lora8Trainable} of parameters receive gradients and Adam state, dropping total memory from ${v.full8} to ${v.lora8}. QLoRA (Dettmers et al., 2023, arXiv:2305.14314) also quantizes the frozen base to 4-bit NormalFloat with double quantization (4.127 bits ≈ 0.516 bytes/param, keeping embeddings and lm_head in BF16), cutting ${v.ex8} to ${v.qlora8} and ${v.ex70} from ${v.full70} to ${v.qlora70}.</p>
+<h2>What LoRA does not shrink: activations and logits</h2>
+<p>Gradients must still flow back through every frozen layer, so LoRA does not shrink activation memory (Korthikanti et al., 2022). On ${v.ex8} at 2,048 tokens, LoRA activations take ${v.actNoCkpt8} without gradient checkpointing versus ${v.actCkpt8} with it — and ${v.logits8} of that is the FP32 cross-entropy logits tensor <code>[batch, seq, vocab]</code> unless chunked cross-entropy (Liger / Unsloth) is enabled.</p>
+<h2>Full vs LoRA vs QLoRA across model sizes</h2>
+${v.table}
+<p class="note">Batch 1, sequence length 2,048, gradient checkpointing on, LoRA rank 16 on all linear projections, flash-attention assumed, 1.5 GiB CUDA overhead.</p>
+<ul class="links">
+  <li><a class="primary" href="${v.trainHref}">Size fine-tuning memory for your model</a></li>
+  <li><a href="${v.learnHref}">Explore the LLM Inference Lab</a></li>
+  <li><a href="${v.quantHref}">Quantization and VRAM</a></li>
+  <li><a href="${v.gpusHref}">VRAM by GPU</a></li>
 </ul>`,
       }),
     },

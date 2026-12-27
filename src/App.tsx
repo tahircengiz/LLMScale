@@ -19,6 +19,7 @@ import { ConfigPage } from "./pages/ConfigPage";
 import { ServingPage } from "./pages/ServingPage";
 import { PlanPage } from "./pages/PlanPage";
 import { GpuComparePage } from "./pages/GpuComparePage";
+import { LearnPage } from "./pages/LearnPage";
 import { Badge, Segmented } from "./components/ui";
 import { About } from "./components/About";
 import { langHome, toolPageFromPath, type ToolRoute } from "./lib/langPath";
@@ -201,6 +202,8 @@ export default function App({ onNewUi }: { onNewUi?: () => void } = {}) {
             <PlanPage />
           ) : page === "gpucompare" ? (
             <GpuComparePage />
+          ) : page === "learn" ? (
+            <LearnPage />
           ) : (
             <SizingPage />
           )}

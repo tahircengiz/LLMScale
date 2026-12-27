@@ -52,7 +52,8 @@ export type ToolRoute =
   | "config"
   | "serving"
   | "plan"
-  | "gpucompare";
+  | "gpucompare"
+  | "learn";
 
 const TOOL_SLUGS = new Map<string, ToolRoute>([
   ["gpu-compare", "gpucompare"],
@@ -65,14 +66,15 @@ const TOOL_SLUGS = new Map<string, ToolRoute>([
   ["config", "config"],
   ["serving", "serving"],
   ["plan", "plan"],
+  ["learn", "learn"],
 ]);
 
 const STATIC_SECTIONS = new Set(["models", "gpus", "concepts", "feed"]);
 
 /** Resolve a non-index tool route from `pathname`, accepting both canonical
  *  `*.html` paths and extensionless GitHub Pages paths (e.g. `/LLMScale/plan`,
- *  `/LLMScale/tr/gpu-compare`). Returns `null` for index/hub, `learn`, and
- *  static guide/feed subpaths. */
+ *  `/LLMScale/tr/gpu-compare`). Returns `null` for index/hub and static guide
+ *  or feed subpaths. */
 export function toolPageFromPath(pathname: string): ToolRoute | null {
   const trimmed = pathname.replace(/\/+$/, "");
   const slash = trimmed.lastIndexOf("/");

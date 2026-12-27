@@ -12,7 +12,8 @@ export type ToolPageId =
   | "serving"
   | "vllm"
   | "plan"
-  | "gpucompare";
+  | "gpucompare"
+  | "learn";
 
 export type DevTarget =
   | { kind: "tool"; page: ToolPageId; query?: string }
@@ -391,18 +392,19 @@ export const DEV_TREE: Level1Pillar[] = [
     accent: "indigo",
     branches: [
       {
-        id: "learn3d",
+        id: "learn",
+        navKey: "learn",
         title: k("nav.learn"),
         desc: k("nav.desc.learn"),
-        keywords: ["ogren", "learn", "3d", "rehber", "nedir", "baslangic", "101", "gorsel", "explainer"],
-        target: { kind: "external", file: "learn.html" },
+        keywords: ["ogren", "learn", "lab", "rehber", "nedir", "baslangic", "101", "gorsel", "explainer", "kv", "moe", "prefill", "decode"],
+        target: { kind: "tool", page: "learn" },
         leaves: [
           {
             id: "learn-open",
             title: k("hub.l.learnT"),
             meta: k("hub.l.learnM"),
-            badge: "3D",
-            target: { kind: "external", file: "learn.html" },
+            badge: "Lab",
+            target: { kind: "tool", page: "learn" },
           },
         ],
       },
@@ -430,7 +432,7 @@ export const DEV_TREE: Level1Pillar[] = [
           {
             id: "guide-concepts",
             title: k("hub.l.gConceptsT"),
-            meta: "KV Cache · GQA/MLA · Quantization",
+            meta: "KV Cache · GQA/MLA · Quantization · Prefill/Decode · MoE · LoRA",
             badge: k("hub.badge.concepts"),
             target: { kind: "external", file: CONCEPTS_HUB },
           },

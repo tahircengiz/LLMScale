@@ -120,7 +120,7 @@ their generators.
   `.tsx`, and a React import breaks it outright. Anything a test or a build-time
   generator must read has to live in a React-free module under `src/lib/`. This
   has already forced several splits (`dict.ts` out of `i18n.ts`, `theme.ts` out of
-  `App.tsx`, `learnChapters.js` out of `learn.js`).
+  `App.tsx`, `learnLab.ts` out of `LearnPage.tsx`).
 - **Three themes** — dark, light, and a translucent "glass" material. Glass is
   the default for a first-time visitor unless their OS asks for dark; a stored
   choice outranks both.

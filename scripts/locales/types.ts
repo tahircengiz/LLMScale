@@ -240,6 +240,74 @@ export interface QuantizationVars {
   moeActive: string;
 }
 
+export interface PrefillDecodeVars {
+  planHref: string;
+  learnHref: string;
+  kvHref: string;
+  gpusHref: string;
+  ex: string;
+  exLink: string;
+  h100: string;
+  spark: string;
+  h100Bw: string;
+  sparkBw: string;
+  h100Tflops: string;
+  h100Ridge: string;
+  h100PrefillMs: string;
+  h100Decode1: string;
+  h100Decode32: string;
+  sparkDecode1: string;
+  speedRatio: string;
+  table: string;
+}
+
+export interface MoeVars {
+  anatomyHref: string;
+  learnHref: string;
+  quantHref: string;
+  modelsHref: string;
+  moe: string;
+  moeLink: string;
+  dense: string;
+  denseLink: string;
+  moeTotal: string;
+  moeActive: string;
+  moeExperts: number;
+  moePerTok: number;
+  moeBf16: string;
+  denseBf16: string;
+  h100: string;
+  moeRead1: string;
+  moeRead32: string;
+  moeTouched1: string;
+  moeTouched16: string;
+  moeTouched32: string;
+  moeTok1: string;
+  denseTok1: string;
+  table: string;
+}
+
+export interface FineTuningVars {
+  trainHref: string;
+  learnHref: string;
+  quantHref: string;
+  gpusHref: string;
+  ex8: string;
+  ex8Link: string;
+  ex70: string;
+  ex70Link: string;
+  full8: string;
+  lora8: string;
+  qlora8: string;
+  lora8Trainable: string;
+  full70: string;
+  qlora70: string;
+  actNoCkpt8: string;
+  actCkpt8: string;
+  logits8: string;
+  table: string;
+}
+
 export interface ConceptsText {
   kvCache: {
     thModel: string;
@@ -265,6 +333,32 @@ export interface ConceptsText {
     thBytes: string;
     kvLink: string;
     text(v: QuantizationVars): ConceptText;
+  };
+  prefillDecode: {
+    thGpu: string;
+    thBw: string;
+    thTflops: string;
+    thPrefill: string;
+    thDecode1: string;
+    thDecode32: string;
+    text(v: PrefillDecodeVars): ConceptText;
+  };
+  moe: {
+    thModel: string;
+    thParams: string;
+    thExperts: string;
+    thBf16: string;
+    thInt4: string;
+    thTouched32: string;
+    text(v: MoeVars): ConceptText;
+  };
+  fineTuning: {
+    thModel: string;
+    thFull: string;
+    thLora: string;
+    thQlora: string;
+    thTrainable: string;
+    text(v: FineTuningVars): ConceptText;
   };
 }
 

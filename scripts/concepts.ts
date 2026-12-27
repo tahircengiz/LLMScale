@@ -19,7 +19,9 @@ import {
   type ModelArch,
 } from "../src/lib/calc.ts";
 import { KNOWN_MODELS, type KnownModel } from "../src/lib/models.ts";
-import { batchFor, GPUS, usableGiB, type Gpu } from "../src/lib/gpus.ts";
+import { batchFor, GPUS, stepDevice, usableGiB, type Gpu } from "../src/lib/gpus.ts";
+import { BANDWIDTH_EFFICIENCY, computeTflops, decodeStep, prefillTime, weightBytesRead } from "../src/lib/perf.ts";
+import { estimateTraining } from "../src/lib/train.ts";
 import type { Lang } from "../src/lib/langs.ts";
 import { PAGE_TEXT } from "./locales/index.ts";
 import type { ConceptText } from "./locales/types.ts";
@@ -242,4 +244,166 @@ function quantization(f: Fmt): Concept {
   };
 }
 
-export const CONCEPTS: ((f: Fmt) => Concept)[] = [kvCache, attention, quantization];
+// ── prefill vs decode ─────────────────────────────────────────────────────────
+function prefillDecode(f: Fmt): Concept {
+  const C = PAGE_TEXT[f.lang].concepts.prefillDecode;
+  const ex = model("llama-3.1-8b");
+  const h100 = card("h100-80");
+  const spark = card("nv-dgxspark-128");
+  const prompt = 2048;
+
+  const hDev = stepDevice(h100);
+  const sDev = stepDevice(spark);
+  const hPf = prefillTime(ex, "bf16", prompt, { ...hDev, tflops: hDev.tflops! }, 1);
+  const hDec1 = decodeStep({ arch: ex, weightDtype: "bf16", kvDtype: "fp16", contextLength: prompt }, 1, hDev, 1)!;
+  const hDec32 = decodeStep({ arch: ex, weightDtype: "bf16", kvDtype: "fp16", contextLength: prompt }, 32, hDev, 1)!;
+  const sDec1 = decodeStep({ arch: ex, weightDtype: "bf16", kvDtype: "fp16", contextLength: prompt }, 1, sDev, 1)!;
+  const hPeak = computeTflops(hDev.tflops!, "bf16");
+  const hRidge = (hPeak * 1e12 * hDev.computeEfficiency) / (hDev.bandwidthGBs * 1e9 * BANDWIDTH_EFFICIENCY);
+
+  const gpuIds = ["rtx4090-24", "l40s-48", "h100-80", "b200-192", "nv-dgxspark-128"];
+  const rows = gpuIds.map(card).map((g) => {
+    const d = stepDevice(g);
+    const pf = prefillTime(ex, "bf16", prompt, { ...d, tflops: d.tflops! }, 1);
+    const d1 = decodeStep({ arch: ex, weightDtype: "bf16", kvDtype: "fp16", contextLength: prompt }, 1, d, 1)!;
+    const d32 = decodeStep({ arch: ex, weightDtype: "bf16", kvDtype: "fp16", contextLength: prompt }, 32, d, 1)!;
+    const pfLabel = pf.seconds < 1 ? `${f.int(Math.round(pf.seconds * 1000))} ms` : `${f.dec(pf.seconds.toFixed(2))} s`;
+    return `<tr><th scope="row">${f.gpuLink(g.id)}</th><td>${f.int(g.bandwidthGBs ?? 0)} GB/s</td><td>${f.dec(computeTflops(d.tflops!, "bf16").toFixed(0))}</td><td>${pfLabel}</td><td>${f.dec(d1.perUser.toFixed(1))} tok/s</td><td>${f.int(Math.round(d32.total))} tok/s</td></tr>`;
+  }).join("");
+  const table = `<div class="scroll"><table>
+<thead><tr><th scope="col">${C.thGpu}</th><th scope="col">${C.thBw}</th><th scope="col">${C.thTflops}</th><th scope="col">${C.thPrefill}</th><th scope="col">${C.thDecode1}</th><th scope="col">${C.thDecode32}</th></tr></thead>
+<tbody>${rows}</tbody>
+</table></div>`;
+
+  return {
+    file: CONCEPT_FILES.prefillDecode,
+    ...C.text({
+      planHref: f.href("plan.html"),
+      learnHref: f.href("learn.html"),
+      kvHref: f.href(CONCEPT_FILES.kvCache),
+      gpusHref: f.href(GPUS_HUB),
+      ex: ex.displayName,
+      exLink: f.modelLink(ex.id),
+      h100: f.gpuLink(h100.id),
+      spark: f.gpuLink(spark.id),
+      h100Bw: `${f.int(h100.bandwidthGBs ?? 0)} GB/s`,
+      sparkBw: `${f.int(spark.bandwidthGBs ?? 0)} GB/s`,
+      h100Tflops: f.dec(hPeak.toFixed(0)),
+      h100Ridge: f.int(Math.round(hRidge)),
+      h100PrefillMs: `${f.int(Math.round(hPf.seconds * 1000))} ms`,
+      h100Decode1: `${f.dec(hDec1.perUser.toFixed(1))} tok/s`,
+      h100Decode32: `${f.int(Math.round(hDec32.total))} tok/s`,
+      sparkDecode1: `${f.dec(sDec1.perUser.toFixed(1))} tok/s`,
+      speedRatio: f.ratio(hDec1.perUser / sDec1.perUser),
+      table,
+    }),
+  };
+}
+
+// ── mixture of experts (MoE) ──────────────────────────────────────────────────
+function moe(f: Fmt): Concept {
+  const C = PAGE_TEXT[f.lang].concepts.moe;
+  const ex = model("qwen3-30b-a3b");
+  const dense = model("qwen3-32b");
+  const h100 = card("h100-80");
+  const hDev = stepDevice(h100);
+  const E = ex.numExperts ?? 128;
+  const k = ex.expertsPerToken ?? 8;
+  const touched = (n: number) => `${f.dec(((1 - Math.pow(1 - k / E, n)) * 100).toFixed(1))}%`;
+  const moeDec1 = decodeStep({ arch: ex, weightDtype: "bf16", kvDtype: "fp16", contextLength: 4096 }, 1, hDev, 1)!;
+  const denseDec1 = decodeStep({ arch: dense, weightDtype: "bf16", kvDtype: "fp16", contextLength: 4096 }, 1, hDev, 1)!;
+
+  const ids = ["mixtral-8x7b", "gpt-oss-20b", "qwen3-30b-a3b", "llama-4-scout", "gpt-oss-120b", "deepseek-v3"];
+  const rows = ids.map(model).map((m) => {
+    const mE = m.numExperts ?? 0;
+    const mk = m.expertsPerToken ?? 0;
+    const t32 = mE > 0 && mk > 0 ? `${f.dec(((1 - Math.pow(1 - mk / mE, 32)) * 100).toFixed(1))}%` : "—";
+    return `<tr><th scope="row">${f.modelLink(m.id)}</th><td>${f.params(m.numParams)} / ${f.params(m.activeParams ?? m.numParams)}</td><td>${mk} / ${mE}</td><td>${f.gib(wGiB(m, "bf16"))}</td><td>${f.gib(wGiB(m, "int4"))}</td><td>${t32}</td></tr>`;
+  }).join("");
+  const table = `<div class="scroll"><table>
+<thead><tr><th scope="col">${C.thModel}</th><th scope="col">${C.thParams}</th><th scope="col">${C.thExperts}</th><th scope="col">${C.thBf16}</th><th scope="col">${C.thInt4}</th><th scope="col">${C.thTouched32}</th></tr></thead>
+<tbody>${rows}</tbody>
+</table></div>`;
+
+  return {
+    file: CONCEPT_FILES.moe,
+    ...C.text({
+      anatomyHref: f.href("anatomy.html"),
+      learnHref: f.href("learn.html"),
+      quantHref: f.href(CONCEPT_FILES.quantization),
+      modelsHref: f.href(MODELS_HUB),
+      moe: ex.displayName,
+      moeLink: f.modelLink(ex.id),
+      dense: dense.displayName,
+      denseLink: f.modelLink(dense.id),
+      moeTotal: f.params(ex.numParams),
+      moeActive: f.params(ex.activeParams ?? ex.numParams),
+      moeExperts: E,
+      moePerTok: k,
+      moeBf16: f.gib(wGiB(ex, "bf16")),
+      denseBf16: f.gib(wGiB(dense, "bf16")),
+      h100: f.gpuLink(h100.id),
+      moeRead1: f.gib(weightBytesRead(ex, "bf16", 1) / BYTES_PER_GIB),
+      moeRead32: f.gib(weightBytesRead(ex, "bf16", 32) / BYTES_PER_GIB),
+      moeTouched1: touched(1),
+      moeTouched16: touched(16),
+      moeTouched32: touched(32),
+      moeTok1: `${f.dec(moeDec1.perUser.toFixed(1))} tok/s`,
+      denseTok1: `${f.dec(denseDec1.perUser.toFixed(1))} tok/s`,
+      table,
+    }),
+  };
+}
+
+// ── fine-tuning: full vs LoRA vs QLoRA ────────────────────────────────────────
+function fineTuning(f: Fmt): Concept {
+  const C = PAGE_TEXT[f.lang].concepts.fineTuning;
+  const ex8 = model("llama-3.1-8b");
+  const ex70 = model("llama-3.3-70b");
+  const base = { batchSize: 1, seqLength: 2048, gradientCheckpointing: true, loraRank: 16, loraTarget: "all" as const, overheadGiB: 1.5 };
+  const full8 = estimateTraining({ arch: ex8, mode: "full", ...base });
+  const lora8 = estimateTraining({ arch: ex8, mode: "lora", ...base });
+  const qlora8 = estimateTraining({ arch: ex8, mode: "qlora", ...base });
+  const lora8NoCkpt = estimateTraining({ arch: ex8, mode: "lora", ...base, gradientCheckpointing: false });
+  const full70 = estimateTraining({ arch: ex70, mode: "full", ...base });
+  const qlora70 = estimateTraining({ arch: ex70, mode: "qlora", ...base });
+
+  const ids = ["llama-3.2-3b", "llama-3.1-8b", "qwen3-32b", "llama-3.3-70b"];
+  const rows = ids.map(model).map((m) => {
+    const fu = estimateTraining({ arch: m, mode: "full", ...base });
+    const lo = estimateTraining({ arch: m, mode: "lora", ...base });
+    const ql = estimateTraining({ arch: m, mode: "qlora", ...base });
+    const pct = `${f.dec(((lo.trainableParams / m.numParams) * 100).toFixed(2))}%`;
+    return `<tr><th scope="row">${f.modelLink(m.id)}</th><td>${f.gib(fu.totalGiB)}</td><td>${f.gib(lo.totalGiB)}</td><td>${f.gib(ql.totalGiB)}</td><td>${pct}</td></tr>`;
+  }).join("");
+  const table = `<div class="scroll"><table>
+<thead><tr><th scope="col">${C.thModel}</th><th scope="col">${C.thFull}</th><th scope="col">${C.thLora}</th><th scope="col">${C.thQlora}</th><th scope="col">${C.thTrainable}</th></tr></thead>
+<tbody>${rows}</tbody>
+</table></div>`;
+
+  return {
+    file: CONCEPT_FILES.fineTuning,
+    ...C.text({
+      trainHref: f.href("train.html"),
+      learnHref: f.href("learn.html"),
+      quantHref: f.href(CONCEPT_FILES.quantization),
+      gpusHref: f.href(GPUS_HUB),
+      ex8: ex8.displayName,
+      ex8Link: f.modelLink(ex8.id),
+      ex70: ex70.displayName,
+      ex70Link: f.modelLink(ex70.id),
+      full8: f.gib(full8.totalGiB),
+      lora8: f.gib(lora8.totalGiB),
+      qlora8: f.gib(qlora8.totalGiB),
+      lora8Trainable: `${f.dec(((lora8.trainableParams / ex8.numParams) * 100).toFixed(2))}%`,
+      full70: f.gib(full70.totalGiB),
+      qlora70: f.gib(qlora70.totalGiB),
+      actNoCkpt8: f.gib(lora8NoCkpt.activationsGiB),
+      actCkpt8: f.gib(lora8.activationsGiB),
+      logits8: f.gib(lora8.logitsGiB),
+      table,
+    }),
+  };
+}
+
+export const CONCEPTS: ((f: Fmt) => Concept)[] = [kvCache, attention, quantization, prefillDecode, moe, fineTuning];

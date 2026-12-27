@@ -145,7 +145,7 @@ const pt: PageText = {
       description:
         "Os conceitos que decidem de quanta memória da GPU um LLM precisa — o cache KV, a atenção agrupada por consulta e a latent attention, a quantização — explicados com modelos reais e números calculados.",
       h1: "Como funciona a memória de um LLM",
-      lede: "Três guias sobre os conceitos que decidem de quanta memória da GPU um modelo de linguagem precisa. Cada um trabalha com modelos reais, e cada número que eles trazem é calculado pelo mesmo mecanismo da calculadora.",
+      lede: "Seis guias sobre os mecanismos de memória, velocidade e fine-tuning de LLMs: cache KV, variantes de atenção, quantização, prefill vs decode, MoE e LoRA/QLoRA. Cada número é calculado pelo mesmo motor da calculadora.",
       links: { calculator: "Abra a calculadora", byModel: "Requisitos de VRAM por modelo", byGpu: "Quais LLMs cabem em cada GPU" },
     },
   },
@@ -278,6 +278,102 @@ ${v.table}
   <li><a href="${v.kvHref}">Tamanho do cache KV</a></li>
   <li><a href="${v.attentionHref}">GQA, MQA e MLA</a></li>
   <li><a href="${v.gpusHref}">Quais LLMs cabem em cada GPU</a></li>
+</ul>`,
+      }),
+    },
+    prefillDecode: {
+      thGpu: "GPU",
+      thBw: "Largura de banda",
+      thTflops: "BF16 TFLOPS",
+      thPrefill: "Prefill 2k (TTFT)",
+      thDecode1: "Decode (lote 1)",
+      thDecode32: "Decode (lote 32 total)",
+      text: (v) => ({
+        title: "Prefill vs Decode: Cálculo e Memória em LLM",
+        description: `Por que ler o prompt depende de cálculo enquanto gerar tokens esbarra na largura de banda de memória, com ${v.ex} em H100 e memória unificada.`,
+        h1: "Prefill vs decode: por que a inferência de LLM tem dois gargalos",
+        crumb: "Prefill vs decode",
+        summary: "Por que o prefill acompanha os TFLOPS, por que o decode acompanha a banda de memória e como o lote liga os dois.",
+        body: `<p class="lede">Servir um modelo de linguagem acontece em duas fases com limites opostos. O prefill lê todo o prompt em paralelo e satura os núcleos Tensor; o decode gera um token por vez e passa quase todo o tempo esperando a banda de memória.</p>
+<h2>Fase 1 · Prefill (limitado por cálculo)</h2>
+<p>Quando o prompt chega, todos os tokens passam pelos pesos juntos como multiplicação matriz-matriz densa (GEMM). Uma leitura dos pesos atende centenas ou milhares de tokens, elevando a intensidade aritmética acima do limiar da GPU — cerca de ${v.h100Ridge} FLOPs/byte em uma ${v.h100} (${v.h100Tflops} TFLOPS BF16 e ${v.h100Bw}). Com ${v.exLink} em BF16, um prompt de 2.048 tokens conclui o prefill em ${v.h100PrefillMs}.</p>
+<h2>Fase 2 · Decode (limitado por largura de banda)</h2>
+<p>A geração é sequencial: cada token depende do anterior. No lote 1, a GPU lê todos os pesos ativos e o cache KV da memória para produzir um único token (1–2 FLOPs/byte). Assim, ${v.ex} atinge ${v.h100Decode1} na ${v.h100} (${v.h100Bw}) contra ${v.sparkDecode1} no ${v.spark} (${v.sparkBw}) — uma diferença de ${v.speedRatio} imposta pela largura de banda.</p>
+<pre><code>FLOPs prefill  ≈ 2 × params_ativos × tokens_prompt + flops_atenção
+ms passo decode ≈ (bytes_pesos_ativos / (BW × 0,92)) + (bytes_kv / (BW × 0,75)) + piso_camadas</code></pre>
+<h2>Por que o lote multiplica a vazão</h2>
+<p>Atender 32 usuários ao mesmo tempo lê os pesos uma vez por passo e compartilha a leitura entre 32 tokens. A vazão total cresce quase linearmente até o teto de cálculo: na ${v.h100}, ${v.ex} sobe de ${v.h100Decode1} no lote 1 para ${v.h100Decode32} no total em lote 32.</p>
+<h2>Cinco GPUs lado a lado (${v.ex}, BF16)</h2>
+${v.table}
+<p class="note">Prompt de 2.048 tokens, cache KV FP16, TFLOPS densos sem esparsidade estruturada. Usa eficiências calibradas do LLMScale (0,92 pesos; 0,75 KV) e custo fixo por camada.</p>
+<ul class="links">
+  <li><a class="primary" href="${v.planHref}">Planeje GPUs para sua meta de latência</a></li>
+  <li><a href="${v.learnHref}">Teste o laboratório Prefill vs Decode</a></li>
+  <li><a href="${v.kvHref}">Tamanho do cache KV</a></li>
+  <li><a href="${v.gpusHref}">Compare memória e banda de GPUs</a></li>
+</ul>`,
+      }),
+    },
+    moe: {
+      thModel: "Modelo",
+      thParams: "Total / Ativos",
+      thExperts: "Especialistas (k / E)",
+      thBf16: "Pesos BF16",
+      thInt4: "Pesos INT4",
+      thTouched32: "Tocados no lote 32",
+      text: (v) => ({
+        title: "Mixture of Experts (MoE): VRAM vs Ativos",
+        description: `Por que modelos MoE como ${v.moe} exigem VRAM para todos os especialistas mesmo decodificando rápido no lote 1, e o efeito de lotes grandes.`,
+        h1: "Mixture of Experts (MoE): a VRAM segue o total e a velocidade segue os ativos",
+        crumb: "Mixture of Experts",
+        summary: "Por que todos os especialistas ficam na VRAM, por que o lote 1 é rápido e como lotes grandes levam a leitura perto de 100%.",
+        body: `<p class="lede">Um Transformer Mixture-of-Experts troca a rede feed-forward densa de cada camada por dezenas ou centenas de especialistas menores e um roteador. Cada token usa só alguns deles — reduzindo o cálculo por token, mas não a memória necessária.</p>
+<h2>Todos os especialistas precisam ficar na VRAM</h2>
+<p>Como o roteador escolhe especialistas diferentes em cada token e cada camada, o motor mantém todos carregados na memória GPU. ${v.moeLink} soma ${v.moeTotal} parâmetros (${v.moeActive} ativos por token, roteando ${v.moePerTok} de ${v.moeExperts} especialistas por camada). Seus pesos BF16 ocupam ${v.moeBf16}, quase o mesmo que o denso ${v.denseLink} (${v.denseBf16}).</p>
+<h2>Rápido no lote 1, quase denso em lote grande</h2>
+<p>Para um usuário na ${v.h100}, ${v.moe} lê apenas ${v.moeRead1} por passo (${v.moeTouched1} dos especialistas) e alcança ${v.moeTok1}, contra ${v.denseTok1} do denso ${v.dense}. Quando o lote cresce para <em>n</em> tokens, cada token escolhe seus especialistas de forma independente:</p>
+<pre><code>P(especialista tocado no lote n) = 1 − (1 − k / E)^n</code></pre>
+<p>Em ${v.moe} (k=${v.moePerTok}, E=${v.moeExperts}), um token toca ${v.moeTouched1}, lote 16 toca ${v.moeTouched16} e lote 32 toca ${v.moeTouched32}, elevando a leitura por passo de ${v.moeRead1} para ${v.moeRead32}. Dimensionar alta concorrência apenas pelos parâmetros ativos superestima a velocidade.</p>
+<h2>Modelos MoE populares lado a lado</h2>
+${v.table}
+<p class="note">Apenas pesos, sem cache KV nem overhead. Modelos publicados quantizados (como gpt-oss MXFP4) são medidos pelos arquivos reais na precisão nativa.</p>
+<ul class="links">
+  <li><a class="primary" href="${v.anatomyHref}">Inspecione os parâmetros MoE</a></li>
+  <li><a href="${v.learnHref}">Simule o roteamento MoE em lote</a></li>
+  <li><a href="${v.quantHref}">Quantização e VRAM</a></li>
+  <li><a href="${v.modelsHref}">VRAM por modelo</a></li>
+</ul>`,
+      }),
+    },
+    fineTuning: {
+      thModel: "Modelo",
+      thFull: "Completo (BF16)",
+      thLora: "LoRA (r=16)",
+      thQlora: "QLoRA (r=16)",
+      thTrainable: "Treináveis (r=16)",
+      text: (v) => ({
+        title: "Fine-Tuning Completo vs LoRA vs QLoRA: VRAM",
+        description: `Por que o ajuste completo exige 16 bytes por parâmetro, como LoRA e QLoRA reduzem o otimizador e por que as ativações continuam crescendo.`,
+        h1: "Ajuste completo, LoRA e QLoRA: para onde vai a VRAM no treino",
+        crumb: "LoRA e QLoRA",
+        summary: "A identidade ZeRO de 16 bytes para Adam, como adaptadores e NF4 reduzem o custo e por que ativações não somem.",
+        body: `<p class="lede">A inferência guarda pesos e cache KV. O fine-tuning remove o cache KV, mas adiciona gradientes, estado do otimizador e ativações da retropropagação — por isso um modelo que roda em 24 GB pode exigir mais de 100 GB no ajuste completo.</p>
+<h2>Ajuste completo: 16 bytes por parâmetro</h2>
+<p>O Adam em precisão mista (artigo ZeRO, Rajbhandari et al., 2020, arXiv:1910.02054) guarda quatro cópias de cada parâmetro treinável: 2 bytes para pesos BF16, 2 bytes para gradientes BF16 e 12 bytes para a cópia mestre FP32 mais primeiro e segundo momentos (4 + 4 + 4). Com gradient checkpointing, 2.048 tokens e lote 1, ${v.ex8Link} usa ${v.full8} e ${v.ex70Link} usa ${v.full70}.</p>
+<pre><code>Adam precisão mista = 2Ψ (pesos) + 2Ψ (gradientes) + 12Ψ (mestre FP32 + m + v) = 16Ψ bytes
+Parâmetros LoRA     = Σ r × (d_in + d_out) nas projeções lineares alvo</code></pre>
+<h2>LoRA e QLoRA</h2>
+<p>LoRA (Hu et al., 2021) congela o modelo base e treina matrizes adaptadoras de posto <em>r</em>. Em ${v.ex8} com posto 16 em todas as camadas lineares, apenas ${v.lora8Trainable} dos parâmetros recebem gradientes e estado Adam, caindo de ${v.full8} para ${v.lora8}. QLoRA (Dettmers et al., 2023, arXiv:2305.14314) ainda quantiza a base congelada em NormalFloat de 4 bits com dupla quantização (4,127 bits ≈ 0,516 byte/parâm., mantendo embeddings e lm_head em BF16), reduzindo ${v.ex8} para ${v.qlora8} e ${v.ex70} de ${v.full70} para ${v.qlora70}.</p>
+<h2>O que o LoRA não reduz: ativações e logits</h2>
+<p>Os gradientes ainda atravessam todas as camadas congeladas, então o LoRA não reduz a memória de ativações (Korthikanti et al., 2022). Em ${v.ex8} a 2.048 tokens, as ativações ocupam ${v.actNoCkpt8} sem checkpointing contra ${v.actCkpt8} com ele — e ${v.logits8} vêm do tensor FP32 de logits <code>[batch, seq, vocab]</code> sem cross-entropy em blocos.</p>
+<h2>Completo vs LoRA vs QLoRA por tamanho</h2>
+${v.table}
+<p class="note">Lote 1, sequência 2.048, gradient checkpointing ativado, LoRA posto 16 em todas as projeções lineares, flash-attention assumido, 1,5 GiB de overhead CUDA.</p>
+<ul class="links">
+  <li><a class="primary" href="${v.trainHref}">Calcule a memória de fine-tuning do seu modelo</a></li>
+  <li><a href="${v.learnHref}">Explore o Laboratório de Inferência LLM</a></li>
+  <li><a href="${v.quantHref}">Quantização e VRAM</a></li>
+  <li><a href="${v.gpusHref}">VRAM por GPU</a></li>
 </ul>`,
       }),
     },

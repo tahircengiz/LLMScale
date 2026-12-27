@@ -145,7 +145,7 @@ const id: PageText = {
       description:
         "Istilah yang menentukan berapa banyak memori GPU yang dibutuhkan LLM — cache KV, grouped-query attention dan latent attention, kuantisasi — dijelaskan dengan model nyata dan angka hasil perhitungan.",
       h1: "Cara kerja memori LLM",
-      lede: "Tiga panduan tentang istilah yang menentukan berapa banyak memori GPU yang dibutuhkan model bahasa. Masing-masing membahas model nyata, dan setiap angka di dalamnya dihitung oleh mesin yang sama dengan kalkulator.",
+      lede: "Enam panduan tentang mekanisme memori, kecepatan, dan fine-tuning LLM — KV cache, varian attention, kuantisasi, prefill vs decode, MoE, dan LoRA/QLoRA. Setiap angka dihitung oleh mesin yang sama dengan kalkulator.",
       links: { calculator: "Buka kalkulator", byModel: "Kebutuhan VRAM menurut model", byGpu: "LLM yang muat di setiap GPU" },
     },
   },
@@ -278,6 +278,102 @@ ${v.table}
   <li><a href="${v.kvHref}">Ukuran cache KV</a></li>
   <li><a href="${v.attentionHref}">GQA, MQA, dan MLA</a></li>
   <li><a href="${v.gpusHref}">LLM yang muat di setiap GPU</a></li>
+</ul>`,
+      }),
+    },
+    prefillDecode: {
+      thGpu: "GPU",
+      thBw: "Bandwidth",
+      thTflops: "BF16 TFLOPS",
+      thPrefill: "Prefill 2k (TTFT)",
+      thDecode1: "Decode (batch 1)",
+      thDecode32: "Decode (batch 32 total)",
+      text: (v) => ({
+        title: "Prefill vs Decode: Komputasi dan Memori LLM",
+        description: `Mengapa membaca prompt terbatas komputasi sementara menghasilkan token menabrak dinding bandwidth memori, dengan ${v.ex} di H100 dan memori terpadu.`,
+        h1: "Prefill vs decode: mengapa inferensi LLM punya dua bottleneck",
+        crumb: "Prefill vs decode",
+        summary: "Mengapa prefill mengikuti TFLOPS, decode mengikuti bandwidth memori, dan bagaimana batching menghubungkan keduanya.",
+        body: `<p class="lede">Menjalankan model bahasa berlangsung dalam dua fase dengan batas perangkat keras yang berlawanan. Prefill memproses seluruh prompt paralel hingga memenuhi tensor core; decode menghasilkan satu token per langkah dan hampir selalu menunggu bandwidth memori.</p>
+<h2>Fase 1 · Prefill (terbatas komputasi)</h2>
+<p>Saat prompt masuk, semua token melewati bobot bersamaan sebagai perkalian matriks padat (GEMM). Sekali baca bobot melayani ratusan atau ribuan token sehingga intensitas aritmetika jauh melampaui titik batas GPU — sekitar ${v.h100Ridge} FLOPs/byte pada ${v.h100} (${v.h100Tflops} BF16 TFLOPS, ${v.h100Bw}). Untuk ${v.exLink} di BF16, prompt 2.048 token selesai dalam ${v.h100PrefillMs}.</p>
+<h2>Fase 2 · Decode (terbatas bandwidth memori)</h2>
+<p>Generasi berlangsung berurutan: tiap token bergantung pada token sebelumnya. Pada batch 1, GPU membaca ulang seluruh bobot aktif dan KV cache dari memori hanya untuk satu token (1–2 FLOPs/byte). Karena itu ${v.ex} mencapai ${v.h100Decode1} di ${v.h100} (${v.h100Bw}) dibanding ${v.sparkDecode1} di ${v.spark} (${v.sparkBw}) — selisih ${v.speedRatio} yang ditentukan bandwidth.</p>
+<pre><code>Prefill FLOPs   ≈ 2 × param_aktif × token_prompt + flops_attention
+ms langkah dec  ≈ (byte_bobot_aktif / (BW × 0,92)) + (byte_kv / (BW × 0,75)) + biaya_lapisan</code></pre>
+<h2>Mengapa batching meningkatkan throughput</h2>
+<p>Melayani 32 pengguna bersamaan membaca bobot sekali per langkah lalu membaginya ke 32 token. Throughput total naik hampir linear hingga mencapai batas komputasi: di ${v.h100}, ${v.ex} naik dari ${v.h100Decode1} di batch 1 menjadi ${v.h100Decode32} total pada batch 32.</p>
+<h2>Lima GPU berdampingan (${v.ex}, BF16)</h2>
+${v.table}
+<p class="note">Prompt 2.048 token, KV cache FP16, TFLOPS tensor padat tanpa sparsity terstruktur. Menggunakan efisiensi bandwidth terkalibrasi LLMScale (0,92 bobot; 0,75 KV) dan biaya tetap per lapisan.</p>
+<ul class="links">
+  <li><a class="primary" href="${v.planHref}">Rencanakan GPU untuk target latensi Anda</a></li>
+  <li><a href="${v.learnHref}">Coba lab langsung Prefill vs Decode</a></li>
+  <li><a href="${v.kvHref}">Ukuran KV cache</a></li>
+  <li><a href="${v.gpusHref}">Bandingkan memori dan bandwidth GPU</a></li>
+</ul>`,
+      }),
+    },
+    moe: {
+      thModel: "Model",
+      thParams: "Total / Aktif",
+      thExperts: "Expert (k / E)",
+      thBf16: "Bobot BF16",
+      thInt4: "Bobot INT4",
+      thTouched32: "Tersentuh di batch 32",
+      text: (v) => ({
+        title: "Mixture of Experts (MoE): VRAM vs Aktif",
+        description: `Mengapa model MoE seperti ${v.moe} butuh VRAM untuk semua expert meski decode batch 1 cepat, dan apa yang terjadi pada batch besar.`,
+        h1: "Mixture of Experts (MoE): VRAM ikut parameter total, kecepatan ikut parameter aktif",
+        crumb: "Mixture of Experts",
+        summary: "Mengapa semua expert menetap di VRAM, mengapa batch 1 cepat, dan bagaimana batch besar mendekatkan bacaan bobot ke 100%.",
+        body: `<p class="lede">Transformer Mixture-of-Experts mengganti satu jaringan feed-forward padat di tiap lapisan dengan puluhan atau ratusan expert kecil dan router. Setiap token hanya melewati segelintir expert — mengurangi komputasi per token, bukan kapasitas VRAM.</p>
+<h2>Semua expert harus tetap berada di VRAM</h2>
+<p>Karena router memilih expert berbeda di setiap token dan lapisan, mesin serving menyimpan seluruh expert di memori GPU. ${v.moeLink} punya ${v.moeTotal} parameter total (${v.moeActive} aktif per token, memilih ${v.moePerTok} dari ${v.moeExperts} expert per lapisan). Bobot BF16-nya memakan ${v.moeBf16} — hampir sama dengan model padat ${v.denseLink} (${v.denseBf16}).</p>
+<h2>Cepat di batch 1, mendekati padat di batch besar</h2>
+<p>Untuk satu pengguna di ${v.h100}, ${v.moe} hanya membaca ${v.moeRead1} per langkah (${v.moeTouched1} expert) dan mencapai ${v.moeTok1}, dibanding ${v.denseTok1} pada ${v.dense}. Namun saat batch tumbuh ke <em>n</em> token, setiap token memilih expert secara independen:</p>
+<pre><code>P(expert tersentuh pada batch n) = 1 − (1 − k / E)^n</code></pre>
+<p>Untuk ${v.moe} (k=${v.moePerTok}, E=${v.moeExperts}), 1 token menyentuh ${v.moeTouched1}, batch 16 menyentuh ${v.moeTouched16}, dan batch 32 menyentuh ${v.moeTouched32} — mendorong bacaan bobot per langkah dari ${v.moeRead1} naik ke ${v.moeRead32}. Menghitung kecepatan konkurensi tinggi hanya dari angka aktif batch 1 terlalu optimistis.</p>
+<h2>Model MoE populer berdampingan</h2>
+${v.table}
+<p class="note">Hanya bobot, sebelum KV cache dan overhead. Model yang rilis terkuantisasi (seperti gpt-oss MXFP4) dihitung dari ukuran file aslinya.</p>
+<ul class="links">
+  <li><a class="primary" href="${v.anatomyHref}">Periksa rincian parameter MoE</a></li>
+  <li><a href="${v.learnHref}">Simulasikan routing batch MoE secara interaktif</a></li>
+  <li><a href="${v.quantHref}">Kuantisasi dan VRAM</a></li>
+  <li><a href="${v.modelsHref}">VRAM menurut model</a></li>
+</ul>`,
+      }),
+    },
+    fineTuning: {
+      thModel: "Model",
+      thFull: "Penuh (BF16)",
+      thLora: "LoRA (r=16)",
+      thQlora: "QLoRA (r=16)",
+      thTrainable: "Dilatih (r=16)",
+      text: (v) => ({
+        title: "Fine-Tuning Penuh vs LoRA vs QLoRA: VRAM",
+        description: `Mengapa fine-tuning penuh butuh 16 byte per parameter, cara LoRA dan QLoRA memangkas optimizer, serta mengapa aktivasi tetap besar.`,
+        h1: "Fine-tuning penuh, LoRA, dan QLoRA: ke mana perginya VRAM latihan",
+        crumb: "LoRA & QLoRA",
+        summary: "Identitas 16 byte ZeRO untuk Adam, penghematan adapter dan NF4, serta mengapa aktivasi tidak ikut menyusut.",
+        body: `<p class="lede">Inferensi menyimpan bobot dan KV cache. Fine-tuning melepas KV cache tetapi menambah gradien, status optimizer, dan aktivasi backward pass — itulah sebabnya model yang muat di kartu 24 GB untuk serving bisa butuh lebih dari 100 GB untuk fine-tuning penuh.</p>
+<h2>Fine-tuning penuh: 16 byte per parameter</h2>
+<p>Adam presisi campuran standar (makalah ZeRO, Rajbhandari et al., 2020, arXiv:1910.02054) menyimpan empat salinan per parameter terlatih: 2 byte bobot BF16, 2 byte gradien BF16, serta 12 byte salinan master FP32 dan dua momen Adam (4 + 4 + 4). Dengan gradient checkpointing, 2.048 token, dan batch 1, ${v.ex8Link} memerlukan ${v.full8} dan ${v.ex70Link} memerlukan ${v.full70}.</p>
+<pre><code>Adam presisi campuran = 2Ψ (bobot) + 2Ψ (gradien) + 12Ψ (master FP32 + m + v) = 16Ψ byte
+Parameter LoRA        = Σ r × (d_in + d_out) pada proyeksi linear yang ditargetkan</code></pre>
+<h2>LoRA dan QLoRA</h2>
+<p>LoRA (Hu et al., 2021) membekukan bobot dasar dan melatih matriks adapter berperingkat <em>r</em>. Pada ${v.ex8} dengan rank 16 di semua lapisan linear, hanya ${v.lora8Trainable} parameter yang menerima gradien dan status Adam, menurunkan total dari ${v.full8} menjadi ${v.lora8}. QLoRA (Dettmers et al., 2023, arXiv:2305.14314) turut mengkuantisasi dasar beku ke NormalFloat 4-bit dengan kuantisasi ganda (4,127 bit ≈ 0,516 byte/param., embedding dan lm_head tetap BF16), menekan ${v.ex8} ke ${v.qlora8} dan ${v.ex70} dari ${v.full70} ke ${v.qlora70}.</p>
+<h2>Yang tidak dikecilkan LoRA: aktivasi dan logit</h2>
+<p>Gradien tetap mengalir mundur melewati semua lapisan beku, sehingga LoRA tidak mengecilkan memori aktivasi (Korthikanti et al., 2022). Pada ${v.ex8} di 2.048 token, aktivasi LoRA memakan ${v.actNoCkpt8} tanpa checkpointing vs ${v.actCkpt8} dengan checkpointing — dan ${v.logits8} di antaranya berasal dari tensor logit FP32 <code>[batch, seq, vocab]</code> tanpa chunked cross-entropy.</p>
+<h2>Penuh vs LoRA vs QLoRA lintas ukuran model</h2>
+${v.table}
+<p class="note">Batch 1, panjang 2.048, gradient checkpointing aktif, LoRA rank 16 pada semua proyeksi linear, asumsi flash-attention, overhead CUDA 1,5 GiB.</p>
+<ul class="links">
+  <li><a class="primary" href="${v.trainHref}">Hitung memori fine-tuning untuk model Anda</a></li>
+  <li><a href="${v.learnHref}">Jelajahi Lab Inferensi LLM</a></li>
+  <li><a href="${v.quantHref}">Kuantisasi dan VRAM</a></li>
+  <li><a href="${v.gpusHref}">VRAM menurut GPU</a></li>
 </ul>`,
       }),
     },

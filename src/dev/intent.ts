@@ -232,7 +232,7 @@ export function resolveSpotlight(rawQuery: string, lang: Lang): SpotlightAction[
 
     if (score > 0) {
       const chips: string[] = [];
-      if (matchedModelLabel && branch.navKey && branch.navKey !== "gpucompare" && branch.navKey !== "decode") {
+      if (matchedModelLabel && branch.navKey && branch.navKey !== "gpucompare" && branch.navKey !== "decode" && branch.navKey !== "learn") {
         chips.push(matchedModelLabel);
       }
       if (gpus[0] && (branch.navKey === "sizing" || branch.navKey === "vllm" || branch.navKey === "plan" || branch.navKey === "train" || branch.navKey === "gpucompare")) {

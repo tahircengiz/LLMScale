@@ -38,14 +38,7 @@ const [outDir = "dist", ssrDir = "dist-ssr"] = process.argv.slice(2);
 const { render } = (await import(pathToFileURL(resolve(ssrDir, "entry-server.js")).href)) as {
   render: (lang: Lang, compare?: CompareSnapshot) => string;
 };
-type Chapter = { text?: Partial<Record<Lang, { e: string; h: string; p: string }>> };
-// Imported by URL so the type checker does not go looking for types in a .js file.
-const { CH, UI } = (await import(new URL("../src/learnChapters.js", import.meta.url).href)) as {
-  CH: Chapter[];
-  UI: Partial<Record<Lang, Record<string, string>>>;
-};
 const MOUNT = '<div id="root"></div>';
-const SCROLL_MOUNT = '<div id="scroll"></div>';
 const LD_MARK = "<!-- prerender: language alternates and structured data -->";
 
 // What each entry's page is made from, to date it by: beside the entry itself and
@@ -61,7 +54,7 @@ const PAGE_SOURCES: Record<string, string | string[]> = {
   "decode.html": "src/pages/DecodePage.tsx",
   "fit.html": "src/pages/FitPage.tsx",
   "gpu-compare.html": "src/pages/GpuComparePage.tsx",
-  "learn.html": "src/learn.js",
+  "learn.html": "src/pages/LearnPage.tsx",
   "plan.html": "src/pages/PlanPage.tsx",
   "serving.html": "src/pages/ServingPage.tsx",
   "train.html": "src/pages/TrainPage.tsx",
@@ -76,6 +69,7 @@ const ABOUT_KEYS: Record<string, string> = {
   "decode.html": "decode",
   "fit.html": "fit",
   "gpu-compare.html": "gpucompare",
+  "learn.html": "learn",
   "plan.html": "plan",
   "serving.html": "serving",
   "train.html": "train",
@@ -144,35 +138,6 @@ function translateHead(html: string, file: string, lang: Exclude<Lang, typeof DE
   // index.html's hand-written WebApplication describes the page in English; the
   // other languages get a generated one instead.
   return html.replace(/\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/, "");
-}
-
-/** LLM 101 is not React: learn.js builds its cards from src/learnChapters.js and
- *  fills its [data-i18n] elements from the same file at runtime. Write the page's
- *  language of both into the HTML; learn.js reuses the sections it finds. */
-function prerenderLearn(html: string, file: string, lang: Lang): { html: string; text: string } {
-  if (!html.includes(SCROLL_MOUNT)) throw new Error(`${file}: neither a React entry nor LLM 101`);
-  const ui = UI[lang];
-  if (!ui) throw new Error(`${file}: no ${lang} words in src/learnChapters.js`);
-  // Every chapter gets its section, card or not, so section indices match CH.
-  const sections = CH.map((ch, i) => {
-    if (!ch.text) return `<section data-i="${i}"></section>`;
-    const c = ch.text[lang];
-    if (!c) throw new Error(`${file}: chapter ${i} has no ${lang} card in src/learnChapters.js`);
-    return `<section data-i="${i}"><div class="card"><div class="eyebrow">${c.e}</div><h2>${c.h}</h2><p>${c.p}</p></div></section>`;
-  }).join("");
-  const fill = /(<(\w+)\b[^>]*\sdata-i18n="([\w.]+)"[^>]*>)(<\/\2>)/g;
-  html = html.replace(fill, (_m, open: string, _tag: string, key: string, close: string) => {
-    if (!(key in ui)) throw new Error(`${file}: no ${lang} text for data-i18n="${key}"`);
-    return open + escText(ui[key]) + close;
-  });
-  const fillHtml = /(<(\w+)\b[^>]*\sdata-i18n-html="([\w.]+)"[^>]*>)[\s\S]*?(<\/\2>)/g;
-  html = html.replace(fillHtml, (_m, open: string, _tag: string, key: string, close: string) => {
-    if (!(key in ui)) throw new Error(`${file}: no ${lang} html for data-i18n-html="${key}"`);
-    return open + ui[key] + close;
-  });
-  html = html.replace(SCROLL_MOUNT, () => `<div id="scroll">${sections}</div>`);
-  const text = html.slice(html.indexOf("<body")).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "");
-  return { html, text };
 }
 
 const entries = readdirSync(outDir)
@@ -294,23 +259,19 @@ for (const file of entries) {
     }
     html = replaceOnce(html, file, "</head>", `  ${LD_MARK}\n    ${head.join("\n    ")}\n  </head>`);
 
-    let text: string;
-    if (isApp) {
-      const pathname = base + LANG_META[lang].prefix + page;
-      // The pages read the URL while rendering (which surface and language, which
-      // model); nothing else of the browser is touched before effects, and effects
-      // do not run here.
-      (globalThis as { window?: unknown }).window = {
-        location: { pathname, search: "", hash: "", href: `https://prerender.invalid${pathname}` },
-        history: { replaceState() {} },
-      };
-      const data = file === "compare.html" ? compare : undefined;
-      text = render(lang, data);
-      delete (globalThis as { window?: unknown }).window;
-      html = replaceOnce(html, file, MOUNT, `<div id="root">${text}</div>${data ? snapshotTag(data) : ""}`);
-    } else {
-      ({ html, text } = prerenderLearn(html, file, lang));
-    }
+    if (!isApp) throw new Error(`${file}: expected a React entry with ${MOUNT}`);
+    const pathname = base + LANG_META[lang].prefix + page;
+    // The pages read the URL while rendering (which surface and language, which
+    // model); nothing else of the browser is touched before effects, and effects
+    // do not run here.
+    (globalThis as { window?: unknown }).window = {
+      location: { pathname, search: "", hash: "", href: `https://prerender.invalid${pathname}` },
+      history: { replaceState() {} },
+    };
+    const data = file === "compare.html" ? compare : undefined;
+    const text = render(lang, data);
+    delete (globalThis as { window?: unknown }).window;
+    html = replaceOnce(html, file, MOUNT, `<div id="root">${text}</div>${data ? snapshotTag(data) : ""}`);
 
     const dir = join(outDir, LANG_META[lang].prefix);
     mkdirSync(dir, { recursive: true });

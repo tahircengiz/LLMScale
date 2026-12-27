@@ -145,7 +145,7 @@ const zh: PageText = {
       description:
         "决定 LLM 需要多少显存的几个概念——KV 缓存、分组查询注意力与潜在注意力、量化——用真实模型和计算所得的数字讲解。",
       h1: "LLM 显存原理",
-      lede: "三篇指南，讲解决定语言模型需要多少显存的几个概念。每篇都用真实模型逐步推算，其中每个数字都由与计算器相同的引擎算出。",
+      lede: "六篇涵盖 LLM 显存、速度与微调核心机制的指南——KV 缓存、注意力变体、量化、Prefill 与 Decode、MoE 以及 LoRA/QLoRA。文中每个数值均由计算器同一引擎实时算出。",
       links: { calculator: "打开计算器", byModel: "按模型查看显存需求", byGpu: "哪款 GPU 放得下哪些 LLM" },
     },
   },
@@ -278,6 +278,102 @@ ${v.table}
   <li><a href="${v.kvHref}">KV 缓存大小</a></li>
   <li><a href="${v.attentionHref}">GQA、MQA 和 MLA</a></li>
   <li><a href="${v.gpusHref}">哪款 GPU 放得下哪些 LLM</a></li>
+</ul>`,
+      }),
+    },
+    prefillDecode: {
+      thGpu: "GPU",
+      thBw: "显存带宽",
+      thTflops: "BF16 TFLOPS",
+      thPrefill: "2k Prefill 首字延迟",
+      thDecode1: "Decode（批=1）",
+      thDecode32: "Decode（批=32 总吞吐）",
+      text: (v) => ({
+        title: "Prefill 与 Decode：LLM 算力与显存瓶颈",
+        description: `为什么读取提示词受限于算力，而逐词生成受限于显存带宽；以 ${v.ex} 在 H100 与统一内存硬件上的实测算式对比。`,
+        h1: "Prefill 与 Decode：为什么 LLM 推理存在两种截然不同的瓶颈",
+        crumb: "Prefill 与 Decode",
+        summary: "为什么 Prefill 取决于 TFLOPS、Decode 取决于显存带宽，以及批处理如何连接两者。",
+        body: `<p class="lede">大语言模型服务分为硬件瓶颈完全相反的两个阶段。Prefill 并行读取整段提示词，能够打满张量核心算力；Decode 每次只生成一个 token，绝大部分时间都在等待显存带宽。</p>
+<h2>阶段 1 · Prefill（算力受限）</h2>
+<p>提示词到达后，所有输入 token 以稠密矩阵乘法（GEMM）并行通过权重。一次权重读取即可服务成百上千个 token，算术强度远超 GPU 拐点——在 ${v.h100}（${v.h100Tflops} BF16 TFLOPS、${v.h100Bw}）上约为 ${v.h100Ridge} FLOPs/字节。BF16 下的 ${v.exLink} 处理 2,048 个提示词 token 仅需 ${v.h100PrefillMs}。</p>
+<h2>阶段 2 · Decode（显存带宽受限）</h2>
+<p>输出生成必须逐个进行：每个新 token 依赖前一个结果。批大小为 1 时，GPU 每生成一个 token 都要把全部激活权重和 KV 缓存从显存重读一遍，算术强度只有 1–2 FLOPs/字节。因此 ${v.ex} 在 ${v.h100}（${v.h100Bw}）上可达 ${v.h100Decode1}，而在 ${v.spark}（${v.sparkBw}）上只有 ${v.sparkDecode1}——${v.speedRatio} 的差距来自显存带宽而非显存容量。</p>
+<pre><code>Prefill FLOPs  ≈ 2 × 激活参数 × 提示词长度 + 注意力计算量
+Decode 单步 ms ≈ (激活权重字节 / (BW × 0.92)) + (KV 字节 / (BW × 0.75)) + 固定层开销</code></pre>
+<h2>为什么批处理能提升吞吐</h2>
+<p>同时服务 32 个用户时，每步只读一次模型权重即可供 32 个 token 共享。在算术强度触及算力上限之前，总吞吐几乎线性增长：在 ${v.h100} 上，${v.ex} 从批=1 的 ${v.h100Decode1} 提升到批=32 总计 ${v.h100Decode32}。</p>
+<h2>五款 GPU 横向对比（${v.ex}，BF16）</h2>
+${v.table}
+<p class="note">2,048 提示词长度，FP16 KV 缓存，稠密张量峰值 TFLOPS（不含结构化稀疏）。采用 LLMScale 校准带宽效率（权重 0.92，KV 0.75）及每层 CUDA 图固定开销。</p>
+<ul class="links">
+  <li><a class="primary" href="${v.planHref}">按延迟目标规划所需 GPU 数量</a></li>
+  <li><a href="${v.learnHref}">在推理实验室实时体验 Prefill 与 Decode</a></li>
+  <li><a href="${v.kvHref}">KV 缓存大小</a></li>
+  <li><a href="${v.gpusHref}">对比各 GPU 显存与带宽</a></li>
+</ul>`,
+      }),
+    },
+    moe: {
+      thModel: "模型",
+      thParams: "总参数 / 激活",
+      thExperts: "专家数 (k / E)",
+      thBf16: "BF16 权重",
+      thInt4: "INT4 权重",
+      thTouched32: "批=32 触发比例",
+      text: (v) => ({
+        title: "混合专家 (MoE)：显存常驻与激活参数",
+        description: `为什么 ${v.moe} 等 MoE 模型需要容纳全部专家的显存、单用户解码却很快，以及大批量时为何几乎触发所有专家。`,
+        h1: "混合专家模型 (MoE)：为什么显存看总参数，速度看激活参数",
+        crumb: "混合专家 (MoE)",
+        summary: "为什么全部专家必须常驻显存、单用户为何快，以及批大小增大后权重读取为何逼近 100%。",
+        body: `<p class="lede">混合专家（MoE）Transformer 用数十至数百个小型专家 MLP 加一个路由器替换每层的单个稠密前馈网络。每个 token 只经过其中少数专家——降低了单 token 计算量，但没有减少显存占用。</p>
+<h2>所有专家都必须常驻显存</h2>
+<p>路由器在每个 token、每一层都会选择不同专家，因此推理引擎必须把全部专家保存在显存中。${v.moeLink} 共有 ${v.moeTotal} 总参数（单 token 激活 ${v.moeActive}，每层从 ${v.moeExperts} 个专家中选 ${v.moePerTok} 个），BF16 权重占 ${v.moeBf16}，几乎与稠密模型 ${v.denseLink} 的 ${v.denseBf16} 相当。</p>
+<h2>批=1 极快，大批量接近稠密模型</h2>
+<p>在 ${v.h100} 上服务单条请求时，${v.moe} 每步仅读取 ${v.moeRead1} 权重（仅触发 ${v.moeTouched1} 的专家），达到 ${v.moeTok1}，显著快于稠密 ${v.dense} 的 ${v.denseTok1}。但当批次扩大到 <em>n</em> 个并发 token 时，每个 token 独立选路，被触发的路由专家比例为：</p>
+<pre><code>P(批次 n 触发某专家) = 1 − (1 − k / E)^n</code></pre>
+<p>对于 ${v.moe}（k=${v.moePerTok}，E=${v.moeExperts}），单 token 仅触发 ${v.moeTouched1}，批=16 升至 ${v.moeTouched16}，批=32 达到 ${v.moeTouched32}——每步权重读取从 ${v.moeRead1} 飙升至 ${v.moeRead32}。仅凭单 token 激活参数去估算高并发吞吐会严重高估速度。</p>
+<h2>常见 MoE 模型横向对比</h2>
+${v.table}
+<p class="note">仅计权重，不含 KV 缓存与运行时开销。原厂量化发布的模型（如 gpt-oss MXFP4）按其原始量化文件大小计算。</p>
+<ul class="links">
+  <li><a class="primary" href="${v.anatomyHref}">查看 MoE 参数结构解剖</a></li>
+  <li><a href="${v.learnHref}">在实验室交互模拟 MoE 批路由</a></li>
+  <li><a href="${v.quantHref}">量化与显存</a></li>
+  <li><a href="${v.modelsHref}">按模型查看显存</a></li>
+</ul>`,
+      }),
+    },
+    fineTuning: {
+      thModel: "模型",
+      thFull: "全量 (BF16)",
+      thLora: "LoRA (r=16)",
+      thQlora: "QLoRA (r=16)",
+      thTrainable: "可训练占比 (r=16)",
+      text: (v) => ({
+        title: "全量微调 vs LoRA vs QLoRA：训练显存",
+        description: `为什么全量微调每参数需要 16 字节、LoRA 与 QLoRA 如何缩减优化器状态，以及为什么激活内存仍随序列长度增长。`,
+        h1: "全量微调、LoRA 与 QLoRA：训练显存到底花在哪里",
+        crumb: "LoRA 与 QLoRA",
+        summary: "混合精度 Adam 的 ZeRO 16 字节公式、低秩适配器与 NF4 双重量化如何省显存，以及激活内存陷阱。",
+        body: `<p class="lede">推理需要权重与 KV 缓存；微调不需要 KV 缓存，但会引入梯度、优化器状态和反向传播激活值——这就是单张 24 GB 显卡能跑推理的模型在全量微调时往往超过 100 GB 的原因。</p>
+<h2>全量微调：每参数 16 字节</h2>
+<p>标准混合精度 Adam（ZeRO 论文，Rajbhandari 等，2020，arXiv:1910.02054）会为每个可训练参数保存四份数据：2 字节 BF16 权重、2 字节 BF16 梯度、以及 12 字节 FP32 主副本与一二阶矩（4 + 4 + 4）。在序列 2,048、批=1 且开启梯度检查点时，${v.ex8Link} 需要 ${v.full8}，${v.ex70Link} 需要 ${v.full70}。</p>
+<pre><code>混合精度 Adam 全量 = 2Ψ (权重) + 2Ψ (梯度) + 12Ψ (FP32 主副本 + m + v) = 16Ψ 字节
+LoRA 适配器参数    = Σ r × (d_in + d_out)（针对所选线性投影层）</code></pre>
+<h2>LoRA 与 QLoRA</h2>
+<p>LoRA（Hu 等，2021）冻结基座权重，只训练低秩 <em>r</em> 适配器矩阵。在 ${v.ex8} 的全部线性层挂载 r=16 时，仅 ${v.lora8Trainable} 的参数有梯度与 Adam 状态，总显存从 ${v.full8} 降至 ${v.lora8}。QLoRA（Dettmers 等，2023，arXiv:2305.14314）进一步将冻结基座压缩为双重量化 4-bit NormalFloat（4.127 bit ≈ 0.516 字节/参数，嵌入层与 lm_head 保持 BF16），把 ${v.ex8} 压到 ${v.qlora8}，${v.ex70} 从 ${v.full70} 压到 ${v.qlora70}。</p>
+<h2>LoRA 不会缩减的部分：激活值与 Logits</h2>
+<p>反向传播的梯度仍须穿过每一层冻结网络，因此 LoRA 不会减少激活内存（Korthikanti 等，2022）。在 ${v.ex8}、2,048 序列长度下，关闭梯度检查点时激活占 ${v.actNoCkpt8}，开启后降至 ${v.actCkpt8}——其中 ${v.logits8} 是未启用分块交叉熵（Liger / Unsloth）时的 FP32 <code>[batch, seq, vocab]</code> logits 张量。</p>
+<h2>不同规模模型的全量、LoRA 与 QLoRA 对比</h2>
+${v.table}
+<p class="note">批=1，序列长度 2,048，开启梯度检查点，全部线性层 LoRA r=16，默认 Flash-Attention，1.5 GiB CUDA 运行时开销。</p>
+<ul class="links">
+  <li><a class="primary" href="${v.trainHref}">估算你的模型微调显存</a></li>
+  <li><a href="${v.learnHref}">进入 LLM 推理实验室</a></li>
+  <li><a href="${v.quantHref}">量化与显存</a></li>
+  <li><a href="${v.gpusHref}">按 GPU 查看显存</a></li>
 </ul>`,
       }),
     },

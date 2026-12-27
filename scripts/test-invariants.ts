@@ -248,11 +248,12 @@ check("index.css hides #root under that class", css.includes(`.${staleClass} #ro
 // bootstrap that still guessed one would hide pages from Turkish browsers for nothing.
 check("no entry decides language before React does", reactEntries.every((p) => !read(p).includes("navigator.language")));
 check("the build runs the prerender", /vite build --ssr src\/entry-server\.tsx[^"]*node scripts\/prerender\.ts/.test(read("package.json")));
-// LLM 101 keeps no state in its URL and takes its language from the path, so what
-// the build wrote into it is always what the visitor sees.
-check("LLM 101 takes its language from the URL", read("src/learn.js").includes("langOfPath(location.pathname)"));
+// Every entry is a React app page (including learn.html, the interactive LLM
+// Inference Lab), so all entries share the same theme, AiNote and prerender-stale
+// bootstraps and take their language from the URL.
+check("every root HTML entry is a React app entry", reactEntries.length === pages.length, `${reactEntries.length} of ${pages.length}`);
 
-console.log("\n--- a closed AI notice stays closed, and only learn.html has none ---");
+console.log("\n--- a closed AI notice stays closed ---");
 // The notice (src/components/AiNote.tsx) is in every prerendered and static page.
 // A visitor who closed it gets a class from each page's bootstrap before first
 // paint, so it does not flash in. The key and class are named in places that
@@ -270,8 +271,6 @@ check("every React entry hides a closed notice before first paint", noteKey !== 
 check("index.css hides the notice under that class", css.includes(`.${noteClass} .ainote`));
 check("the app draws the notice above its header", /<AiNote \/>\s*\{\/\*[^*]*\*\/\}\s*<header/.test(read("src/App.tsx")));
 check("AiNote puts sentence.sep between its text and the link, none after the Chinese 。", noteSrc.includes('{t("ainote.text")}{t("sentence.sep")}'));
-// LLM 101 keeps its own look (2026-10-14): no notice, no bootstrap for one.
-check("learn.html has no notice", !read("learn.html").includes(noteKey) && !read("src/learn.js").includes(noteKey));
 
 console.log("\n--- every tool explains itself ---");
 // About.tsx counts numbered keys (p1, p2…, f1…, q1…) on the English dictionary,
@@ -280,7 +279,7 @@ console.log("\n--- every tool explains itself ---");
 // guarantees Turkish has whatever English has.
 const aboutPages = [...(read("src/components/About.tsx").match(/export type AboutPage = ([^;]+);/)?.[1] ?? "")
   .matchAll(/"([a-z]+)"/g)].map((m) => m[1]);
-check("About names the pages", aboutPages.length === 11, aboutPages.join(", "));
+check("About names the pages", aboutPages.length === 12, aboutPages.join(", "));
 const aboutGaps = aboutPages.filter((pg) => {
   const has = (k: string) => k in DICTS.en;
   let q = 0;
@@ -346,10 +345,9 @@ check(
   (read("src/App.tsx").match(/<SiteFooter\b/g) ?? []).length >= 2
 );
 check(
-  "learn.html localizes its h1 and links to ./ instead of index.html",
-  read("learn.html").includes('data-i18n-html="h1"') &&
-    !read("learn.html").includes('href="index.html"') &&
-    !read("src/learn.js").includes('"index.html"')
+  "learn.html boots the React app and never links to index.html",
+  read("learn.html").includes('<div id="root"></div>') &&
+    !read("learn.html").includes('href="index.html"')
 );
 if (existsSync(new URL(".github/workflows/deploy.yml", root))) {
   check(

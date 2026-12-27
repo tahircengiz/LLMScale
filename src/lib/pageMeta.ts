@@ -105,12 +105,12 @@ const tr: Record<string, PageMeta> = {
       "2–4 GPU yan yana: mimari, bellek ve bant genişliği, yoğun tensor TFLOPS, güç ve bağlantılar, üretici veri sayfalarından.",
   },
   "learn.html": {
-    title: "LLM 101 — Bir LLM Nasıl Çalışır, Görsel Anlatım | LLMScale",
+    title: "LLM 101 — İnteraktif LLM Çıkarım Laboratuvarı | LLMScale",
     description:
-      "Büyük bir dil modelinin bir cümleyi nasıl sıradaki kelimeye dönüştürdüğünü anlatan etkileşimli, animasyonlu bir yolculuk — tokenization, embedding, attention, katmanlar ve örnekleme, 3B bir nöral takımyıldız olarak.",
-    ogTitle: "LLM 101 — bir LLM nasıl çalışır, görsel anlatım",
+      "Gerçek model yapılandırmaları ve GPU verileriyle interaktif LLM çıkarım laboratuvarı: embedding, causal attention ve GQA/MLA KV cache, MoE yönlendirme, prefill vs decode, örnekleme ve quantization.",
+    ogTitle: "LLMScale — İnteraktif LLM Çıkarım Laboratuvarı",
     ogDescription:
-      "Bir dil modelinin bir cümleyi nasıl sıradaki kelimeye dönüştürdüğünü anlatan etkileşimli yolculuk — token, embedding, attention, katmanlar ve örnekleme, 3B olarak.",
+      "Bir LLM'in nasıl çalıştığını gerçek sayılarla keşfet: embedding, GQA/MLA KV cache, MoE yönlendirme, prefill vs decode, örnekleme ve quantization.",
   },
 };
 
@@ -204,12 +204,12 @@ const es: Record<string, PageMeta> = {
       "De 2 a 4 GPU lado a lado: arquitectura, memoria y ancho de banda, TFLOPS de Tensor densos, consumo y enlaces, a partir de las hojas de datos de los fabricantes.",
   },
   "learn.html": {
-    title: "LLM 101 — cómo funciona un LLM, visualizado | LLMScale",
+    title: "LLM 101 — Laboratorio interactivo de inferencia | LLMScale",
     description:
-      "Un recorrido interactivo y animado por cómo un modelo de lenguaje grande convierte una frase en la siguiente palabra — tokenización, embeddings, atención, capas y muestreo, como una constelación neuronal en 3D.",
-    ogTitle: "LLM 101 — cómo funciona un LLM, visualizado",
+      "Laboratorio interactivo de inferencia LLM con configuraciones reales de modelos y hojas de datos de GPU: embeddings, atención causal y caché KV GQA/MLA, enrutamiento MoE, prefill frente a decode, muestreo y cuantización.",
+    ogTitle: "LLMScale — Laboratorio interactivo de inferencia LLM",
     ogDescription:
-      "Un recorrido interactivo por cómo un modelo de lenguaje convierte una frase en la siguiente palabra — tokens, embeddings, atención, capas y muestreo, en 3D.",
+      "Explora cómo funciona un LLM con cifras reales de modelos y GPU: embeddings, caché KV GQA/MLA, MoE, prefill frente a decode, muestreo y cuantización.",
   },
 };
 
@@ -303,12 +303,12 @@ const hi: Record<string, PageMeta> = {
       "2–4 GPU साथ-साथ: आर्किटेक्चर, मेमोरी और बैंडविड्थ, डेंस टेंसर TFLOPS, पावर और लिंक, निर्माताओं की datasheets से।",
   },
   "learn.html": {
-    title: "LLM 101 — LLM कैसे काम करता है, विज़ुअल रूप में | LLMScale",
+    title: "LLM 101 — इंटरैक्टिव LLM इंफ़रेंस लैब | LLMScale",
     description:
-      "एक इंटरैक्टिव, एनिमेटेड यात्रा कि एक बड़ा भाषा मॉडल किसी वाक्य को अगले शब्द में कैसे बदलता है — टोकनाइज़ेशन, एम्बेडिंग, ध्यान, लेयर और सैंपलिंग, एक 3D न्यूरल तारामंडल के रूप में।",
-    ogTitle: "LLM 101 — LLM कैसे काम करता है, विज़ुअल रूप में",
+      "असली मॉडल कॉन्फ़िग और GPU डेटाशीट पर आधारित इंटरैक्टिव LLM इंफ़रेंस लैब: एम्बेडिंग, कॉज़ल अटेन्शन व GQA/MLA KV कैश, MoE रूटिंग, प्रीफ़िल बनाम डिकोड, सैंपलिंग और क्वांटाइज़ेशन।",
+    ogTitle: "LLMScale — इंटरैक्टिव LLM इंफ़रेंस लैब",
     ogDescription:
-      "एक इंटरैक्टिव यात्रा कि भाषा मॉडल किसी वाक्य को अगले शब्द में कैसे बदलता है — टोकन, एम्बेडिंग, ध्यान, लेयर और सैंपलिंग, 3D में।",
+      "असली मॉडल और GPU आंकड़ों के साथ जानें LLM कैसे चलता है: एम्बेडिंग, GQA/MLA KV कैश, MoE रूटिंग, प्रीफ़िल बनाम डिकोड, सैंपलिंग और क्वांटाइज़ेशन।",
   },
 };
 
@@ -402,12 +402,12 @@ const zh: Record<string, PageMeta> = {
       "2–4 款 GPU 并排对比：架构、显存与带宽、稠密 Tensor TFLOPS、功耗和互连，数据来自厂商数据表。",
   },
   "learn.html": {
-    title: "LLM 101：图解 LLM 工作原理 | LLMScale",
+    title: "LLM 101：交互式 LLM 推理实验室 | LLMScale",
     description:
-      "交互式动画讲解：大语言模型如何把一句话变成下一个词——分词、嵌入、注意力、层和采样，以 3D 神经星座的形式呈现。",
-    ogTitle: "LLM 101：图解 LLM 工作原理",
+      "基于真实模型配置与 GPU 规格的交互式 LLM 推理实验室：嵌入、因果注意力与 GQA/MLA KV 缓存、MoE 路由、Prefill 与 Decode 瓶颈、采样和量化。",
+    ogTitle: "LLMScale — 交互式 LLM 推理实验室",
     ogDescription:
-      "交互式讲解语言模型如何把一句话变成下一个词：token、嵌入、注意力、层和采样，3D 呈现。",
+      "用真实模型与 GPU 数据探索 LLM 推理过程：嵌入、GQA/MLA KV 缓存、MoE 路由、Prefill 与 Decode、采样和量化。",
   },
 };
 
@@ -501,12 +501,12 @@ const fr: Record<string, PageMeta> = {
       "De 2 à 4 GPU côte à côte : architecture, mémoire et bande passante, TFLOPS denses des cœurs Tensor, consommation et interconnexions, d'après les fiches techniques des fabricants.",
   },
   "learn.html": {
-    title: "LLM 101 — comment fonctionne un LLM, en images | LLMScale",
+    title: "LLM 101 — Labo interactif d'inférence LLM | LLMScale",
     description:
-      "Une visite interactive et animée de la façon dont un grand modèle de langage transforme une phrase en mot suivant — tokenisation, embeddings, attention, couches et échantillonnage, sous la forme d'une constellation neuronale en 3D.",
-    ogTitle: "LLM 101 — comment fonctionne un LLM, en images",
+      "Laboratoire interactif d'inférence LLM alimenté par de vraies configurations de modèles et fiches GPU : embeddings, attention causale et cache KV GQA/MLA, routage MoE, prefill vs decode, échantillonnage et quantification.",
+    ogTitle: "LLMScale — Labo interactif d'inférence LLM",
     ogDescription:
-      "Une visite interactive de la façon dont un modèle de langage transforme une phrase en mot suivant — jetons, embeddings, attention, couches et échantillonnage, en 3D.",
+      "Explorez le fonctionnement d'un LLM avec de vrais chiffres : embeddings, cache KV GQA/MLA, routage MoE, prefill vs decode, échantillonnage et quantification.",
   },
 };
 
@@ -600,12 +600,12 @@ const pt: Record<string, PageMeta> = {
       "De 2 a 4 GPUs lado a lado: arquitetura, memória e largura de banda, TFLOPS de Tensor densos, potência e interconexões, a partir das fichas técnicas dos fabricantes.",
   },
   "learn.html": {
-    title: "LLM 101 — como funciona um LLM, de forma visual | LLMScale",
+    title: "LLM 101 — Laboratório interativo de inferência | LLMScale",
     description:
-      "Um passo a passo interativo e animado de como um modelo de linguagem grande transforma uma frase na próxima palavra — tokenização, embeddings, atenção, camadas e amostragem, como uma constelação neural em 3D.",
-    ogTitle: "LLM 101 — como funciona um LLM, de forma visual",
+      "Laboratório interativo de inferência de LLM com configurações reais de modelos e fichas de GPU: embeddings, atenção causal e cache KV GQA/MLA, roteamento MoE, prefill vs decode, amostragem e quantização.",
+    ogTitle: "LLMScale — Laboratório interativo de inferência LLM",
     ogDescription:
-      "Um passo a passo interativo de como um modelo de linguagem transforma uma frase na próxima palavra — tokens, embeddings, atenção, camadas e amostragem, em 3D.",
+      "Explore como um LLM executa com números reais de modelos e GPUs: embeddings, cache KV GQA/MLA, MoE, prefill vs decode, amostragem e quantização.",
   },
 };
 
@@ -699,12 +699,12 @@ const id: Record<string, PageMeta> = {
       "2–4 GPU berdampingan: arsitektur, memori dan bandwidth, TFLOPS Tensor padat, daya, dan interkoneksi, dari datasheet produsen.",
   },
   "learn.html": {
-    title: "LLM 101 — cara kerja LLM, divisualisasikan | LLMScale",
+    title: "LLM 101 — Lab Inferensi LLM Interaktif | LLMScale",
     description:
-      "Penjelajahan interaktif dan beranimasi tentang cara model bahasa besar mengubah sebuah kalimat menjadi kata berikutnya — tokenisasi, embedding, perhatian, lapisan, dan sampling, sebagai konstelasi neural 3D.",
-    ogTitle: "LLM 101 — cara kerja LLM, divisualisasikan",
+      "Laboratorium inferensi LLM interaktif berbasis konfigurasi model nyata dan spesifikasi GPU: embedding, causal attention dan KV cache GQA/MLA, routing MoE, prefill vs decode, sampling, serta kuantisasi.",
+    ogTitle: "LLMScale — Lab Inferensi LLM Interaktif",
     ogDescription:
-      "Penjelajahan interaktif tentang cara model bahasa mengubah sebuah kalimat menjadi kata berikutnya — token, embedding, perhatian, lapisan, dan sampling, dalam 3D.",
+      "Pelajari cara kerja LLM dengan angka nyata model dan GPU: embedding, KV cache GQA/MLA, routing MoE, prefill vs decode, sampling, dan kuantisasi.",
   },
 };
 
@@ -798,12 +798,12 @@ const bn: Record<string, PageMeta> = {
       "2–4টি GPU পাশাপাশি: আর্কিটেকচার, মেমরি ও ব্যান্ডউইথ, ডেন্স টেনসর TFLOPS, পাওয়ার ও সংযোগ, নির্মাতাদের datasheet থেকে।",
   },
   "learn.html": {
-    title: "LLM 101 — একটি LLM কীভাবে কাজ করে, ছবিতে | LLMScale",
+    title: "LLM 101 — ইন্টারঅ্যাকটিভ LLM ইনফারেন্স ল্যাব | LLMScale",
     description:
-      "একটি ইন্টারঅ্যাকটিভ, অ্যানিমেটেড যাত্রা: একটি বড় ভাষা মডেল কীভাবে একটি বাক্যকে পরের শব্দে পরিণত করে — টোকেনাইজেশন, এম্বেডিং, অ্যাটেনশন, লেয়ার ও স্যাম্পলিং, একটি 3D নিউরাল নক্ষত্রমণ্ডল হিসেবে।",
-    ogTitle: "LLM 101 — একটি LLM কীভাবে কাজ করে, ছবিতে",
+      "বাস্তব মডেল কনফিগ ও GPU স্পেক ভিত্তিক ইন্টারঅ্যাকটিভ LLM ইনফারেন্স ল্যাব: এম্বেডিং, কজাল অ্যাটেনশন ও GQA/MLA KV ক্যাশ, MoE রাউটিং, প্রিফিল বনাম ডিকোড, স্যাম্পলিং এবং কোয়ান্টাইজেশন।",
+    ogTitle: "LLMScale — ইন্টারঅ্যাকটিভ LLM ইনফারেন্স ল্যাব",
     ogDescription:
-      "একটি ইন্টারঅ্যাকটিভ যাত্রা: একটি ভাষা মডেল কীভাবে একটি বাক্যকে পরের শব্দে পরিণত করে — টোকেন, এম্বেডিং, অ্যাটেনশন, লেয়ার ও স্যাম্পলিং, 3D-তে।",
+      "বাস্তব মডেল ও GPU সংখ্যা দিয়ে জানুন LLM কীভাবে চলে: এম্বেডিং, GQA/MLA KV ক্যাশ, MoE রাউটিং, প্রিফিল বনাম ডিকোড, স্যাম্পলিং ও কোয়ান্টাইজেশন।",
   },
 };
 
@@ -897,12 +897,12 @@ const ru: Record<string, PageMeta> = {
       "2–4 GPU рядом: архитектура, память и пропускная способность, TFLOPS тензорных ядер без sparsity, энергопотребление и интерконнекты — по спецификациям производителей.",
   },
   "learn.html": {
-    title: "LLM 101 — как работает LLM, наглядно | LLMScale",
+    title: "LLM 101 — Интерактивная лаборатория инференса | LLMScale",
     description:
-      "Интерактивная анимированная экскурсия по тому, как большая языковая модель превращает предложение в следующее слово: токенизация, эмбеддинги, внимание, слои и сэмплирование в виде нейронного 3D-созвездия.",
-    ogTitle: "LLM 101 — как работает LLM, наглядно",
+      "Интерактивная лаборатория инференса LLM на реальных конфигах моделей и характеристиках GPU: эмбеддинги, каузальное внимание и KV-кэш GQA/MLA, маршрутизация MoE, prefill против decode, сэмплирование и квантизация.",
+    ogTitle: "LLMScale — Интерактивная лаборатория инференса LLM",
     ogDescription:
-      "Интерактивная экскурсия по тому, как языковая модель превращает предложение в следующее слово: токены, эмбеддинги, внимание, слои и сэмплирование в 3D.",
+      "Изучите работу LLM на реальных числах моделей и GPU: эмбеддинги, KV-кэш GQA/MLA, маршрутизация MoE, prefill и decode, сэмплирование и квантизация.",
   },
 };
 
@@ -996,12 +996,12 @@ const de: Record<string, PageMeta> = {
       "2–4 GPUs nebeneinander: Architektur, Speicher und Bandbreite, Tensor-TFLOPS ohne Sparsity, Leistungsaufnahme und Verbindungen, aus den Datenblättern der Hersteller.",
   },
   "learn.html": {
-    title: "LLM 101 – So funktioniert ein LLM, visualisiert | LLMScale",
+    title: "LLM 101 – Interaktives LLM-Inferenz-Labor | LLMScale",
     description:
-      "Ein interaktiver, animierter Rundgang dazu, wie ein Large Language Model aus einem Satz das nächste Wort macht – Tokenisierung, Einbettungen, Aufmerksamkeit, Schichten und Sampling, als neuronale 3D-Konstellation.",
-    ogTitle: "LLM 101 — So funktioniert ein LLM, visualisiert",
+      "Interaktives LLM-Inferenz-Labor mit echten Modellkonfigurationen und GPU-Datenblättern: Einbettungen, kausale Aufmerksamkeit und GQA/MLA-KV-Cache, MoE-Routing, Prefill vs. Decode, Sampling und Quantisierung.",
+    ogTitle: "LLMScale — Interaktives LLM-Inferenz-Labor",
     ogDescription:
-      "Ein interaktiver Rundgang dazu, wie ein Sprachmodell aus einem Satz das nächste Wort macht – Token, Einbettungen, Aufmerksamkeit, Schichten und Sampling, in 3D.",
+      "Erkunde mit echten Modell- und GPU-Zahlen, wie ein LLM läuft: Einbettungen, GQA/MLA-KV-Cache, MoE-Routing, Prefill vs. Decode, Sampling und Quantisierung.",
   },
 };
 
@@ -1095,12 +1095,12 @@ const ja: Record<string, PageMeta> = {
       "2～4 種類の GPU を並べて比較できます。アーキテクチャ、メモリと帯域幅、スパース性なしの Tensor コア TFLOPS、消費電力、インターコネクトを、メーカーのデータシートに基づいて示します。",
   },
   "learn.html": {
-    title: "LLM 入門：LLM の仕組みを図解 | LLMScale",
+    title: "LLM 101：対話型 LLM 推論ラボ | LLMScale",
     description:
-      "大規模言語モデルが文から次の単語を導き出すまでを、インタラクティブなアニメーションでたどります。トークン化、埋め込み、アテンション、層、サンプリングを、3D で描いたニューロンの星座として表現しています。",
-    ogTitle: "LLM 入門 — LLM の仕組みを図解",
+      "実際のモデル設定と GPU 仕様で動く対話型 LLM 推論ラボ。埋め込み、因果アテンションと GQA/MLA の KV キャッシュ、MoE ルーティング、Prefill と Decode の屋根線、サンプリング、量子化を検証できます。",
+    ogTitle: "LLMScale — 対話型 LLM 推論ラボ",
     ogDescription:
-      "言語モデルが文から次の単語を導き出すまでを、インタラクティブにたどります。トークン、埋め込み、アテンション、層、サンプリングを 3D で表現しています。",
+      "実際のモデルと GPU の数値で LLM 推論を体験：埋め込み、GQA/MLA の KV キャッシュ、MoE ルーティング、Prefill と Decode、サンプリング、量子化。",
   },
 };
 

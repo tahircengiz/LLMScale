@@ -39,6 +39,9 @@ export const CONCEPT_FILES = {
   kvCache: "concepts/kv-cache.html",
   attention: "concepts/gqa-mqa-mla.html",
   quantization: "concepts/quantization.html",
+  prefillDecode: "concepts/prefill-vs-decode.html",
+  moe: "concepts/moe.html",
+  fineTuning: "concepts/lora-qlora.html",
 } as const;
 export const GPUS_HUB = "gpus/";
 export const modelPageFile = (modelId: string) => `models/${modelId}.html`;

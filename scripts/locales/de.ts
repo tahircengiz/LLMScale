@@ -145,7 +145,7 @@ const de: PageText = {
       description:
         "Die Begriffe, die bestimmen, wie viel GPU-Speicher ein LLM braucht – KV-Cache, Grouped Query Attention und Latent Attention, Quantisierung –, erklärt an echten Modellen mit berechneten Werten.",
       h1: "Wie LLM-Speicher funktioniert",
-      lede: "Drei Leitfäden zu den Begriffen, die bestimmen, wie viel GPU-Speicher ein Sprachmodell braucht. Jeder arbeitet mit echten Modellen, und jede Zahl darin berechnet dieselbe Engine wie der Rechner.",
+      lede: "Sechs Leitfäden zu Speicher, Tempo und Fine-Tuning von LLMs: KV-Cache, Attention-Varianten, Quantisierung, Prefill vs. Decode, MoE und LoRA/QLoRA. Jede Zahl stammt aus derselben Engine wie im Rechner.",
       links: { calculator: "Rechner öffnen", byModel: "VRAM-Bedarf nach Modell", byGpu: "Welche LLMs auf welche GPU passen" },
     },
   },
@@ -278,6 +278,102 @@ ${v.table}
   <li><a href="${v.kvHref}">KV-Cache-Größe</a></li>
   <li><a href="${v.attentionHref}">GQA, MQA und MLA</a></li>
   <li><a href="${v.gpusHref}">Welche LLMs auf welche GPU passen</a></li>
+</ul>`,
+      }),
+    },
+    prefillDecode: {
+      thGpu: "GPU",
+      thBw: "Bandbreite",
+      thTflops: "BF16 TFLOPS",
+      thPrefill: "2k Prefill TTFT",
+      thDecode1: "Decode (Batch 1)",
+      thDecode32: "Decode (Batch 32 gesamt)",
+      text: (v) => ({
+        title: "Prefill vs. Decode: Rechen- und Speicherwand",
+        description: `Warum das Lesen des Prompts rechenlimitiert ist, während die Token-Erzeugung an der Speicherbandbreite hängt — durchgerechnet mit ${v.ex} auf H100 und Unified Memory.`,
+        h1: "Prefill vs. Decode: warum LLM-Inferenz zwei Engpässe hat",
+        crumb: "Prefill vs. Decode",
+        summary: "Warum Prefill an TFLOPS hängt, Decode an der Speicherbandbreite und wie Batching beide verbindet.",
+        body: `<p class="lede">Das Ausführen eines Sprachmodells läuft in zwei Phasen mit entgegengesetzten Hardwaregrenzen. Prefill verarbeitet den gesamten Prompt parallel auf den Tensor-Kernen; Decode erzeugt Token für Token und wartet fast ständig auf die Speicherbandbreite.</p>
+<h2>Phase 1 · Prefill (rechenlimitiert)</h2>
+<p>Beim Eintreffen eines Prompts laufen alle Token gemeinsam als dichte Matrix-Matrix-Multiplikation (GEMM) durch die Gewichte. Ein einziges Lesen der Gewichte bedient Hunderte oder Tausende Token, sodass die Rechenintensität weit über dem GPU-Knickpunkt liegt — rund ${v.h100Ridge} FLOPs/Byte auf einer ${v.h100} (${v.h100Tflops} BF16 TFLOPS bei ${v.h100Bw}). Für ${v.exLink} in BF16 dauert der Prefill von 2.048 Token ${v.h100PrefillMs}.</p>
+<h2>Phase 2 · Decode (speicherbandbreitenlimitiert)</h2>
+<p>Die Ausgabe entsteht sequenziell: jedes Token hängt vom vorherigen ab. Bei Batch 1 streamt die GPU für ein einziges Token alle aktiven Gewichte samt KV-Cache aus dem Speicher (1–2 FLOPs/Byte). Dadurch erreicht ${v.ex} ${v.h100Decode1} auf einer ${v.h100} (${v.h100Bw}) gegenüber ${v.sparkDecode1} auf ${v.spark} (${v.sparkBw}) — ein Faktor von ${v.speedRatio}, bestimmt durch die Bandbreite.</p>
+<pre><code>Prefill-FLOPs  ≈ 2 × aktive_Params × Prompt-Token + Attention-FLOPs
+Decode-Schritt ≈ (aktive_Gewichte / (BW × 0,92)) + (KV_Bytes / (BW × 0,75)) + Schicht-Sockel</code></pre>
+<h2>Warum Batching den Durchsatz skaliert</h2>
+<p>Bei 32 gleichzeitigen Nutzern werden die Gewichte einmal pro Schritt gelesen und für alle 32 Token genutzt. Der Gesamtdurchsatz wächst fast linear bis zur Rechengrenze: auf ${v.h100} steigt ${v.ex} von ${v.h100Decode1} bei Batch 1 auf ${v.h100Decode32} gesamt bei Batch 32.</p>
+<h2>Fünf GPUs im Vergleich (${v.ex}, BF16)</h2>
+${v.table}
+<p class="note">2.048-Token-Prompt, FP16-KV-Cache, dichte Tensor-TFLOPS ohne strukturelle Sparsity. Verwendet die kalibrierten Effizienzen von LLMScale (0,92 Gewichte; 0,75 KV) und den Schicht-Sockel.</p>
+<ul class="links">
+  <li><a class="primary" href="${v.planHref}">GPUs für dein Latenz-Ziel planen</a></li>
+  <li><a href="${v.learnHref}">Prefill vs. Decode im Live-Labor testen</a></li>
+  <li><a href="${v.kvHref}">KV-Cache-Größe</a></li>
+  <li><a href="${v.gpusHref}">GPU-Speicher und Bandbreite vergleichen</a></li>
+</ul>`,
+      }),
+    },
+    moe: {
+      thModel: "Modell",
+      thParams: "Gesamt / Aktiv",
+      thExperts: "Experten (k / E)",
+      thBf16: "BF16-Gewichte",
+      thInt4: "INT4-Gewichte",
+      thTouched32: "Aktiv bei Batch 32",
+      text: (v) => ({
+        title: "Mixture of Experts (MoE): VRAM vs. Aktiv",
+        description: `Warum MoE-Modelle wie ${v.moe} VRAM für alle Experten brauchen, bei Batch 1 aber schnell decodieren — und was bei großen Batches passiert.`,
+        h1: "Mixture of Experts (MoE): VRAM folgt dem Gesamtwert, Tempo den aktiven Parametern",
+        crumb: "Mixture of Experts",
+        summary: "Warum alle Experten im VRAM bleiben, warum Batch 1 schnell ist und wie große Batches fast alle Experten aktivieren.",
+        body: `<p class="lede">Ein Mixture-of-Experts-Transformer ersetzt das dichte Feedforward-Netz jeder Schicht durch Dutzende oder Hunderte kleiner Experten plus Router. Jedes Token durchläuft nur wenige Experten — das senkt die Rechenlast pro Token, nicht den Speicherbedarf.</p>
+<h2>Alle Experten müssen im VRAM bleiben</h2>
+<p>Da der Router für jedes Token und jede Schicht andere Experten wählt, bleiben alle Experten im GPU-Speicher resident. ${v.moeLink} umfasst ${v.moeTotal} Gesamtparameter (${v.moeActive} aktiv pro Token, ${v.moePerTok} von ${v.moeExperts} Experten pro Schicht). Seine BF16-Gewichte belegen ${v.moeBf16} — fast genauso viel wie das dichte ${v.denseLink} mit ${v.denseBf16}.</p>
+<h2>Schnell bei Batch 1, fast dicht bei großem Batch</h2>
+<p>Bei einer Anfrage auf einer ${v.h100} liest ${v.moe} nur ${v.moeRead1} pro Schritt (${v.moeTouched1} der Experten) und erreicht ${v.moeTok1}, gegenüber ${v.denseTok1} beim dichten ${v.dense}. Mit wachsendem Batch von <em>n</em> Token wählt jedes Token unabhängig seine Experten:</p>
+<pre><code>P(Experte in Batch n berührt) = 1 − (1 − k / E)^n</code></pre>
+<p>Bei ${v.moe} (k=${v.moePerTok}, E=${v.moeExperts}) berührt 1 Token ${v.moeTouched1}, Batch 16 bereits ${v.moeTouched16} und Batch 32 ganze ${v.moeTouched32} — die gelesenen Gewichte steigen von ${v.moeRead1} auf ${v.moeRead32}. Wer hohen Durchsatz nur über die Batch-1-Zahl schätzt, überschätzt das Tempo deutlich.</p>
+<h2>Bekannte MoE-Modelle im Vergleich</h2>
+${v.table}
+<p class="note">Nur Gewichte, ohne KV-Cache und Overhead. Quantisiert ausgelieferte Checkpoints (z. B. gpt-oss MXFP4) werden anhand ihrer realen Dateien in nativer Präzision gemessen.</p>
+<ul class="links">
+  <li><a class="primary" href="${v.anatomyHref}">MoE-Parameteraufteilung ansehen</a></li>
+  <li><a href="${v.learnHref}">MoE-Batch-Routing interaktiv testen</a></li>
+  <li><a href="${v.quantHref}">Quantisierung und VRAM</a></li>
+  <li><a href="${v.modelsHref}">VRAM nach Modell</a></li>
+</ul>`,
+      }),
+    },
+    fineTuning: {
+      thModel: "Modell",
+      thFull: "Voll (BF16)",
+      thLora: "LoRA (r=16)",
+      thQlora: "QLoRA (r=16)",
+      thTrainable: "Trainierbar (r=16)",
+      text: (v) => ({
+        title: "Full Fine-Tuning vs. LoRA vs. QLoRA: VRAM",
+        description: `Warum Full Fine-Tuning 16 Bytes pro Parameter braucht, wie LoRA und QLoRA den Optimizer verkleinern und warum Aktivierungen bleiben.`,
+        h1: "Full Fine-Tuning, LoRA und QLoRA: wohin das Trainings-VRAM fließt",
+        crumb: "LoRA & QLoRA",
+        summary: "Die ZeRO-16-Byte-Identität für Adam, wie Adapter und NF4 Speicher sparen und warum Aktivierungen nicht verschwinden.",
+        body: `<p class="lede">Inferenz hält Gewichte und KV-Cache. Fine-Tuning braucht keinen KV-Cache, ergänzt aber Gradienten, Optimizer-Zustand und Aktivierungen — darum kann ein Modell, das auf 24 GB läuft, beim vollen Training über 100 GB verlangen.</p>
+<h2>Full Fine-Tuning: 16 Bytes pro Parameter</h2>
+<p>Mixed-Precision-Adam (ZeRO-Paper, Rajbhandari et al., 2020, arXiv:1910.02054) speichert vier Anteile pro trainierbarem Parameter: 2 Bytes für BF16-Gewichte, 2 Bytes für BF16-Gradienten und 12 Bytes für FP32-Master-Gewichte sowie erstes und zweites Moment (4 + 4 + 4). Mit Gradient Checkpointing, 2.048 Token und Batch 1 benötigt ${v.ex8Link} ${v.full8} und ${v.ex70Link} ${v.full70}.</p>
+<pre><code>Mixed-Precision-Adam = 2Ψ (Gewichte) + 2Ψ (Gradienten) + 12Ψ (FP32-Master + m + v) = 16Ψ Bytes
+LoRA-Adapter-Params  = Σ r × (d_in + d_out) über die gewählten linearen Projektionen</code></pre>
+<h2>LoRA und QLoRA</h2>
+<p>LoRA (Hu et al., 2021) friert die Basisgewichte ein und trainiert kleine Rang-<em>r</em>-Adapter. Bei ${v.ex8} mit Rang 16 auf allen linearen Schichten erhalten nur ${v.lora8Trainable} der Parameter Gradienten und Adam-Zustand; der Bedarf sinkt von ${v.full8} auf ${v.lora8}. QLoRA (Dettmers et al., 2023, arXiv:2305.14314) quantisiert die eingefrorene Basis zusätzlich in 4-Bit-NormalFloat mit doppelter Quantisierung (4,127 Bit ≈ 0,516 Byte/Param., Embeddings und lm_head bleiben BF16) — ${v.ex8} fällt auf ${v.qlora8}, ${v.ex70} von ${v.full70} auf ${v.qlora70}.</p>
+<h2>Was LoRA nicht schrumpft: Aktivierungen und Logits</h2>
+<p>Gradienten müssen dennoch durch jede eingefrorene Schicht zurückfließen, daher senkt LoRA den Aktivierungsspeicher nicht (Korthikanti et al., 2022). Bei ${v.ex8} und 2.048 Token belegen LoRA-Aktivierungen ${v.actNoCkpt8} ohne Checkpointing gegenüber ${v.actCkpt8} mit Checkpointing — davon entfallen ${v.logits8} auf den FP32-Logit-Tensor <code>[batch, seq, vocab]</code>, sofern kein Chunked Cross-Entropy aktiv ist.</p>
+<h2>Voll vs. LoRA vs. QLoRA nach Modellgröße</h2>
+${v.table}
+<p class="note">Batch 1, Sequenzlänge 2.048, Gradient Checkpointing aktiv, LoRA Rang 16 auf allen linearen Projektionen, Flash-Attention angenommen, 1,5 GiB CUDA-Overhead.</p>
+<ul class="links">
+  <li><a class="primary" href="${v.trainHref}">Trainings-VRAM für dein Modell berechnen</a></li>
+  <li><a href="${v.learnHref}">LLM-Inferenz-Labor erkunden</a></li>
+  <li><a href="${v.quantHref}">Quantisierung und VRAM</a></li>
+  <li><a href="${v.gpusHref}">VRAM nach GPU</a></li>
 </ul>`,
       }),
     },

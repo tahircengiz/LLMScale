@@ -4,20 +4,21 @@ import { StaticPageLink } from "./StaticPageLink";
 import { CONCEPT_FILES } from "../lib/staticPages";
 import { SOURCE_URLS } from "../lib/sources";
 
-export type AboutPage = "sizing" | "train" | "fit" | "anatomy" | "compare" | "decode" | "vllm" | "config" | "serving" | "plan" | "gpucompare";
+export type AboutPage = "sizing" | "train" | "fit" | "anatomy" | "compare" | "decode" | "vllm" | "config" | "serving" | "plan" | "gpucompare" | "learn";
 
 /** The concept guides worth reading after each tool (scripts/concepts.ts). */
 const DEEPER: Partial<Record<AboutPage, (keyof typeof CONCEPT_FILES)[]>> = {
-  sizing: ["kvCache", "attention", "quantization"],
-  train: ["quantization"],
-  anatomy: ["attention", "kvCache"],
-  compare: ["quantization"],
+  sizing: ["kvCache", "attention", "quantization", "prefillDecode", "moe"],
+  train: ["quantization", "fineTuning"],
+  anatomy: ["attention", "kvCache", "moe"],
+  compare: ["quantization", "moe"],
   decode: ["quantization", "attention"],
-  vllm: ["kvCache", "quantization"],
+  vllm: ["kvCache", "quantization", "prefillDecode"],
   config: ["kvCache", "attention", "quantization"],
-  serving: ["quantization"],
-  plan: ["kvCache", "quantization"],
-  gpucompare: ["quantization"],
+  serving: ["quantization", "prefillDecode"],
+  plan: ["kvCache", "quantization", "prefillDecode"],
+  gpucompare: ["quantization", "prefillDecode"],
+  learn: ["kvCache", "attention", "quantization", "prefillDecode", "moe", "fineTuning"],
 };
 
 /** The primary sources each page's copy cites (src/lib/sources.ts). */
@@ -26,6 +27,7 @@ const SOURCES: Partial<Record<AboutPage, (keyof typeof SOURCE_URLS)[]>> = {
   train: ["zero", "qlora"],
   fit: ["fitRules"],
   gpucompare: ["gpuSpecs"],
+  learn: ["deepseekV2", "gpuSpecs"],
 };
 
 /** How many numbered keys of one kind a page has — about.<page>.p1, p2, … — so a

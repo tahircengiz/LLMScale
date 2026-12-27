@@ -145,7 +145,7 @@ const ja: PageText = {
       description:
         "LLM に必要な GPU メモリを左右する用語（KV キャッシュ、グループ クエリ アテンションと Multi-head Latent Attention、量子化）を、実際のモデルと計算した数値で解説します。",
       h1: "LLM のメモリの仕組み",
-      lede: "言語モデルに必要な GPU メモリを左右する用語を解説する 3 つのガイドです。どれも実際のモデルを使って説明しており、数値はすべて計算ツールと同じエンジンで計算しています。",
+      lede: "LLM のメモリ・速度・ファインチューニングを支える仕組みを解説する 6 つのガイド（KV キャッシュ、アテンション方式、量子化、Prefill 対 Decode、MoE、LoRA/QLoRA）。数値はすべて計算機と同じエンジンで算出しています。",
       links: { calculator: "計算ツールを開く", byModel: "モデル別の必要 VRAM", byGpu: "どの GPU にどの LLM が収まるか" },
     },
   },
@@ -278,6 +278,102 @@ ${v.table}
   <li><a href="${v.kvHref}">KV キャッシュのサイズ</a></li>
   <li><a href="${v.attentionHref}">GQA、MQA、MLA</a></li>
   <li><a href="${v.gpusHref}">どの GPU にどの LLM が収まるか</a></li>
+</ul>`,
+      }),
+    },
+    prefillDecode: {
+      thGpu: "GPU",
+      thBw: "メモリ帯域幅",
+      thTflops: "BF16 TFLOPS",
+      thPrefill: "2k Prefill TTFT",
+      thDecode1: "Decode（バッチ 1）",
+      thDecode32: "Decode（バッチ 32 合計）",
+      text: (v) => ({
+        title: "Prefill 対 Decode：演算律速とメモリ帯域",
+        description: `プロンプト読込が演算律速で、トークン生成がメモリ帯域幅に縛られる理由を、${v.ex} と H100・ユニファイドメモリで比較解説します。`,
+        h1: "Prefill 対 Decode：LLM 推論に 2 つのボトルネックがある理由",
+        crumb: "Prefill 対 Decode",
+        summary: "Prefill が TFLOPS に、Decode がメモリ帯域幅に従う理由と、バッチ処理が両者を結ぶ仕組み。",
+        body: `<p class="lede">言語モデルの推論は、ハードウェア上の制約が真逆の 2 段階で動きます。Prefill はプロンプト全体を並列に処理してテンソルコアを使い切り、Decode は 1 トークンずつ生成しながらほぼ常にメモリ帯域幅を待ちます。</p>
+<h2>フェーズ 1 · Prefill（演算律速）</h2>
+<p>プロンプトが届くと、全入力トークンが密な行列積（GEMM）として一度に重みを通過します。1 回の重み読込を数百〜数千トークンで共有するため演算強度が GPU の境界点を大きく超えます——${v.h100}（${v.h100Tflops} BF16 TFLOPS・${v.h100Bw}）では約 ${v.h100Ridge} FLOPs/バイトです。BF16 の ${v.exLink} は 2,048 トークンの Prefill を ${v.h100PrefillMs} で終えます。</p>
+<h2>フェーズ 2 · Decode（メモリ帯域律速）</h2>
+<p>生成は逐次処理です。バッチ 1 では、たった 1 トークンのために活性重みと KV キャッシュを毎回メモリから読み込み直すため演算強度は 1〜2 FLOPs/バイトにとどまります。その結果 ${v.ex} は ${v.h100}（${v.h100Bw}）で ${v.h100Decode1}、${v.spark}（${v.sparkBw}）では ${v.sparkDecode1} となり、${v.speedRatio} の差は容量ではなく帯域幅で決まります。</p>
+<pre><code>Prefill FLOPs  ≈ 2 × 活性パラメータ × プロンプト長 + アテンション演算量
+Decode 1歩 ms  ≈ (活性重みバイト / (BW × 0.92)) + (KV バイト / (BW × 0.75)) + 層固定コスト</code></pre>
+<h2>バッチ処理で総スループットが伸びる理由</h2>
+<p>32 ユーザーを同時に処理すると、1 回の重み読込を 32 トークンで共有できます。演算上限に届くまで総スループットはほぼ線形に伸び、${v.h100} 上の ${v.ex} はバッチ 1 の ${v.h100Decode1} からバッチ 32 合計 ${v.h100Decode32} に達します。</p>
+<h2>5 つの GPU 比較（${v.ex}・BF16）</h2>
+${v.table}
+<p class="note">2,048 トークンプロンプト、FP16 KV キャッシュ、構造化スパースなしの密テンソル TFLOPS。LLMScale の較正帯域効率（重み 0.92・KV 0.75）と層固定コストを使用。</p>
+<ul class="links">
+  <li><a class="primary" href="${v.planHref}">レイテンシ目標から必要 GPU 数を計画</a></li>
+  <li><a href="${v.learnHref}">Prefill 対 Decode ラボで試す</a></li>
+  <li><a href="${v.kvHref}">KV キャッシュサイズ</a></li>
+  <li><a href="${v.gpusHref}">GPU のメモリと帯域幅を比較</a></li>
+</ul>`,
+      }),
+    },
+    moe: {
+      thModel: "モデル",
+      thParams: "総数 / 活性",
+      thExperts: "エキスパート (k / E)",
+      thBf16: "BF16 重み",
+      thInt4: "INT4 重み",
+      thTouched32: "バッチ 32 発動率",
+      text: (v) => ({
+        title: "Mixture of Experts (MoE)：VRAM と活性数",
+        description: `${v.moe} などの MoE モデルが全エキスパート分の VRAM を必要としながら単一ユーザーで高速な理由と、大バッチ時の挙動。`,
+        h1: "Mixture of Experts (MoE)：VRAM は総数、速度は活性数で決まる理由",
+        crumb: "Mixture of Experts",
+        summary: "全エキスパートが VRAM に常駐する理由、バッチ 1 が速い仕組み、大バッチで読込量が 100% に近づく数式。",
+        body: `<p class="lede">Mixture-of-Experts Transformer は各層の密な FFN を数十〜数百の小型エキスパートとルーターに置き換えます。各トークンは数個しか通らないため計算量は減りますが、VRAM 容量は減りません。</p>
+<h2>全エキスパートを VRAM に常駐させる必要がある</h2>
+<p>トークンと層ごとに選ばれるエキスパートが変わるため、推論エンジンは全エキスパートを GPU メモリに保持します。${v.moeLink} は総パラメータ ${v.moeTotal}（1 トークンあたり活性 ${v.moeActive}、層ごとに ${v.moeExperts} 個から ${v.moePerTok} 個を選択）で、BF16 重みは ${v.moeBf16} となり密モデル ${v.denseLink} の ${v.denseBf16} とほぼ同じです。</p>
+<h2>バッチ 1 では高速、大バッチでは密モデルに近づく</h2>
+<p>${v.h100} 上の単一リクエストでは、${v.moe} は 1 ステップあたり ${v.moeRead1}（エキスパートの ${v.moeTouched1}）しか読まないため ${v.moeTok1} で動作し、密モデル ${v.dense} の ${v.denseTok1} を大きく上回ります。しかしバッチサイズ <em>n</em> が増えると各トークンが独立にエキスパートを選びます：</p>
+<pre><code>P(バッチ n でエキスパートが選ばれる確率) = 1 − (1 − k / E)^n</code></pre>
+<p>${v.moe}（k=${v.moePerTok}・E=${v.moeExperts}）では、1 トークンで ${v.moeTouched1}、バッチ 16 で ${v.moeTouched16}、バッチ 32 で ${v.moeTouched32} が発動し、1 ステップ読込量は ${v.moeRead1} から ${v.moeRead32} へ増加します。高並列時の速度を単一トークン活性数だけで見積もると過大評価になります。</p>
+<h2>主要 MoE モデルの比較</h2>
+${v.table}
+<p class="note">重みのみ（KV キャッシュ・オーバーヘッド除く）。量子化済み配布モデル（gpt-oss MXFP4 など）は実ファイル容量で算出しています。</p>
+<ul class="links">
+  <li><a class="primary" href="${v.anatomyHref}">MoE のパラメータ構成を解剖</a></li>
+  <li><a href="${v.learnHref}">MoE バッチルーティングを対話シミュレーション</a></li>
+  <li><a href="${v.quantHref}">量子化と VRAM</a></li>
+  <li><a href="${v.modelsHref}">モデル別 VRAM</a></li>
+</ul>`,
+      }),
+    },
+    fineTuning: {
+      thModel: "モデル",
+      thFull: "フル (BF16)",
+      thLora: "LoRA (r=16)",
+      thQlora: "QLoRA (r=16)",
+      thTrainable: "学習対象比 (r=16)",
+      text: (v) => ({
+        title: "フル学習 vs LoRA vs QLoRA：学習 VRAM",
+        description: `フル学習が 1 パラメータあたり 16 バイト要する理由、LoRA・QLoRA の削減効果、そしてアクティベーションが減らない理由。`,
+        h1: "フル学習・LoRA・QLoRA：学習 VRAM はどこに使われるか",
+        crumb: "LoRA と QLoRA",
+        summary: "混合精度 Adam の ZeRO 16 バイト公式、低ランクアダプタと NF4 二重量子化の効果、そしてアクティベーションの落とし穴。",
+        body: `<p class="lede">推論は重みと KV キャッシュを保持します。ファインチューニングは KV キャッシュを要しませんが、勾配・オプティマイザ状態・逆伝播アクティベーションが加わるため、24 GB で推論できるモデルでもフル学習では 100 GB を超えることがあります。</p>
+<h2>フル学習：1 パラメータあたり 16 バイト</h2>
+<p>標準的な混合精度 Adam（ZeRO 論文、Rajbhandari ら 2020、arXiv:1910.02054）は学習対象パラメータごとに 4 種類を保持します：BF16 重み 2 バイト、BF16 勾配 2 バイト、FP32 マスター重みと一次・二次モーメント計 12 バイト（4 + 4 + 4）。勾配チェックポイント有効・系列長 2,048・バッチ 1 で ${v.ex8Link} は ${v.full8}、${v.ex70Link} は ${v.full70} を要します。</p>
+<pre><code>混合精度 Adam フル学習 = 2Ψ (重み) + 2Ψ (勾配) + 12Ψ (FP32 マスター + m + v) = 16Ψ バイト
+LoRA アダプタ総数      = Σ r × (d_in + d_out)（対象の線形層すべて）</code></pre>
+<h2>LoRA と QLoRA</h2>
+<p>LoRA（Hu ら 2021）はベース重みを凍結し、小さなランク <em>r</em> のアダプタ行列だけを学習します。${v.ex8} の全線形層に r=16 を付けると勾配と Adam 状態を持つのは ${v.lora8Trainable} のみとなり、必要 VRAM は ${v.full8} から ${v.lora8} へ下がります。QLoRA（Dettmers ら 2023、arXiv:2305.14314）はさらに凍結ベースを二重量子化 4-bit NormalFloat（4.127 ビット ≈ 0.516 バイト/パラメータ、埋め込みと lm_head は BF16 維持）で圧縮し、${v.ex8} を ${v.qlora8}、${v.ex70} を ${v.full70} から ${v.qlora70} へ減らします。</p>
+<h2>LoRA でも減らないもの：アクティベーションとロジット</h2>
+<p>勾配は凍結層すべてを逆伝播する必要があるため、LoRA はアクティベーションメモリを減らしません（Korthikanti ら 2022）。${v.ex8}・2,048 トークンではチェックポイント無効で ${v.actNoCkpt8}、有効で ${v.actCkpt8} を消費し、そのうち ${v.logits8} は分割クロスエントロピー未使用時の FP32 <code>[batch, seq, vocab]</code> ロジットテンソルです。</p>
+<h2>モデル規模別のフル学習・LoRA・QLoRA 比較</h2>
+${v.table}
+<p class="note">バッチ 1、系列長 2,048、勾配チェックポイント有効、全線形層 LoRA r=16、Flash-Attention 前提、CUDA オーバーヘッド 1.5 GiB。</p>
+<ul class="links">
+  <li><a class="primary" href="${v.trainHref}">あなたのモデルの学習 VRAM を計算</a></li>
+  <li><a href="${v.learnHref}">LLM 推論ラボを体験</a></li>
+  <li><a href="${v.quantHref}">量子化と VRAM</a></li>
+  <li><a href="${v.gpusHref}">GPU 別 VRAM</a></li>
 </ul>`,
       }),
     },

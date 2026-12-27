@@ -144,7 +144,7 @@ const tr: PageText = {
       description:
         "Bir LLM'in ne kadar GPU belleği istediğini belirleyen kavramlar — KV cache, grouped-query ve latent attention, quantization — gerçek modeller ve hesaplanmış sayılarla.",
       h1: "LLM belleği nasıl çalışır",
-      lede: "Bir dil modelinin ne kadar GPU belleği istediğini belirleyen kavramlar için üç rehber. Her biri gerçek modeller üzerinden ilerler ve içlerindeki her sayı hesaplayıcıyla aynı motordan hesaplanır.",
+      lede: "LLM belleği, hızı ve ince ayarının temel kavramları için altı rehber — KV cache, attention türleri, quantization, prefill vs decode, MoE ve LoRA/QLoRA. İçlerindeki her sayı hesaplayıcıyla aynı motordan hesaplanır.",
       links: { calculator: "Hesaplayıcıyı aç", byModel: "Modele göre VRAM gereksinimleri", byGpu: "Hangi GPU'ya hangi LLM sığar" },
     },
   },
@@ -277,6 +277,102 @@ ${v.table}
   <li><a href="${v.kvHref}">KV cache boyutu</a></li>
   <li><a href="${v.attentionHref}">GQA, MQA ve MLA</a></li>
   <li><a href="${v.gpusHref}">Hangi GPU'ya hangi LLM sığar</a></li>
+</ul>`,
+      }),
+    },
+    prefillDecode: {
+      thGpu: "GPU",
+      thBw: "Bant genişliği",
+      thTflops: "BF16 TFLOPS",
+      thPrefill: "2k prefill TTFT",
+      thDecode1: "Decode (batch 1)",
+      thDecode32: "Decode (batch 32 toplam)",
+      text: (v) => ({
+        title: "Prefill vs Decode: İşlem ve Bellek Sınırları",
+        description: `Prompt okumanın neden işlem gücüne, token üretmenin ise bellek bant genişliğine takıldığı; ${v.ex} için H100 ve birleşik bellek karşılaştırması.`,
+        h1: "Prefill vs decode: LLM çıkarımının neden iki ayrı darboğazı vardır",
+        crumb: "Prefill vs decode",
+        summary: "Prompt okumanın neden TFLOPS'a, token üretiminin neden bellek bant genişliğine bağlı olduğu ve batch'in bu ikisini nasıl dengelediği.",
+        body: `<p class="lede">Bir dil modelini servis etmek, zıt donanım sınırlarına sahip iki aşamada işler. Prefill tüm prompt'u paralel okuyup tensör çekirdeklerini doldurur; decode ise tek tek token üretir ve zamanının neredeyse tamamını bellek bant genişliğini bekleyerek geçirir.</p>
+<h2>Aşama 1 · Prefill (işlem sınırlı)</h2>
+<p>Prompt geldiğinde tüm giriş token'ları ağırlıklardan tek seferde yoğun matris çarpımı (GEMM) olarak geçer. Ağırlıkları bir kez okumak yüzlerce ya da binlerce token'a hizmet ettiği için aritmetik yoğunluk (okunan byte başına FLOP) GPU'nun eşik noktasının çok üstüne çıkar — ${v.h100} (${v.h100Tflops} BF16 TFLOPS, ${v.h100Bw}) üzerinde yaklaşık ${v.h100Ridge} FLOPs/byte. BF16'da ${v.exLink}, 2.048 token'lık prompt'u ${v.h100PrefillMs} içinde tamamlar.</p>
+<h2>Aşama 2 · Decode (bellek bant genişliği sınırlı)</h2>
+<p>Çıktı üretimi sıralıdır: her yeni token bir öncekine bağlıdır. Batch 1'de GPU, tek bir token için matris-vektör çarpımı yapabilmek adına tüm aktif ağırlıkları ve KV cache'i bellekten baştan okur (yaklaşık 1–2 FLOPs/byte). Bu yüzden ${v.ex}, ${v.h100} (${v.h100Bw}) üzerinde ${v.h100Decode1} hızla üretirken ${v.spark} (${v.sparkBw}) üzerinde ${v.sparkDecode1} hızında kalır — aradaki ${v.speedRatio} farkı kapasite değil bant genişliği belirler.</p>
+<pre><code>Prefill FLOPs  ≈ 2 × aktif_parametre × prompt_token + attention_flops
+Decode adım ms ≈ (aktif_ağırlık_byte / (BW × 0,92)) + (kv_byte / (BW × 0,75)) + katman_tabanı</code></pre>
+<h2>Batch neden toplam verimi artırır</h2>
+<p>32 kullanıcıya aynı anda hizmet vermek, model ağırlıklarını adım başına bir kez okuyup 32 token arasında paylaşır. Aritmetik yoğunluk GPU'nun işlem tavanına çarpana kadar toplam verim neredeyse doğrusal artar: ${v.h100} üzerinde ${v.ex}, batch 1'de ${v.h100Decode1} iken batch 32'de toplam ${v.h100Decode32} seviyesine çıkar.</p>
+<h2>Beş GPU yan yana (${v.ex}, BF16)</h2>
+${v.table}
+<p class="note">2.048 token prompt, FP16 KV cache, yoğun tensör TFLOPS (yapısal seyreklik hariç). Tahminler LLMScale'in kalibre edilmiş bant genişliği verimliliğini (ağırlık 0,92; KV 0,75) ve katman başı CUDA-graph tabanını kullanır.</p>
+<ul class="links">
+  <li><a class="primary" href="${v.planHref}">Gecikme hedefin için GPU planla</a></li>
+  <li><a href="${v.learnHref}">Canlı Prefill vs Decode laboratuvarını dene</a></li>
+  <li><a href="${v.kvHref}">KV cache boyutu</a></li>
+  <li><a href="${v.gpusHref}">GPU bellek ve bant genişliklerini karşılaştır</a></li>
+</ul>`,
+      }),
+    },
+    moe: {
+      thModel: "Model",
+      thParams: "Toplam / Aktif",
+      thExperts: "Uzman (k / E)",
+      thBf16: "BF16 ağırlık",
+      thInt4: "INT4 ağırlık",
+      thTouched32: "Batch 32 dokunulan",
+      text: (v) => ({
+        title: "Mixture of Experts (MoE): VRAM ve Aktifler",
+        description: `${v.moe} gibi MoE modellerin neden tüm uzmanlar için VRAM istediği, tek kullanıcıda neden hızlı olduğu ve büyük batch'te neredeyse tüm uzmanların nasıl devreye girdiği.`,
+        h1: "Mixture of Experts (MoE): VRAM neden toplam parametreye, hız aktif parametreye bakar",
+        crumb: "Mixture of Experts",
+        summary: "Tüm uzmanların neden VRAM'de kaldığı, tek kullanıcı decode hızının kaynağı ve batch büyüdükçe okunan ağırlığın nasıl %100'e yaklaştığı.",
+        body: `<p class="lede">Mixture-of-Experts Transformer, her katmandaki tek yoğun ileri-besleme ağını onlarca ya da yüzlerce küçük uzman MLP ve bir yönlendiriciyle değiştirir. Her token yalnızca birkaç uzmandan geçer — bu, token başı işlemi azaltır ama bellek ihtiyacını azaltmaz.</p>
+<h2>Tüm uzmanlar VRAM'de kalmak zorundadır</h2>
+<p>Yönlendirici her token ve her katmanda farklı uzmanlar seçtiği için servis motorları tüm uzmanları GPU belleğinde hazır tutar. ${v.moeLink} toplam ${v.moeTotal} parametreye sahiptir (token başı ${v.moeActive} aktif; katman başı ${v.moeExperts} uzmandan ${v.moePerTok} tanesi seçilir). BF16 ağırlıkları ${v.moeBf16} tutar — yoğun ${v.denseLink} modelinin ${v.denseBf16} ağırlığına neredeyse eşittir.</p>
+<h2>Batch 1'de hızlı, yüksek batch'te yoğun modele yakın</h2>
+<p>Tek bir istekte ${v.h100} üzerinde ${v.moe}, decode adımı başına yalnızca ${v.moeRead1} ağırlık okur (yönlendirilen uzmanların ${v.moeTouched1}'i) ve ${v.moeTok1} hızına ulaşır; yoğun ${v.dense} ise ${v.denseTok1} verir. Eşzamanlı token sayısı arttıkça her token kendi uzmanlarını bağımsız seçer; <em>n</em> token'lık batch'te dokunulan uzman oranı şudur:</p>
+<pre><code>P(batch n içinde dokunulan uzman) = 1 − (1 − k / E)^n</code></pre>
+<p>${v.moe} (k=${v.moePerTok}, E=${v.moeExperts}) için tek token uzmanların ${v.moeTouched1}'ine, batch 16 ${v.moeTouched16}'ine, batch 32 ise ${v.moeTouched32}'ine dokunur — adım başı ağırlık okumasını ${v.moeRead1}'den ${v.moeRead32}'e çıkarır. Yüksek eşzamanlılıkta yalnızca batch 1 aktif sayısına bakmak hızı abartır.</p>
+<h2>Popüler MoE modeller yan yana</h2>
+${v.table}
+<p class="note">Yalnızca ağırlıklar; KV cache ve ek yük hariç. Hazır quantize gelen modeller (örn. gpt-oss MXFP4) kendi yerel hassasiyetlerinde dosya boyutlarıyla hesaplanır.</p>
+<ul class="links">
+  <li><a class="primary" href="${v.anatomyHref}">MoE parametre dağılımını incele</a></li>
+  <li><a href="${v.learnHref}">MoE batch yönlendirmesini canlı dene</a></li>
+  <li><a href="${v.quantHref}">Quantization ve VRAM</a></li>
+  <li><a href="${v.modelsHref}">Modele göre VRAM</a></li>
+</ul>`,
+      }),
+    },
+    fineTuning: {
+      thModel: "Model",
+      thFull: "Tam (BF16)",
+      thLora: "LoRA (r=16)",
+      thQlora: "QLoRA (r=16)",
+      thTrainable: "Eğitilen (r=16)",
+      text: (v) => ({
+        title: "Tam İnce Ayar vs LoRA vs QLoRA: VRAM Rehberi",
+        description: `Tam ince ayarın neden parametre başına 16 byte istediği, LoRA ve QLoRA'nın optimizer belleğini nasıl kıstığı ve aktivasyonların neden hâlâ büyüdüğü.`,
+        h1: "Tam ince ayar, LoRA ve QLoRA: eğitim belleği nereye gider",
+        crumb: "LoRA ve QLoRA",
+        summary: "Karışık hassasiyetli Adam için ZeRO 16-byte özdeşliği, düşük ranklı adaptörler ve NF4 çift quantization kazancı ile aktivasyon tuzağı.",
+        body: `<p class="lede">Çıkarım ağırlıkları ve KV cache'i tutar. İnce ayar KV cache'i bırakır ama gradyanları, optimizer durumunu ve geri yayılım aktivasyonlarını ekler — servis için 24 GB karta sığan bir modelin tam ince ayarda 100 GB'ı aşmasının nedeni budur.</p>
+<h2>Tam ince ayar: parametre başına 16 byte</h2>
+<p>Standart karışık hassasiyetli Adam (ZeRO makalesi, Rajbhandari ve ark., 2020, arXiv:1910.02054) her eğitilebilir parametre için dört kopya tutar: BF16 ağırlıklar için 2 byte, BF16 gradyanlar için 2 byte ve Adam'ın FP32 ana kopyası ile birinci/ikinci momentleri için 12 byte (4 + 4 + 4). 2.048 token, batch 1 ve gradient checkpointing ile ${v.ex8Link} ${v.full8}, ${v.ex70Link} ise ${v.full70} ister.</p>
+<pre><code>Tam karışık hassasiyetli Adam = 2Ψ (ağırlık) + 2Ψ (gradyan) + 12Ψ (FP32 master + m + v) = 16Ψ byte
+LoRA adaptör parametreleri    = Σ r × (d_in + d_out) (hedeflenen lineer katmanlar üzerinden)</code></pre>
+<h2>LoRA ve QLoRA</h2>
+<p>LoRA (Hu ve ark., 2021) temel ağırlıkları dondurur ve küçük <em>r</em> ranklı adaptör matrisleri eğitir. ${v.ex8} üzerinde tüm lineer katmanlarda rank 16 ile parametrelerin yalnızca ${v.lora8Trainable}'i gradyan ve Adam durumu alır; toplam bellek ${v.full8}'den ${v.lora8}'e iner. QLoRA (Dettmers ve ark., 2023, arXiv:2305.14314) ayrıca donuk temeli çift quantization'lı 4-bit NormalFloat'a sıkıştırır (parametre başı 4,127 bit ≈ 0,516 byte; embedding ve lm_head BF16 kalır), böylece ${v.ex8} ${v.qlora8}'e, ${v.ex70} ise ${v.full70}'den ${v.qlora70}'e düşer.</p>
+<h2>LoRA'nın küçültmediği kalem: aktivasyonlar ve logit'ler</h2>
+<p>Gradyanlar yine tüm donuk katmanlardan geriye aktığı için LoRA aktivasyon belleğini küçültmez (Korthikanti ve ark., 2022). ${v.ex8} için 2.048 token'da LoRA aktivasyonları gradient checkpointing kapalıyken ${v.actNoCkpt8}, açıkken ${v.actCkpt8} tutar — bunun ${v.logits8}'i parçalı cross-entropy (Liger / Unsloth) açık değilse oluşan FP32 <code>[batch, seq, vocab]</code> logit tensörüdür.</p>
+<h2>Model boyutlarına göre Tam, LoRA ve QLoRA</h2>
+${v.table}
+<p class="note">Batch 1, dizi uzunluğu 2.048, gradient checkpointing açık, tüm lineer katmanlarda LoRA rank 16, flash-attention varsayımı, 1,5 GiB CUDA ek yükü.</p>
+<ul class="links">
+  <li><a class="primary" href="${v.trainHref}">Modelin için ince ayar belleğini hesapla</a></li>
+  <li><a href="${v.learnHref}">İnteraktif LLM Laboratuvarını keşfet</a></li>
+  <li><a href="${v.quantHref}">Quantization ve VRAM</a></li>
+  <li><a href="${v.gpusHref}">GPU'ya göre VRAM</a></li>
 </ul>`,
       }),
     },
