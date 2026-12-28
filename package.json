@@ -7,7 +7,7 @@
   "description": "Estimate the VRAM an LLM needs — weights, KV cache, context window, concurrent users — and find the right GPU.",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr --emptyOutDir && node scripts/prerender.ts dist dist-ssr && node scripts/genPages.ts dist && node scripts/genFeed.ts dist && node scripts/gen404.ts dist && node scripts/pageDates.ts dist && node scripts/sitemap.ts dist && node scripts/llmsTxt.ts dist",
+    "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr --emptyOutDir && node scripts/prerender.ts dist dist-ssr && node scripts/genPages.ts dist && node scripts/genFeed.ts dist && node scripts/genMethodology.ts dist && node scripts/gen404.ts dist && node scripts/pageDates.ts dist && node scripts/sitemap.ts dist && node scripts/llmsTxt.ts dist",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "test": "node scripts/test-calc.ts",

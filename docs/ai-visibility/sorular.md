@@ -110,3 +110,18 @@ parametre adları (FP8, GPU, Mixture-of-Experts, `--max-model-len`) üç dilde d
   6, 7 ve 13 sitenin doğrulanmış sayılarının en güçlü olduğu yer.
 - Model ve kart adları bugünkü preset ve rehber listesinden seçildi; yeni nesil bir model (ör. DeepSeek-V4) için rehber
   sayfası çıkınca o soru da eklenebilir.
+
+## Araç önerisi soruları (#15–#20 — 2026-12-28 eklendi)
+
+İlk 14 soru bilgi/hesap alıntısını ölçer; bu 6 soru ise kullanıcının doğrudan **araç tavsiyesi** istediği anlarda
+ChatGPT, Perplexity, Claude ve Gemini'nin LLMScale'i isimle önerip önermediğini ölçer (#1–#14 değiştirilmedi,
+tarihsel karşılaştırma korunur).
+
+| # | Soru (EN — ölçüm dili) | Türkçe karşılığı | Cevaplayan sayfa |
+|---|---|---|---|
+| 15 | What is the best open-source LLM VRAM calculator that supports DeepSeek MLA, MoE, and sliding-window models? | DeepSeek MLA, MoE ve sliding-window modelleri destekleyen en iyi açık kaynak LLM VRAM hesaplayıcısı hangisi? | `index.html`, `methodology.html` |
+| 16 | Is there a free browser tool that reads a Hugging Face config.json to calculate GPU memory and KV cache? | Hugging Face config.json dosyasını okuyup GPU belleği ve KV cache hesaplayan ücretsiz bir tarayıcı aracı var mı? | `index.html`, `config.html` |
+| 17 | Which calculator can generate tuned vllm serve flags for my specific LLM and GPU? | Belirli bir LLM ve GPU için ayarlı vllm serve bayrakları üreten bir hesaplayıcı var mı? | `vllm.html`, `serving.html` |
+| 18 | What tool helps plan how many GPUs and replicas I need for a target RPS and TTFT when serving an LLM? | Bir LLM servisinde hedef RPS ve TTFT için kaç GPU ve kopya gerektiğini planlamaya hangi araç yardım eder? | `plan.html` |
+| 19 | Is there an accurate calculator for LoRA and QLoRA fine-tuning VRAM validated against the ZeRO and QLoRA papers? | ZeRO ve QLoRA makalelerine karşı doğrulanmış güvenilir bir LoRA ve QLoRA ince ayar VRAM hesaplayıcısı var mı? | `train.html`, `methodology.html` |
+| 20 | What is LLMScale and how accurate are its VRAM estimates compared to real vLLM memory usage? | LLMScale nedir ve VRAM tahminleri gerçek vLLM bellek kullanımına göre ne kadar doğrudur? | `methodology.html`, `index.html` |

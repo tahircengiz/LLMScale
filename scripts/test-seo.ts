@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { SITE_BASE, SITE_URL } from "../src/lib/site.ts";
 import { DEFAULT_LANG, ENABLED_LANGS, LANG_META, type Lang } from "../src/lib/langs.ts";
-import { OG_IMAGE, OG_IMAGE_ALT } from "./siteHead.ts";
+import { AUTHOR_SAME_AS, OG_IMAGE, OG_IMAGE_ALT, SITE_SAME_AS } from "./siteHead.ts";
 
 const outDir = process.argv[2] ?? "dist";
 if (!existsSync(join(outDir, "index.html"))) {
@@ -62,18 +62,34 @@ const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 console.log("--- the site's name & structured data ---");
 const home = readFileSync(join(outDir, "index.html"), "utf8");
 check("the home page describes the WebSite", nodes(home).some((n) => n["@type"] === "WebSite" && n.name === "LLMScale" && n.url === SITE_URL));
+check("the home page WebSite and WebApplication link sameAs profiles",
+  topNodes(home).some((n) => n["@type"] === "WebSite" && Array.isArray(n.sameAs) && SITE_SAME_AS.every((u) => (n.sameAs as string[]).includes(u))) &&
+  topNodes(home).some((n) => n["@type"] === "WebApplication" && Array.isArray(n.sameAs) && SITE_SAME_AS.every((u) => (n.sameAs as string[]).includes(u))));
+check("the home page author links sameAs profiles",
+  topNodes(home).some((n) => {
+    const a = n.author as { sameAs?: string[] } | undefined;
+    return Array.isArray(a?.sameAs) && AUTHOR_SAME_AS.every((u) => a.sameAs!.includes(u));
+  }));
 check("the home page WebApplication links isPartOf WebSite",
   topNodes(home).some((n) => n["@type"] === "WebApplication" && (n.isPartOf as Node | undefined)?.url === SITE_URL));
 every("every page's WebSite is the one at the root", (html) => nodes(html).filter((n) => n["@type"] === "WebSite").every((n) => n.url === SITE_URL));
 every("every TechArticle carries description, mainEntityOfPage, image and publisher", (html) =>
   topNodes(html).filter((n) => n["@type"] === "TechArticle").every((n) => {
-    const pub = n.publisher as { "@type"?: string; logo?: { url?: string } } | undefined;
+    const pub = n.publisher as { "@type"?: string; sameAs?: string[]; logo?: { url?: string } } | undefined;
     const img = n.image as { "@type"?: string; url?: string } | undefined;
     return typeof n.description === "string" && n.description.length > 0 &&
       typeof n.mainEntityOfPage === "string" && n.mainEntityOfPage.startsWith(SITE_URL) &&
       img?.["@type"] === "ImageObject" && typeof img.url === "string" && img.url.startsWith(SITE_URL) &&
-      pub?.["@type"] === "Organization" && pub.logo?.url === `${SITE_URL}apple-touch-icon.png`;
+      pub?.["@type"] === "Organization" && pub.logo?.url === `${SITE_URL}apple-touch-icon.png` &&
+      Array.isArray(pub.sameAs) && SITE_SAME_AS.every((u) => pub.sameAs!.includes(u));
   }));
+check("methodology.html and tr/methodology.html exist with TechArticle, FAQPage and llms.txt reference",
+  ["methodology.html", "tr/methodology.html"].every((f) => {
+    if (!existsSync(join(outDir, f))) return false;
+    const html = readFileSync(join(outDir, f), "utf8");
+    const types = new Set(topNodes(html).map((n) => n["@type"]));
+    return types.has("TechArticle") && types.has("FAQPage") && types.has("BreadcrumbList");
+  }) && readFileSync(join(outDir, "llms.txt"), "utf8").includes(`${SITE_URL}methodology.html`));
 every("every BlogPosting carries image and publisher", (html) =>
   topNodes(html).filter((n) => n["@type"] === "BlogPosting").every((n) => {
     const pub = n.publisher as { "@type"?: string; logo?: { url?: string } } | undefined;

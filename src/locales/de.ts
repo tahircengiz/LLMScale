@@ -378,6 +378,7 @@ const de = {
   "gpu.page": "Welche LLMs auf {name} passen →",
   "footer.concepts": "Wie der Speicher eines LLM funktioniert",
   "footer.feed": "LLM-Neuigkeiten",
+  "footer.methodology": "Methodik",
   "about.deeper": "Mehr erfahren",
   "about.sources": "Quellen",
   "concept.kvCache": "Größe des KV-Caches: die Formel",

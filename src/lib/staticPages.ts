@@ -44,5 +44,6 @@ export const CONCEPT_FILES = {
   fineTuning: "concepts/lora-qlora.html",
 } as const;
 export const GPUS_HUB = "gpus/";
+export const METHODOLOGY_FILE = "methodology.html";
 export const modelPageFile = (modelId: string) => `models/${modelId}.html`;
 export const gpuPageFile = (gpuId: string) => `gpus/${gpuId}.html`;

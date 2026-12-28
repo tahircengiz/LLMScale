@@ -3,7 +3,9 @@ import { useLang } from "../lib/i18n";
 import { pathFor } from "../lib/langPath";
 import { ENABLED_LANGS, LANG_META } from "../lib/langs";
 import { NAV_HOME, NAV_MENUS } from "../lib/nav";
-import { CONCEPTS_HUB, GPUS_HUB, MODELS_HUB } from "../lib/staticPages";
+import { CONCEPTS_HUB, GPUS_HUB, METHODOLOGY_FILE, MODELS_HUB } from "../lib/staticPages";
+import { feedLangFor } from "../lib/langs";
+import { langHome } from "../lib/langPath";
 import { StaticPageLink } from "./StaticPageLink";
 
 const GITHUB_URL = "https://github.com/tahircengiz/LLMScale";
@@ -54,6 +56,13 @@ export function SiteFooter({ tools = false }: { tools?: boolean }) {
         <StaticPageLink file={GPUS_HUB}>{t("footer.gpus")}</StaticPageLink>
         <StaticPageLink file={CONCEPTS_HUB}>{t("footer.concepts")}</StaticPageLink>
         {__HAS_FEED__ && <StaticPageLink file={FEED_HUB}>{t("footer.feed")}</StaticPageLink>}
+        <a
+          href={`${langHome(import.meta.env.BASE_URL, feedLangFor(lang))}${METHODOLOGY_FILE}`}
+          hrefLang={feedLangFor(lang) !== lang ? LANG_META[feedLangFor(lang)].hreflang : undefined}
+          className="hover:text-brand-400"
+        >
+          {t("footer.methodology")}
+        </a>
       </nav>
       <p className="text-xs text-slate-500">{t("footer.privacy")}</p>
     </footer>

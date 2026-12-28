@@ -3,6 +3,25 @@
 
 import type { Lang } from "../src/lib/langs.ts";
 
+/** Canonical external profiles linking llmscale.app, GitHub and Hugging Face Space
+ *  into a single brand entity for search engines and AI systems. */
+export const SITE_SAME_AS = [
+  "https://github.com/tahircengiz/LLMScale",
+  "https://huggingface.co/spaces/tacengiz/llmscale-vram-calculator",
+] as const;
+
+export const AUTHOR_SAME_AS = [
+  "https://github.com/tahircengiz",
+  "https://tr.linkedin.com/in/tahircengiz",
+] as const;
+
+export const AUTHOR = {
+  "@type": "Person",
+  name: "Tahir Ali Cengiz",
+  url: "https://github.com/tahircengiz",
+  sameAs: [...AUTHOR_SAME_AS],
+};
+
 /** Localized alt text for public/og.png, the default social preview card. */
 export const OG_IMAGE_ALT: Record<Lang, string> = {
   en: "LLMScale: how much VRAM does your LLM actually need? Weights, KV cache and context, measured against the GPU you have.",
@@ -51,7 +70,12 @@ export const iconTags = (base: string) => [
 /** The site itself. Its address is the domain's root in every language: Google
  *  reads a site's name from the root home page only
  *  (developers.google.com/search/docs/appearance/site-names). */
-export const webSite = (root: string) => ({ "@type": "WebSite", name: "LLMScale", url: root });
+export const webSite = (root: string, { withSameAs = false } = {}) => ({
+  "@type": "WebSite",
+  name: "LLMScale",
+  url: root,
+  ...(withSameAs ? { sameAs: [...SITE_SAME_AS] } : {}),
+});
 
 /** The publisher for TechArticle and BlogPosting structured data. Logo uses the
  *  180×180 raster PNG (Google requires raster >=112px, not SVG). */
@@ -59,6 +83,7 @@ export const publisher = (root: string) => ({
   "@type": "Organization",
   name: "LLMScale",
   url: root,
+  sameAs: [...SITE_SAME_AS],
   logo: { "@type": "ImageObject", url: `${root}apple-touch-icon.png`, width: 180, height: 180 },
 });
 

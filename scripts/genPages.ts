@@ -40,7 +40,7 @@ import { createShell, ctxK, dec, esc, gib, int, params, ratio, readSite, words }
 import { PAGE_TEXT } from "./locales/index.ts";
 import { loadFeed } from "./feedData.ts";
 import { modifiedDate } from "./lastModified.ts";
-import { defaultImage, publisher, webSite } from "./siteHead.ts";
+import { AUTHOR, defaultImage, publisher, webSite } from "./siteHead.ts";
 
 const outDir = process.argv[2] ?? "dist";
 // Every guide is made from this script and what it imports, so they share one date.
@@ -241,7 +241,7 @@ ${family.length ? `<h2>${T.h2Family(m.family)}</h2>
       about: name,
       isPartOf: webSite(rootUrl),
       publisher: publisher(rootUrl),
-      author: { "@type": "Person", name: "Tahir Ali Cengiz", url: "https://github.com/tahircengiz" },
+      author: AUTHOR,
     },
   });
 }
@@ -338,7 +338,7 @@ ${table}
       about: g.name,
       isPartOf: webSite(rootUrl),
       publisher: publisher(rootUrl),
-      author: { "@type": "Person", name: "Tahir Ali Cengiz", url: "https://github.com/tahircengiz" },
+      author: AUTHOR,
     },
   });
 }
@@ -439,7 +439,7 @@ function conceptPage(lang: Lang, c: Concept): string {
       image: defaultImage(rootUrl),
       isPartOf: webSite(rootUrl),
       publisher: publisher(rootUrl),
-      author: { "@type": "Person", name: "Tahir Ali Cengiz", url: "https://github.com/tahircengiz" },
+      author: AUTHOR,
     },
   });
 }

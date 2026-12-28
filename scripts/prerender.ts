@@ -33,7 +33,7 @@ import { DEFAULT_LANG, ENABLED_LANGS, LANG_META, feedLangFor, htmlLangAttrs, typ
 import type { CompareSnapshot } from "../src/lib/compareSnapshot.ts";
 import { COMPARE_FIXTURES, replayCompare, snapshotTag } from "./compareReplay.ts";
 import { lastCommitDate, modifiedDate } from "./lastModified.ts";
-import { iconTags, ogImageTags, webSite } from "./siteHead.ts";
+import { AUTHOR, iconTags, ogImageTags, SITE_SAME_AS, webSite } from "./siteHead.ts";
 import { loadFeed } from "./feedData.ts";
 import { feedRssFile } from "../src/lib/feed.ts";
 
@@ -199,7 +199,7 @@ for (const file of entries) {
       ...ogImageTags(lang),
     ];
     if (file === "index.html") {
-      if (lang === DEFAULT_LANG) head.push(ld({ "@context": "https://schema.org", ...webSite(home[lang]) }));
+      if (lang === DEFAULT_LANG) head.push(ld({ "@context": "https://schema.org", ...webSite(home[lang], { withSameAs: true }) }));
       if (hasFeed) {
         const to = feedLangFor(lang);
         head.push(`<link rel="alternate" type="application/rss+xml" title="LLMScale — ${escAttr(DICTS[to]["footer.feed"])}" href="${home[to]}${feedRssFile}" />`);
@@ -233,7 +233,8 @@ for (const file of entries) {
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         isPartOf: webSite(home[DEFAULT_LANG]),
-        author: { "@type": "Person", name: "Tahir Ali Cengiz", url: "https://github.com/tahircengiz" },
+        sameAs: [...SITE_SAME_AS],
+        author: AUTHOR,
         ...dated,
       }));
     } else if (!html.includes("application/ld+json")) {
@@ -247,7 +248,7 @@ for (const file of entries) {
         description,
         inLanguage: LANG_META[lang].hreflang,
         isPartOf: webSite(home[DEFAULT_LANG]),
-        author: { "@type": "Person", name: "Tahir Ali Cengiz", url: "https://github.com/tahircengiz" },
+        author: AUTHOR,
         ...dated,
       }));
     } else if (modified) {

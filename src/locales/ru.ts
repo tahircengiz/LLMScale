@@ -378,6 +378,7 @@ const ru = {
   "gpu.page": "Какие LLM помещаются на {name} →",
   "footer.concepts": "Как устроена память LLM",
   "footer.feed": "Новости LLM",
+  "footer.methodology": "Методология",
   "about.deeper": "Подробнее",
   "about.sources": "Источники",
   "concept.kvCache": "Размер KV-кэша: формула",

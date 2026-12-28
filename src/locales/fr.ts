@@ -376,6 +376,7 @@ const fr = {
   "gpu.page": "Quels LLM tiennent sur {name} →",
   "footer.concepts": "Comment fonctionne la mémoire d'un LLM",
   "footer.feed": "Actualités LLM",
+  "footer.methodology": "Méthodologie",
   "about.deeper": "Aller plus loin",
   "about.sources": "Sources",
   "concept.kvCache": "Taille du cache KV : la formule",

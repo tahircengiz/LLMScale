@@ -10,7 +10,7 @@ import type { FeedLang as Lang } from "../src/lib/langs.ts";
 import { FEATURED_GPU_IDS, gpuPageFile, modelPageFile } from "../src/lib/staticPages.ts";
 import { FEED_HUB, FEED_MEDIA, feedPostFile, paragraphs, type FeedCategory, type FeedPost } from "../src/lib/feed.ts";
 import { ctxK, esc, gib, params } from "./shell.ts";
-import { defaultImage, publisher } from "./siteHead.ts";
+import { AUTHOR, defaultImage, publisher } from "./siteHead.ts";
 
 /** Where a post's links point: the site's base path for its own pages and
  *  images, and its full address for structured data. */
@@ -247,7 +247,7 @@ export function postLd(ctx: RenderCtx, lang: Lang, p: FeedPost): object {
     keywords: p.tags.join(", "),
     citation: p.refs.map((r) => r.url),
     publisher: publisher(site.home),
-    author: { "@type": "Person", name: "Tahir Ali Cengiz", url: "https://github.com/tahircengiz" },
+    author: AUTHOR,
     isPartOf: { "@type": "Blog", name: T[lang].h1, url: url(lang, FEED_HUB) },
   };
 }

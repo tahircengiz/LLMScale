@@ -376,6 +376,7 @@ const id = {
   "gpu.page": "LLM mana yang muat di {name} →",
   "footer.concepts": "Cara kerja memori LLM",
   "footer.feed": "Berita LLM",
+  "footer.methodology": "Metodologi",
   "about.deeper": "Pelajari lebih dalam",
   "about.sources": "Sumber",
   "concept.kvCache": "Ukuran cache KV: rumusnya",

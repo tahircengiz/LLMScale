@@ -369,6 +369,7 @@ const tr = {
   "gpu.page": "{name}: hangi LLM'ler sığar →",
   "footer.concepts": "LLM belleği nasıl çalışır",
   "footer.feed": "LLM Akışı",
+  "footer.methodology": "Yöntem",
   "about.deeper": "Daha derine",
   "about.sources": "Kaynaklar",
   "concept.kvCache": "KV cache boyutu: formül",

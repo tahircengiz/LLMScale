@@ -376,6 +376,7 @@ const ja = {
   "gpu.page": "{name} に収まる LLM →",
   "footer.concepts": "LLM のメモリの仕組み",
   "footer.feed": "LLM ニュース",
+  "footer.methodology": "計算手法",
   "about.deeper": "さらに詳しく",
   "about.sources": "出典",
   "concept.kvCache": "KV キャッシュのサイズ：計算式",

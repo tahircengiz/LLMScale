@@ -376,6 +376,7 @@ const zh = {
   "gpu.page": "哪些 LLM 能放进 {name} →",
   "footer.concepts": "LLM 显存是如何工作的",
   "footer.feed": "LLM 动态",
+  "footer.methodology": "计算方法",
   "about.deeper": "深入了解",
   "about.sources": "来源",
   "concept.kvCache": "KV 缓存大小：公式",

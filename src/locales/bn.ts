@@ -376,6 +376,7 @@ const bn = {
   "gpu.page": "{name}-এ কোন LLM ধরে →",
   "footer.concepts": "LLM মেমরি কীভাবে কাজ করে",
   "footer.feed": "LLM ফিড",
+  "footer.methodology": "পদ্ধতি",
   "about.deeper": "আরও গভীরে যান",
   "about.sources": "উৎস",
   "concept.kvCache": "KV ক্যাশের আকার: সূত্র",

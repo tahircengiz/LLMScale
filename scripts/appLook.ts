@@ -12,7 +12,7 @@ import { DICTS } from "../src/locales/index.ts";
 import { feedLangFor, LANG_META, type Lang } from "../src/lib/langs.ts";
 import { fixUrl } from "../src/lib/langPath.ts";
 import { FEED_HUB } from "../src/lib/feed.ts";
-import { CONCEPTS_HUB, GPUS_HUB, MODELS_HUB } from "../src/lib/staticPages.ts";
+import { CONCEPTS_HUB, GPUS_HUB, METHODOLOGY_FILE, MODELS_HUB } from "../src/lib/staticPages.ts";
 import { menuOf, NAV_HOME, navMenus, navPages, type NavItem } from "../src/lib/nav.ts";
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -259,9 +259,10 @@ export function appFooter({ lang, langs, file, href, feed }: FrameCtx): string {
   const feedLink = feed
     ? `<a href="${href(feedTo, FEED_HUB)}"${feedTo !== lang ? ` hreflang="${LANG_META[feedTo].hreflang}"` : ""}>${esc(d["footer.feed"])}</a>`
     : "";
+  const methodLink = `<a href="${href(feedTo, METHODOLOGY_FILE)}"${feedTo !== lang ? ` hreflang="${LANG_META[feedTo].hreflang}"` : ""}>${esc(d["footer.methodology"])}</a>`;
   return `<footer class="ffoot">
 <div class="links"><a href="https://github.com/tahircengiz/LLMScale" rel="noreferrer">github.com/tahircengiz/LLMScale</a><a href="https://tr.linkedin.com/in/tahircengiz" rel="noreferrer">linkedin.com/tahircengiz</a>${others}</div>
-<nav aria-label="${esc(d["footer.guides"])}"><a href="${href(lang, MODELS_HUB)}">${esc(d["footer.models"])}</a><a href="${href(lang, GPUS_HUB)}">${esc(d["footer.gpus"])}</a><a href="${href(lang, CONCEPTS_HUB)}">${esc(d["footer.concepts"])}</a>${feedLink}</nav>
+<nav aria-label="${esc(d["footer.guides"])}"><a href="${href(lang, MODELS_HUB)}">${esc(d["footer.models"])}</a><a href="${href(lang, GPUS_HUB)}">${esc(d["footer.gpus"])}</a><a href="${href(lang, CONCEPTS_HUB)}">${esc(d["footer.concepts"])}</a>${feedLink}${methodLink}</nav>
 <p>${esc(d["footer.privacy"])}</p>
 </footer>`;
 }

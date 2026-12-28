@@ -376,6 +376,7 @@ const hi = {
   "gpu.page": "{name} पर कौन-से LLM फिट होते हैं →",
   "footer.concepts": "LLM मेमोरी कैसे काम करती है",
   "footer.feed": "LLM फ़ीड",
+  "footer.methodology": "पद्धति",
   "about.deeper": "और गहराई में जाएँ",
   "about.sources": "स्रोत",
   "concept.kvCache": "KV कैश का आकार: सूत्र",
