@@ -13,6 +13,7 @@ import { formatGiB, formatNumber, formatParams, localizeDecimals } from "../src/
 import { SUGGEST } from "../src/lib/langPath.ts";
 import { AINOTE_BOOT, APP_CSS, APP_SCRIPT, APP_THEME_BOOT, appFooter, appHeader, appNote, esc, type FrameCtx } from "./appLook.ts";
 import { PAGE_TEXT } from "./locales/index.ts";
+import { iconTags, OG_IMAGE_TAGS } from "./siteHead.ts";
 
 export { esc };
 
@@ -104,13 +105,17 @@ export interface PageSpec {
    *  otherwise: its hreflang links, language menu and offer list these. */
   langs?: readonly Lang[];
   file: string;
-  section: Section;
+  /** The part of the site it belongs to; a page of none is named by its h1. */
+  section?: Section;
   title: string;
   description: string;
   h1: string;
   crumbs: { name: string; file?: string }[];
   body: string;
-  ld: object;
+  ld?: object;
+  /** Kept out of search, with no address of its own to give: the page shown in
+   *  place of a missing one. */
+  noindex?: boolean;
   /** Styles only this kind of page needs, after the shared ones. */
   css?: string;
   /** More <head> tags, such as a feed's RSS link. */
@@ -158,8 +163,8 @@ export function createShell(site: Site, { feed, modified }: { feed: boolean; mod
       "@type": "BreadcrumbList",
       itemListElement: p.crumbs.map((cr, i) => ({ "@type": "ListItem", position: i + 1, name: cr.name, item: url(p.lang, cr.file ?? p.file) })),
     };
-    const dated = modified && !("dateModified" in p.ld) ? { ...p.ld, dateModified: modified } : p.ld;
-    const ld = [breadcrumb, dated].map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("\n");
+    const dated = p.ld && modified && !("dateModified" in p.ld) ? { ...p.ld, dateModified: modified } : p.ld;
+    const ld = (p.noindex ? [] : [breadcrumb, dated]).map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("\n");
     const crumbs = p.crumbs
       .map((cr, i) => (i < p.crumbs.length - 1 ? `<a href="${href(p.lang, cr.file)}">${esc(cr.name)}</a> › ` : esc(cr.name)))
       .join("");
@@ -178,16 +183,17 @@ ${p.body}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(p.description)}">
-<link rel="canonical" href="${url(p.lang, p.file)}">
+${p.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url(p.lang, p.file)}">
 ${langs.map((l) => `<link rel="alternate" hreflang="${LANG_META[l].hreflang}" href="${url(l, p.file)}">`).join("\n")}
 <link rel="alternate" hreflang="x-default" href="${url(DEFAULT_LANG, p.file)}">
-<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:url" content="${url(p.lang, p.file)}">
+<meta name="robots" content="index, follow, max-image-preview:large">`}
 <meta name="author" content="Tahir Ali Cengiz">
 <link rel="icon" type="image/svg+xml" href="${site.base}favicon.svg">
+${iconTags(site.base).join("\n")}
 <meta property="og:type" content="${p.ogType ?? "article"}">
 <meta property="og:title" content="${esc(p.h1)}">
 <meta property="og:description" content="${esc(p.description)}">
-<meta property="og:url" content="${url(p.lang, p.file)}">
 <meta property="og:site_name" content="LLMScale">
 <meta property="og:image" content="${p.ogImage ?? `${site.home}og.png`}">
 <meta property="og:locale" content="${LANG_META[p.lang].og}">
@@ -196,7 +202,7 @@ ${langs.filter((l) => l !== p.lang).map((l) => `<meta property="og:locale:altern
 <meta name="twitter:title" content="${esc(p.h1)}">
 <meta name="twitter:description" content="${esc(p.description)}">
 <meta name="twitter:image" content="${p.ogImage ?? `${site.home}og.png`}">
-${p.head ? `${p.head}\n` : ""}<script>${APP_THEME_BOOT}${AINOTE_BOOT}</script>
+${p.ogImage ? "" : `${OG_IMAGE_TAGS.join("\n")}\n`}${p.head ? `${p.head}\n` : ""}<script>${APP_THEME_BOOT}${AINOTE_BOOT}</script>
 ${site.tracker}
 <style>${APP_CSS}
 ${GUIDE_CSS}${p.css ? `\n${p.css}` : ""}</style>
@@ -204,7 +210,7 @@ ${ld}
 </head>
 <body>
 ${appNote(frame)}
-${appHeader(frame, p.section === "feed" ? "news" : null, c[p.section])}
+${appHeader(frame, p.section === "feed" ? "news" : null, p.section ? c[p.section] : p.h1)}
 <main class="fmain">
 ${main}
 </main>

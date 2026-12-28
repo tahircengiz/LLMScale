@@ -14,7 +14,7 @@ export function StaticPageLink({ file, children }: { file: string; children: Rea
     <a
       href={`${langHome(import.meta.env.BASE_URL, to)}${file}`}
       hrefLang={to !== lang ? LANG_META[to].hreflang : undefined}
-      className="text-xs font-medium text-brand-400 hover:underline"
+      className="inline-block py-1 text-xs font-medium text-brand-400 hover:underline"
     >
       {children}
     </a>

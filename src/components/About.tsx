@@ -104,7 +104,7 @@ export function About({ page }: { page: AboutPage }) {
                   <ul className="mt-2 space-y-1">
                     {(SOURCES[page] ?? []).map((k) => (
                       <li key={k}>
-                        <a href={SOURCE_URLS[k]} target="_blank" rel="noreferrer" className="text-xs font-medium text-brand-400 hover:underline">
+                        <a href={SOURCE_URLS[k]} target="_blank" rel="noreferrer" className="inline-block py-1 text-xs font-medium text-brand-400 hover:underline">
                           {t(`source.${k}`)}
                         </a>
                       </li>

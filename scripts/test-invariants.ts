@@ -459,6 +459,7 @@ const glassShell = read("src/dev/DevApp.tsx");
 check("the Glass shell draws the AI notice once, outside the hub/tool switch", (glassShell.match(/<AiNote \/>/g) ?? []).length === 1 && glassShell.indexOf("<AiNote />") < glassShell.indexOf("<AnimatePresence"));
 check("the Glass hub carries the calculator's explainer", glassShell.includes('<About page="sizing" />'));
 check("the Glass hub and its tools both carry the footer, with links to the tools", (glassShell.match(/<SiteFooter tools \/>/g) ?? []).length === 2);
+check("the Glass language button's name ends in the code it shows", /const label = `[^`]* \$\{lang\.toUpperCase\(\)\}`;/.test(read("src/dev/GlassLangMenu.tsx")) && read("src/dev/GlassLangMenu.tsx").includes("<span>{lang.toUpperCase()}</span>"));
 const homeLd = JSON.parse(read("index.html").match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]);
 const hreflangs = ENABLED_LANGS.map((l) => LANG_META[l].hreflang);
 check("the home page's structured data names every language", [...homeLd.inLanguage].sort().join() === [...hreflangs].sort().join(), homeLd.inLanguage.join(", "));

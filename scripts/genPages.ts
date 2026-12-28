@@ -33,13 +33,14 @@ import { KNOWN_MODELS, type KnownModel } from "../src/lib/models.ts";
 import { batchFor, cardsFor, DRIVER_RESERVE, GPUS, needOn, usableGiB, type Gpu } from "../src/lib/gpus.ts";
 import { estimateTraining, type TrainMode } from "../src/lib/train.ts";
 import { DICTS } from "../src/locales/index.ts";
-import { ENABLED_LANGS, LANG_META, type Lang } from "../src/lib/langs.ts";
+import { DEFAULT_LANG, ENABLED_LANGS, LANG_META, type Lang } from "../src/lib/langs.ts";
 import { CONCEPT_FILES, CONCEPTS_HUB, FEATURED_GPU_IDS, GPUS_HUB, MODELS_HUB, gpuPageFile, modelPageFile } from "../src/lib/staticPages.ts";
 import { CONCEPTS, type Concept, type Fmt } from "./concepts.ts";
 import { createShell, ctxK, dec, esc, gib, int, params, ratio, readSite, words } from "./shell.ts";
 import { PAGE_TEXT } from "./locales/index.ts";
 import { loadFeed } from "./feedData.ts";
 import { modifiedDate } from "./lastModified.ts";
+import { webSite } from "./siteHead.ts";
 
 const outDir = process.argv[2] ?? "dist";
 // Every guide is made from this script and what it imports, so they share one date.
@@ -225,7 +226,7 @@ ${family.length ? `<h2>${T.h2Family(m.family)}</h2>
       { name },
     ],
     body,
-    ld: { "@context": "https://schema.org", "@type": "TechArticle", headline: T.h1(name), inLanguage: LANG_META[lang].hreflang, url: url(lang, file), about: name, isPartOf: { "@type": "WebSite", name: "LLMScale", url: url(lang) }, author: { "@type": "Person", name: "Tahir Ali Cengiz", url: "https://github.com/tahircengiz" } },
+    ld: { "@context": "https://schema.org", "@type": "TechArticle", headline: T.h1(name), inLanguage: LANG_META[lang].hreflang, url: url(lang, file), about: name, isPartOf: webSite(url(DEFAULT_LANG)), author: { "@type": "Person", name: "Tahir Ali Cengiz", url: "https://github.com/tahircengiz" } },
   });
 }
 
@@ -306,7 +307,7 @@ ${table}
       { name: g.name },
     ],
     body,
-    ld: { "@context": "https://schema.org", "@type": "TechArticle", headline: T.h1(g.name), inLanguage: LANG_META[lang].hreflang, url: url(lang, file), about: g.name, isPartOf: { "@type": "WebSite", name: "LLMScale", url: url(lang) }, author: { "@type": "Person", name: "Tahir Ali Cengiz", url: "https://github.com/tahircengiz" } },
+    ld: { "@context": "https://schema.org", "@type": "TechArticle", headline: T.h1(g.name), inLanguage: LANG_META[lang].hreflang, url: url(lang, file), about: g.name, isPartOf: webSite(url(DEFAULT_LANG)), author: { "@type": "Person", name: "Tahir Ali Cengiz", url: "https://github.com/tahircengiz" } },
   });
 }
 
@@ -393,7 +394,7 @@ function conceptPage(lang: Lang, c: Concept): string {
     h1: c.h1,
     crumbs: [{ name: "LLMScale", file: "" }, { name: PAGE_TEXT[lang].section.concepts, file: CONCEPTS_HUB }, { name: c.crumb }],
     body: c.body,
-    ld: { "@context": "https://schema.org", "@type": "TechArticle", headline: c.h1, description: c.description, inLanguage: LANG_META[lang].hreflang, url: url(lang, c.file), isPartOf: { "@type": "WebSite", name: "LLMScale", url: url(lang) }, author: { "@type": "Person", name: "Tahir Ali Cengiz", url: "https://github.com/tahircengiz" } },
+    ld: { "@context": "https://schema.org", "@type": "TechArticle", headline: c.h1, description: c.description, inLanguage: LANG_META[lang].hreflang, url: url(lang, c.file), isPartOf: webSite(url(DEFAULT_LANG)), author: { "@type": "Person", name: "Tahir Ali Cengiz", url: "https://github.com/tahircengiz" } },
   });
 }
 

@@ -29,10 +29,13 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { PAGE_META } from "../src/lib/pageMeta.ts";
 import { DICTS } from "../src/locales/index.ts";
-import { DEFAULT_LANG, ENABLED_LANGS, LANG_META, htmlLangAttrs, type Lang } from "../src/lib/langs.ts";
+import { DEFAULT_LANG, ENABLED_LANGS, LANG_META, feedLangFor, htmlLangAttrs, type Lang } from "../src/lib/langs.ts";
 import type { CompareSnapshot } from "../src/lib/compareSnapshot.ts";
 import { COMPARE_FIXTURES, replayCompare, snapshotTag } from "./compareReplay.ts";
 import { lastCommitDate, modifiedDate } from "./lastModified.ts";
+import { iconTags, OG_IMAGE_TAGS, webSite } from "./siteHead.ts";
+import { loadFeed } from "./feedData.ts";
+import { feedRssFile } from "../src/lib/feed.ts";
 
 const [outDir = "dist", ssrDir = "dist-ssr"] = process.argv.slice(2);
 const { render } = (await import(pathToFileURL(resolve(ssrDir, "entry-server.js")).href)) as {
@@ -144,6 +147,7 @@ const entries = readdirSync(outDir)
   .filter((f) => f.endsWith(".html"))
   .sort((a, b) => (a === "index.html" ? -1 : b === "index.html" ? 1 : a.localeCompare(b)));
 let rendered = 0;
+const hasFeed = loadFeed().length > 0;
 // An app page fetches its language's dictionary before it first renders
 // (src/main.tsx); preloading it saves the round trip after the main chunk.
 // vite.config.ts names those chunks dict-<lang>-<hash>.js.
@@ -194,7 +198,16 @@ for (const file of entries) {
       // Each version names them all, itself included; x-default is the English one.
       ...ENABLED_LANGS.map((l) => `<link rel="alternate" hreflang="${LANG_META[l].hreflang}" href="${urls[l]}" />`),
       `<link rel="alternate" hreflang="x-default" href="${urls[DEFAULT_LANG]}" />`,
+      ...iconTags(base),
+      ...OG_IMAGE_TAGS,
     ];
+    if (file === "index.html") {
+      if (lang === DEFAULT_LANG) head.push(ld({ "@context": "https://schema.org", ...webSite(home[lang]) }));
+      if (hasFeed) {
+        const to = feedLangFor(lang);
+        head.push(`<link rel="alternate" type="application/rss+xml" title="LLMScale — ${escAttr(DICTS[to]["footer.feed"])}" href="${home[to]}${feedRssFile}" />`);
+      }
+    }
     if (isApp) {
       if (!dictChunk[lang]) throw new Error(`no dict-${lang}-*.js in ${outDir}/assets for ${file}`);
       head.push(`<link rel="modulepreload" crossorigin href="${base}${dictChunk[lang]}" />`);
@@ -222,7 +235,7 @@ for (const file of entries) {
         inLanguage: LANG_META[lang].hreflang,
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-        isPartOf: { "@type": "WebSite", name: "LLMScale", url: home[lang] },
+        isPartOf: webSite(home[DEFAULT_LANG]),
         author: { "@type": "Person", name: "Tahir Ali Cengiz", url: "https://github.com/tahircengiz" },
         ...dated,
       }));
@@ -236,7 +249,7 @@ for (const file of entries) {
         url: urls[lang],
         description,
         inLanguage: LANG_META[lang].hreflang,
-        isPartOf: { "@type": "WebSite", name: "LLMScale", url: home[lang] },
+        isPartOf: webSite(home[DEFAULT_LANG]),
         author: { "@type": "Person", name: "Tahir Ali Cengiz", url: "https://github.com/tahircengiz" },
         ...dated,
       }));

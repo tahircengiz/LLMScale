@@ -41,7 +41,9 @@ export function GlassLangMenu({ lang, direction, onSelect }: GlassLangMenuProps)
   const pathname = typeof window !== "undefined" ? window.location.pathname : base;
   const tail = typeof window !== "undefined" ? window.location.search + window.location.hash : "";
   const here = LANG_META[lang];
-  const label = `${translate(lang, "lang.label")}${translate(lang, "colon.sep")}${here.name}`;
+  // Ends in the code the button shows, as a word of its own: voice control goes by
+  // what is on screen, and an accessibility check looks for the word.
+  const label = `${translate(lang, "lang.label")}${translate(lang, "colon.sep")}${here.name} ${lang.toUpperCase()}`;
 
   return (
     <div ref={boxRef} className="relative">
