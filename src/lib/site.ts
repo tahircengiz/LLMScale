@@ -13,14 +13,14 @@
 export const GITHUB_PAGES_HOST = "tahircengiz.github.io";
 export const GITHUB_PAGES_BASE = "/LLMScale/";
 
-export const SITE_HOST = "tahircengiz.github.io";
-export const SITE_BASE = "/LLMScale/";
+export const SITE_HOST = "llmscale.app";
+export const SITE_BASE = "/";
 export const SITE_ORIGIN = `https://${SITE_HOST}`;
 export const SITE_URL = `${SITE_ORIGIN}${SITE_BASE}`;
 export const IS_CUSTOM_DOMAIN = SITE_HOST !== GITHUB_PAGES_HOST;
 
 /** Every host the live site has ever served from (newest + historical). */
-export const HISTORICAL_HOSTS: readonly string[] = ["tahircengiz.github.io"];
+export const HISTORICAL_HOSTS: readonly string[] = ["tahircengiz.github.io", "llmscale.app"];
 export const PRODUCTION_HOSTS: readonly string[] = [
   SITE_HOST,
   ...HISTORICAL_HOSTS.filter((h) => h !== SITE_HOST),

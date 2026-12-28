@@ -34,7 +34,7 @@ drafts to reflect what actually ships today:
 >
 > I built **LLMScale** to read any model's `config.json` live from Hugging Face Hub and compute weights, KV/state cache, context, concurrency, decode/TTFT speed, fine-tuning memory (LoRA/QLoRA/full), and tuned `vllm serve` flags — entirely in your browser:
 >
-> - Live app: https://tahircengiz.github.io/LLMScale/
+> - Live app: https://llmscale.app/
 > - Source (AGPL-3.0): https://github.com/tahircengiz/LLMScale
 >
 > Every formula is shown on the page and pinned by permanent tests against published results (ZeRO's 16 B/param mixed-precision Adam, QLoRA 65B on a single 48 GB card, DeepSeek-V2 §2.1.3 MLA, `gpt-oss-120b` on one 80 GB GPU, and real vLLM startups).
@@ -53,7 +53,7 @@ drafts to reflect what actually ships today:
 > Show HN: LLMScale – Open-source browser VRAM calculator for GQA, MLA, hybrid and MoE LLMs
 
 **First comment (author comment right after submitting):**
-> Hi HN — I built LLMScale because I kept doing LLM capacity planning on napkins and getting tripped up by modern architectures: https://tahircengiz.github.io/LLMScale/ (AGPL-3.0 source: https://github.com/tahircengiz/LLMScale).
+> Hi HN — I built LLMScale because I kept doing LLM capacity planning on napkins and getting tripped up by modern architectures: https://llmscale.app/ (AGPL-3.0 source: https://github.com/tahircengiz/LLMScale).
 >
 > Most online calculators reduce memory to `params × bytes + naive KV cache`. That breaks badly on current open-weight releases:
 >
@@ -76,7 +76,7 @@ drafts to reflect what actually ships today:
 Use when answering real VRAM / GPU sizing questions on trending model discussions (replace `<HF_ID>` with the repo):
 
 > If you want the exact breakdown for your context length and concurrency, you can load this repo's `config.json` directly in LLMScale (open-source, runs in the browser):
-> https://tahircengiz.github.io/LLMScale/?m=<HF_ID>
+> https://llmscale.app/?m=<HF_ID>
 >
 > It separates weights, KV / hybrid state cache, and vLLM overhead, shows which single/multi-GPU setups fit, and generates matching `vllm serve` flags (`vllm.html?m=<HF_ID>`).
 
@@ -94,7 +94,7 @@ Use when answering real VRAM / GPU sizing questions on trending model discussion
 > - MoE total memory vs active decode speed
 > - Real vLLM overhead, LoRA/QLoRA fine-tuning, and `vllm serve` flags
 >
-> Try it free (no login): https://tahircengiz.github.io/LLMScale/
+> Try it free (no login): https://llmscale.app/
 > GitHub (AGPL-3.0): https://github.com/tahircengiz/LLMScale
 
 **Türkçe (LinkedIn):**
@@ -106,7 +106,7 @@ Use when answering real VRAM / GPU sizing questions on trending model discussion
 > - LoRA / QLoRA / tam fine-tune belleği, kapasite planlayıcı ve hazır `vllm serve` parametreleri
 >
 > Ücretsiz, hesapsız ve tamamen tarayıcıda çalışıyor:
-> https://tahircengiz.github.io/LLMScale/tr/
+> https://llmscale.app/tr/
 > GitHub: https://github.com/tahircengiz/LLMScale
 
 ---
@@ -118,4 +118,4 @@ Submit clean, non-spammy PRs / listings to get real domain authority and Google 
 2. **GitHub Awesome Lists**:
    - `awesome-llm` / `awesome-local-ai` / `awesome-vllm` / `awesome-selfhosted-ai` (under Tools / Calculators).
 3. **GitHub Repo Topics & About**:
-   - Ensure the repo About URL points to `https://tahircengiz.github.io/LLMScale/` (or the new custom domain once migrated) with topics: `llm`, `vram-calculator`, `vllm`, `gpu`, `kv-cache`, `moe`, `fine-tuning`, `qlora`, `huggingface`.
+   - Ensure the repo About URL points to `https://llmscale.app/` with topics: `llm`, `vram-calculator`, `vllm`, `gpu`, `kv-cache`, `moe`, `fine-tuning`, `qlora`, `huggingface`.
