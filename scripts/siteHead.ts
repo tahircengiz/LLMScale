@@ -7,7 +7,7 @@ import type { Lang } from "../src/lib/langs.ts";
  *  into a single brand entity for search engines and AI systems. */
 export const SITE_SAME_AS = [
   "https://github.com/tahircengiz/LLMScale",
-  "https://huggingface.co/spaces/tacengiz/llmscale-vram-calculator",
+  "https://huggingface.co/spaces/tacengiz/LLMScale-VRAM-Calculator",
 ] as const;
 
 export const AUTHOR_SAME_AS = [

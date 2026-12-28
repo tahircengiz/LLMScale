@@ -1,6 +1,6 @@
 import { lazy, StrictMode, Suspense, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
-import Root from "./Root.tsx";
+import Root, { PRERENDER_STALE_CLASS } from "./Root.tsx";
 import "./index.css";
 import { loadDict } from "./lib/dict";
 import { setFormatLang } from "./lib/format";
@@ -56,6 +56,25 @@ function initialPage(mode: UiMode): PageId | null {
   params.delete("ui");
   return [...params.keys()].length > 0 ? "sizing" : null;
 }
+
+// A chunk that will not load would unmount the whole app. The usual cause is a tab
+// left open across a deploy, whose old chunks are gone, so load the page afresh.
+// Not twice in ten seconds: a chunk that fails again during startup rejects before
+// the render below, and the prerendered page stays on screen.
+const RELOADED_AT = "llmscale-chunk-reload";
+window.addEventListener("vite:preloadError", () => {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(RELOADED_AT)) >= 10_000) {
+      sessionStorage.setItem(RELOADED_AT, String(Date.now()));
+      window.location.reload();
+      return;
+    }
+  } catch {
+    // Without storage a reload could loop.
+  }
+  // A link with state of its own hides the prerender until the app has rendered.
+  document.documentElement.classList.remove(PRERENDER_STALE_CLASS);
+});
 
 const lang = langOfPath(window.location.pathname);
 const initialMode = readUiMode();

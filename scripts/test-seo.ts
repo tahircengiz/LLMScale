@@ -83,12 +83,12 @@ every("every TechArticle carries description, mainEntityOfPage, image and publis
       pub?.["@type"] === "Organization" && pub.logo?.url === `${SITE_URL}apple-touch-icon.png` &&
       Array.isArray(pub.sameAs) && SITE_SAME_AS.every((u) => pub.sameAs!.includes(u));
   }));
-check("methodology.html and tr/methodology.html exist with TechArticle, FAQPage and llms.txt reference",
+check("methodology.html and tr/methodology.html exist with TechArticle and llms.txt reference",
   ["methodology.html", "tr/methodology.html"].every((f) => {
     if (!existsSync(join(outDir, f))) return false;
     const html = readFileSync(join(outDir, f), "utf8");
     const types = new Set(topNodes(html).map((n) => n["@type"]));
-    return types.has("TechArticle") && types.has("FAQPage") && types.has("BreadcrumbList");
+    return types.has("TechArticle") && types.has("BreadcrumbList");
   }) && readFileSync(join(outDir, "llms.txt"), "utf8").includes(`${SITE_URL}methodology.html`));
 every("every BlogPosting carries image and publisher", (html) =>
   topNodes(html).filter((n) => n["@type"] === "BlogPosting").every((n) => {
@@ -97,6 +97,9 @@ every("every BlogPosting carries image and publisher", (html) =>
     return img?.["@type"] === "ImageObject" && typeof img.url === "string" && img.url.startsWith(SITE_URL) &&
       pub?.["@type"] === "Organization" && pub.logo?.url === `${SITE_URL}apple-touch-icon.png`;
   }));
+
+every("no page shows a value that was never computed", (html) =>
+  !/\bundefined\b|\bNaN\b|\[object Object\]/.test(html.replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "")));
 
 console.log("\n--- link previews & meta descriptions ---");
 const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");

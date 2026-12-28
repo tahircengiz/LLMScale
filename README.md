@@ -20,7 +20,7 @@ Available in 12 languages: English, [Türkçe](https://llmscale.app/tr/), [简�
 | **MLA / Sparse / Compressed** | DeepSeek's multi-head latent attention caches one compressed latent per layer (~25× smaller than naive math on V3); also models DeepSeek-V3.2 sparse attention and V4 / V4.1 compressed attention + host-resident Engram lookup tables |
 | **Hybrid & Sliding Window** | Linear-attention / Mamba layers (`Qwen3.5/3.6/3.8`, `Kimi-K3`) reserve fixed per-sequence state blocks; sliding-window layers (`Gemma 4`, `gpt-oss`) cap KV cache at the window |
 | **MoE** | every expert stays resident; decode speed reads only the *active* ones — from the model card for presets, worked out from `config.json` for any other model |
-| **Overhead** | vLLM 0.31's on each GPU — runtime buffers, the profiling pass's peak and CUDA graphs at the batch it profiles with on that card — checked against eleven real vLLM startups |
+| **Overhead** | vLLM 0.31's on each GPU — runtime buffers, the profiling pass's peak and CUDA graphs at the batch it profiles with on that card — checked against 19 real vLLM startups |
 | **GPU fit** | which cards hold it, how many users fit — at the full context and at a typical request size with a shared prefix — the maximum context for one user, time to first token, and decode speed as a curve over the batch |
 
 Architecture is pulled **live from the Hugging Face Hub**. Gated repos (Llama,
@@ -121,6 +121,8 @@ files it follows (report only, needs the network).
 | Time to first token | slower of `prompt FLOPs ÷ (dense TFLOPS × e)` and one read of the weights, plus the same per-layer cost and 6 ms per request |
 
 `e` is 0.9 on GeForce cards, measured with vLLM 0.31.0 on an RTX 4070 Ti (a 2,048-token prompt ran at 97% of the rated BF16 peak; these cards clock above their rating), and 0.6 on other cards, an estimate. On the same card the decode estimate lands within 8% of vLLM's measured step time (`scripts/fixtures/vllm/calib-rtx4070ti.json`).
+
+The [methodology page](https://llmscale.app/methodology.html) sets these estimates beside every measurement and published figure, misses included.
 
 GPU fit budgets a discrete card at vLLM's default `--gpu-memory-utilization`,
 92% of its memory, leaving the rest to the CUDA context; each card adds vLLM's

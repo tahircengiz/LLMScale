@@ -1,121 +1,137 @@
-# Launch post drafts (Updated 2026-12-19)
+# Tanıtım metinleri (güncelleme: 2026-12-28)
 
-Not published by anyone except the author. Updated from the original 2026-09-07
-drafts to reflect what actually ships today:
+Hiçbiri yayınlanmadı. Paylaşan ve son sözü söyleyen Tahir Ali Cengiz. Satın alınmış link, oy ya da yorum isteme yok.
+Yöntem sayfasına link veren metinler, sayfa yayına girdikten sonra kullanılır.
 
-- **Open source under AGPL-3.0-only** (`https://github.com/tahircengiz/LLMScale`),
-  with permanent verification tests against published results and real vLLM startups.
-- **Validated against modern architectures**: GQA, DeepSeek MLA / DSA / compressed
-  attention, hybrid linear-attention / Mamba state blocks (`Qwen3.5/3.6/3.8`, `Kimi-K3`),
-  sliding-window caps (`Gemma 4`, `gpt-oss`), MoE total vs active weights, host-resident
-  lookup/Engram tables, and native FP8/MXFP4 checkpoints.
-- **Full suite around the calculator**: fine-tuning (LoRA/QLoRA/full checked against
-  ZeRO & QLoRA), decode/TTFT curves, capacity planner, vLLM & SGLang serving brief,
-  `config.json` decoder, model-name decoder, and static model/GPU guides in 12 languages.
-- **Traffic context (Dec 2026 Umami audit)**: Real external visitors activate at ~50%
-  on a blank calculator and average 21.7 events/session, proving strong product pull,
-  but distribution is still zero on Reddit, HN, X, and LinkedIn.
+## Hangi kanalda ne
 
----
+| Sıra | Kanal | Metin | Dikkat |
+|---|---|---|---|
+| 1 | GitHub ve LinkedIn profili | §1 | 5 dakika, risksiz |
+| 2 | LinkedIn (TR, EN) | §2 | kendi ağın, ilk geri bildirim |
+| 3 | Listelere öneri | §6 | liste başına bir öneri, aynı gün hepsi değil |
+| 4 | r/LocalLLaMA | §3 | kuralları önce sen oku; soru cevaplayabileceğin bir gün |
+| 5 | Hacker News | §4 | **metni sen yazarsın**, hazır metin yapıştırılmaz |
+| – | X, Hugging Face yorumları | §2, §5 | fırsat oldukça |
 
-## 1. r/LocalLLaMA
+## 1. Profil linkleri
 
-**Title:**
-> Most VRAM calculators still use `params × 2` and miss MLA, hybrid linear-attention state, and MoE active weights — here is the open-source tool I built (with live HF `config.json` parsing)
+- **GitHub:** Settings, Public profile, URL alanı. Bugün `https://tahircengiz.github.io/LLMScale/` yazıyor; `https://llmscale.app/` olmalı.
+- **LinkedIn:** profil, Contact info, Website: `https://llmscale.app/`. İstersen Featured bölümüne de ekle. Bugünkü hali kontrol edilmedi.
+- **GitHub deposu:** About adresi doğru. İstenirse `vram-calculator` ve `qlora` konu etiketleri eklenir.
 
-**Body:**
-> When sizing newer open-weight models (`Qwen3.8`, `Gemma 4`, `DeepSeek-V4`, `gpt-oss-120b`, `Kimi-K3`), rule-of-thumb VRAM calculators can be off by 2×–25×:
+## 2. LinkedIn ve X
+
+**LinkedIn, Türkçe**
+
+> Bir LLM'in ne kadar GPU belleği istediğini hesaplayan açık kaynak bir araç geliştirdim: LLMScale.
 >
-> - **DeepSeek MLA** caches one compressed latent per token per layer (`(kv_lora_rank + qk_rope_head_dim) × layers`), not `2 × kv_heads × head_dim`. On DeepSeek-V3 that is **0.54 GiB** at 8k context vs **13.34 GiB** from the naive formula (~25× off).
-> - **Hybrid linear-attention / Mamba models** (like `Qwen3.8-27B` or `Qwen3.6-35B-A3B`) only run full KV-cache attention on a fraction of layers — the rest hold fixed-size recurrent state blocks per sequence.
-> - **Sliding-window models** (`Gemma 4`, `gpt-oss`) cap KV cache on sliding layers once context passes the window, so long context grows much slower than dense attention.
-> - **MoE models** keep *all* experts in VRAM (weights), while decode bandwidth reads only the *active* experts per token.
-> - **vLLM overhead** isn't a flat 1 GB guess — CUDA graphs, paged-attention blocks, and engine reserve change by GPU tier.
+> Çoğu hesaplayıcı parametre sayısını iki ile çarpıp geçiyor. Oysa KV cache, attention türü, MoE yapısı ve vLLM'in kendi ek yükü sonucu ciddi biçimde değiştiriyor. LLMScale bunları modelin Hugging Face'teki config.json dosyasından okuyor.
 >
-> I built **LLMScale** to read any model's `config.json` live from Hugging Face Hub and compute weights, KV/state cache, context, concurrency, decode/TTFT speed, fine-tuning memory (LoRA/QLoRA/full), and tuned `vllm serve` flags — entirely in your browser:
+> Sonuçları gerçek vLLM açılışlarıyla karşılaştırdım ve sapmaları da yayınladım: 12 GB'lık tek bir kartta 19 açılışta ek yük tahmini en çok 0,24 GiB saptı. Veri merkezi GPU'larını kendim ölçmedim; bunu da yazdım.
 >
-> - Live app: https://llmscale.app/
-> - Source (AGPL-3.0): https://github.com/tahircengiz/LLMScale
+> Ücretsiz, hesap istemiyor, tarayıcıda çalışıyor. Kod ve çevirilerde yapay zekâdan yararlandım. Yanlış bir sayı görürseniz lütfen söyleyin.
 >
-> Every formula is shown on the page and pinned by permanent tests against published results (ZeRO's 16 B/param mixed-precision Adam, QLoRA 65B on a single 48 GB card, DeepSeek-V2 §2.1.3 MLA, `gpt-oss-120b` on one 80 GB GPU, and real vLLM startups).
->
-> Free, no account, no backend for the calculation itself (visits are counted anonymously via self-hosted cookieless Umami; because settings live in the URL for sharing, the chosen model/settings are part of the URL counted).
->
-> Try it on a model you already run locally (`Qwen3.8-27B`, `Gemma 4 31B`, `gpt-oss-120b`, etc.) — if a number disagrees with what you see in `nvidia-smi` / vLLM logs, open an issue and I'll fix the engine and add a regression test.
-
----
-
-## 2. Hacker News (Show HN)
-
-**Best posting window:** Tue–Thu, 15:00–17:00 TRT (07:00–09:00 US Central / 12:00–14:00 UTC).
-
-**Title:**
-> Show HN: LLMScale – Open-source browser VRAM calculator for GQA, MLA, hybrid and MoE LLMs
-
-**First comment (author comment right after submitting):**
-> Hi HN — I built LLMScale because I kept doing LLM capacity planning on napkins and getting tripped up by modern architectures: https://llmscale.app/ (AGPL-3.0 source: https://github.com/tahircengiz/LLMScale).
->
-> Most online calculators reduce memory to `params × bytes + naive KV cache`. That breaks badly on current open-weight releases:
->
-> 1. **MLA & compressed attention (DeepSeek-V3/V4):** naive KV arithmetic overstates DeepSeek-V3's 8k KV cache by ~25× (13.34 GiB vs 0.54 GiB real).
-> 2. **Hybrid attention + linear/Mamba layers (`Qwen3.5/3.6/3.8`, `Kimi-K3`):** only a subset of layers allocate KV cache; the rest allocate fixed per-sequence state blocks.
-> 3. **Sliding-window layers (`Gemma 4`, `gpt-oss`):** KV cache caps at the window on sliding layers instead of growing linearly with context.
-> 4. **Host-resident lookup/Engram tables (`Qwen3.8-Flash-Next`, `DeepSeek-V4.1`):** massive embedding tables that live in host RAM rather than GPU VRAM.
-> 5. **Native quantized checkpoints:** MXFP4/FP8 checkpoints are sized from their actual tensor metadata rather than assuming BF16.
->
-> The working rule in the repo is "measure, don't assert": permanent unit tests pin the engine to ZeRO's 16 B/param identity, QLoRA 65B fitting a single 48 GB GPU, DeepSeek-V2 §2.1.3 MLA, `gpt-oss-120b` fitting one 80 GB card, and real vLLM startup measurements.
->
-> Around the VRAM calculator, the same engine powers a capacity planner (RPS/latency → replicas & TP/PP/DP-EP layouts), a `vllm serve` flag generator, fine-tuning memory, a `config.json` plain-language explainer, and a model-name decoder (`A3B`, `NVFP4`, `Q4_K_M`, etc.).
->
-> Everything computes client-side in the browser with no account and no backend (anonymous cookieless Umami counts pageviews, and since config lives in the URL for sharing, URL parameters are included in pageviews). Happy to take bug reports on any Hugging Face repo whose `config.json` it misreads!
-
----
-
-## 3. Hugging Face Discussions (Model-specific replies)
-
-Use when answering real VRAM / GPU sizing questions on trending model discussions (replace `<HF_ID>` with the repo):
-
-> If you want the exact breakdown for your context length and concurrency, you can load this repo's `config.json` directly in LLMScale (open-source, runs in the browser):
-> https://llmscale.app/?m=<HF_ID>
->
-> It separates weights, KV / hybrid state cache, and vLLM overhead, shows which single/multi-GPU setups fit, and generates matching `vllm serve` flags (`vllm.html?m=<HF_ID>`).
-
----
-
-## 4. X / Twitter & LinkedIn Short Launch Post
-
-**English (X / LinkedIn):**
-> Built an open-source, browser-based LLM VRAM & capacity planner that actually reads Hugging Face `config.json` live: **LLMScale**.
->
-> Most calculators still do `params × 2` and miss:
-> - DeepSeek MLA / compressed KV cache (up to 25× smaller than naive math)
-> - Hybrid linear-attention / Mamba state (`Qwen3.8`, `Kimi-K3`)
-> - Sliding-window KV caps (`Gemma 4`, `gpt-oss`)
-> - MoE total memory vs active decode speed
-> - Real vLLM overhead, LoRA/QLoRA fine-tuning, and `vllm serve` flags
->
-> Try it free (no login): https://llmscale.app/
-> GitHub (AGPL-3.0): https://github.com/tahircengiz/LLMScale
-
-**Türkçe (LinkedIn):**
-> Yeni nesil açık ağırlıklı LLM'lerin (`Qwen3.8`, `Gemma 4`, `DeepSeek-V4`, `gpt-oss-120b`) GPU belleği ve kapasite planlaması için açık kaynaklı (AGPL-3.0) bir tarayıcı aracı geliştirdim: **LLMScale** (Türkçe ve 11 dil daha destekli).
->
-> Klasik `parametre × 2` hesaplayıcılarının kaçırdığı detayları doğrudan Hugging Face `config.json` üzerinden okuyor:
-> - GQA, DeepSeek MLA / sıkıştırılmış dikkat ve sliding-window KV cache sınırları
-> - Hibrit lineer dikkat / Mamba durum blokları ve MoE toplam/aktif parametre ayrımı
-> - LoRA / QLoRA / tam fine-tune belleği, kapasite planlayıcı ve hazır `vllm serve` parametreleri
->
-> Ücretsiz, hesapsız ve tamamen tarayıcıda çalışıyor:
 > https://llmscale.app/tr/
-> GitHub: https://github.com/tahircengiz/LLMScale
+> Yöntem ve ölçümler: https://llmscale.app/tr/methodology.html
 
----
+**LinkedIn, English**
 
-## 5. High-Value Ecosystem Backlink Targets (Evergreen)
+> I built LLMScale, an open-source calculator for how much GPU memory an LLM needs.
+>
+> Many calculators multiply the parameter count by two and stop. The KV cache, the attention type, MoE layers and vLLM's own overhead can change the answer a lot. LLMScale reads them from the model's config.json on Hugging Face.
+>
+> I compared it with real vLLM startups and published the misses too. Over 19 startups on one 12 GB card, the overhead estimate was at most 0.24 GiB off. I have not measured datacenter GPUs myself, and the page says so.
+>
+> It is free, needs no account and runs in your browser. I used AI for parts of the code and the translations. If you find a wrong number, please tell me.
+>
+> https://llmscale.app/
+> Method and measurements: https://llmscale.app/methodology.html
 
-Submit clean, non-spammy PRs / listings to get real domain authority and Google crawl trust:
-1. **Hugging Face Space (`tacengiz-llmscale-vram-calculator`)**: Add rich tags (`vram`, `calculator`, `vllm`, `qwen3`, `gemma4`, `deepseek`, `gpu`, `sizing`) and direct links to the model guides, vLLM helper, and GitHub repo.
-2. **GitHub Awesome Lists**:
-   - `awesome-llm` / `awesome-local-ai` / `awesome-vllm` / `awesome-selfhosted-ai` (under Tools / Calculators).
-3. **GitHub Repo Topics & About**:
-   - Ensure the repo About URL points to `https://llmscale.app/` with topics: `llm`, `vram-calculator`, `vllm`, `gpu`, `kv-cache`, `moe`, `fine-tuning`, `qlora`, `huggingface`.
+**X**
+
+> How much GPU memory does an LLM really need? LLMScale reads the model's config.json and counts weights, KV cache, MoE and vLLM overhead. Free, open source, runs in your browser. I also published where it is wrong: https://llmscale.app/methodology.html
+
+## 3. r/LocalLLaMA
+
+Kurallar kaynağından doğrulanamadı: Reddit otomatik erişimi engelliyor. İkincil kaynaklara göre tanıtım payı en çok
+%10 olmalı, bağlantın açıkça yazılmalı ve gönderi için alt dizinde az miktarda karma gerekiyor. Paylaşmadan önce kenar
+çubuğundaki kuralları oku; özellikle AI ile yazılmış metin ve kendi projesini tanıtma maddelerine bak.
+
+**Title**
+
+> I compared my VRAM calculator with 19 real vLLM startups. Here is where it is wrong
+
+**Body**
+
+> I'm the author of LLMScale, a free and open-source VRAM calculator (AGPL-3.0). I used AI for parts of the code, the translations and this draft.
+>
+> I started vLLM 0.31.0 19 times on an RTX 4070 Ti and compared its logs with my estimates:
+>
+> - Overhead beyond weights and KV cache: at most 0.24 GiB off.
+> - Weights: at most 7% off. The worst is Gemma 3 4B, where vLLM loads more than I count.
+> - Decode speed: 39 of 42 measurements within 10%. MoE models are the hard case, up to 21% off.
+> - Published numbers for other GPUs: 7 of 12 within 15%. The worst is gpt-oss-120b on eight B200s, 44% off.
+>
+> The constants were fitted on that same card, so this is not proof for yours. I have no datacenter or multi-GPU measurements of my own.
+>
+> Why not params × 2? DeepSeek-V3 is a good example. At 8k context its MLA cache takes 0.54 GiB, while the usual formula with hidden_size / heads gives 13.34 GiB.
+>
+> Tables and formulas: https://llmscale.app/methodology.html
+> Calculator: https://llmscale.app/
+> Source: https://github.com/tahircengiz/LLMScale
+>
+> If you have a vLLM startup log from a bigger card, I would like to compare it. Please say if a number looks wrong.
+
+Ziyaretler çerezsiz ve anonim sayılıyor; seçilen model adreste durduğu için sayaca da gidiyor. Sorulursa böyle söyle.
+
+## 4. Hacker News (Show HN)
+
+**Hazır metin yok, bilerek.** Kurallar açık: Show HN sayfası ve genel kurallar, üretilmiş metnin gönderilere ve
+yorumlara konmasını istemiyor; genel kurallar AI ile düzenlenmiş metni de kapsıyor (2026-12-28'de okundu). Bu dosyanın
+eski sürümündeki İngilizce yorum bu yüzden kaldırıldı. Başlığı ve ilk yorumu kendi cümlelerinle yaz; İngilizcenin
+kusursuz olması gerekmiyor.
+
+Kurallardan işe yarayanlar:
+- Başlık `Show HN:` ile başlar. Gereksiz sayı ve sıfat yok.
+- Üzerinde kendin çalıştığın, hemen denenebilen bir şey olmalı; üyelik istememesi artı.
+- "Çabucak üretilmiş" projeler istenmiyor: neden ve nasıl yaptığını anlat.
+- Arkadaşlardan oy ya da yorum isteme. Paylaştıktan sonra birkaç saat başında ol.
+
+Yazarken cevaplayabileceğin sorular:
+1. Bu aracı yapmana hangi somut iş ya da hata yol açtı?
+2. Seni en çok şaşırtan ölçüm hangisiydi?
+3. Nerede yanılıyor, neyi henüz ölçemedin?
+4. AI'ı nerede kullandın, sonucu nasıl kontrol ettin?
+5. Okuyandan ne istiyorsun (log, hatalı model)?
+
+Kaynaklar: [Show HN](https://news.ycombinator.com/showhn.html), [genel kurallar](https://news.ycombinator.com/newsguidelines.html)
+
+## 5. Hugging Face tartışmaları
+
+Yalnız biri gerçekten bellek ya da GPU sorusu sorduğunda. Önce soruyu cevapla, sonra linki ver:
+
+> For `<context>` tokens and `<N>` users I get about `<X>` GiB: `<weights>` for weights, `<kv>` for the KV cache and the rest for vLLM. You can change the settings here: https://llmscale.app/?m=<HF_ID>. I'm the author, so please tell me if it disagrees with what you see.
+
+## 6. Listelere öneri
+
+Durum ve kurallar 2026-12-28'de GitHub'dan okundu. Her öneri ayrı onay ister. Açıklamada projenin sahibi olduğunu yaz.
+
+| Liste | Yer | Kural | Not |
+|---|---|---|---|
+| [rafska/awesome-local-llm](https://github.com/rafska/awesome-local-llm) (3.175★) | Hardware, öteki iki hesaplayıcının yanı | fork, README, PR ve kısa açıklama | **ilk aday**; son birleşen PR 2025-09, cevap yavaş olabilir |
+| [tensorchord/Awesome-LLMOps](https://github.com/tensorchord/Awesome-LLMOps) (5.994★) | Chimeraforge'un bulunduğu tablo | öneri başına ayrı PR, önce eski önerileri ara, alfabetik sıra, rozet betiği | etkin |
+| [WangRongsheng/awesome-LLM-resources](https://github.com/WangRongsheng/awesome-LLM-resources) (9.232★) | "How Much VRAM" kaydının bölümü | yazılı kural yok | etkin |
+| [InftyAI/Awesome-LLMOps](https://github.com/InftyAI/Awesome-LLMOps) (278★) | araçlar | "Project Request" issue'su | etkin |
+| [msb-msb/awesome-local-ai](https://github.com/msb-msb/awesome-local-ai) (351★) | hesaplayıcı satırı | yerelde çalışan, açık kaynak, kayıtsız; açıklama 100 karakterin altında | listenin sahibi kendi hesaplayıcısını öne çıkarıyor; düşük öncelik |
+
+Kayıt metni (100 karakterin altında):
+
+> [LLMScale](https://llmscale.app/) - Open-source VRAM and speed calculator that reads any model's config.json
+
+Öneri açıklaması:
+
+> Adds LLMScale, a free, open-source (AGPL-3.0) calculator that runs in the browser. It estimates weights, KV cache and vLLM overhead from a model's config.json. The method and the measured errors are at https://llmscale.app/methodology.html. I am the author.
+
+Şimdilik önerilmeyenler: Hannibal046/Awesome-LLM ve janhq/awesome-local-ai (durgun), xlite-dev/Awesome-LLM-Inference
+(makale listesi), sihyeong/Awesome-LLM-Inference-Engine (yalnız motorlar), vince-lam/awesome-local-llms (yıldıza göre sıralı).

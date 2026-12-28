@@ -90,7 +90,7 @@ const tr: PageText = {
     },
     title: (name) => `${name}: Hangi LLM'ler Sığar?`,
     description: ({ name, usable, models, bf16, int4 }) =>
-      `${name} (${usable}) hangi LLM'leri çalıştırır: ${models} modelin ${int4}'ü INT4'te, ${bf16}'sı BF16'da sığar; kullanıcı ve maks context.`,
+      `${name} (${usable}) hangi LLM'leri çalıştırır: ${models} modelden ${int4} tanesi INT4, ${bf16} tanesi BF16 ile sığar; kullanıcı ve maks. context.`,
     h1: (name) => `${name}: hangi LLM'ler sığar?`,
     doesNotFit: " (sığmaz)",
     thModel: "Model",

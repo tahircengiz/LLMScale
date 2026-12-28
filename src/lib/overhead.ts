@@ -104,9 +104,9 @@ export interface GpuOverhead {
 
 /** What the runtime keeps beyond the weights before its per-sequence buffers:
  *  measured 0.06 to 0.2 GiB. */
-const RUNTIME_GIB = 0.15;
+export const RUNTIME_GIB = 0.15;
 /** Bytes per sequence per vocabulary entry the runtime keeps for sampling. */
-const SAMPLER_BYTES = 4;
+export const SAMPLER_BYTES = 4;
 /** Bytes per logit of the profiling pass's sampler run: one per sequence, kept in
  *  16-bit, since the dummy batch asks for no top-k, top-p or logprobs
  *  (gpu/model_runner.py, _dummy_sampler_run; gpu/sample/sampler.py). */
@@ -116,7 +116,7 @@ const LOGIT_BYTES = 2;
 export const COMM_GIB = 0.5;
 /** Bytes a token holds in the feed-forward block at the profiling peak, per
  *  element of its width. */
-const FORWARD_BYTES = 8;
+export const FORWARD_BYTES = 8;
 /** CUDA graphs: a fixed part, and at a 512-sequence capture a further part plus
  *  bytes per layer per hidden unit, both growing with the largest capture. */
 const GRAPH_BASE_GIB = 0.07;
@@ -131,7 +131,7 @@ const GRAPH_BYTES_PER_LAYER_HIDDEN = 2048;
  *  (scripts/fixtures/vllm/): Qwen2.5-VL-3B, one 65,536-patch video, 1.97 GiB more;
  *  Gemma 3 4B, eight 4,096-patch images, 0.70 GiB more. 24 bytes, their least-squares
  *  fit, lands within 0.15 GiB of both. */
-const VISION_BYTES = 24;
+export const VISION_BYTES = 24;
 
 /** What the encoder's profiling pass adds on one GPU, in bytes. The budget is the
  *  larger of max_num_batched_tokens and one item, filled with whole items. */

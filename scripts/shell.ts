@@ -105,7 +105,10 @@ export interface PageSpec {
    *  otherwise: its hreflang links, language menu and offer list these. */
   langs?: readonly Lang[];
   file: string;
-  /** The part of the site it belongs to; a page of none is named by its h1. */
+  /** A name short enough for the phone menu's bar. */
+  label?: string;
+  /** The part of the site it belongs to; a page of none is named by its `label`,
+   *  or by its h1. */
   section?: Section;
   title: string;
   description: string;
@@ -210,7 +213,7 @@ ${ld}
 </head>
 <body>
 ${appNote(frame)}
-${appHeader(frame, p.section === "feed" ? "news" : null, p.section ? c[p.section] : p.h1)}
+${appHeader(frame, p.section === "feed" ? "news" : null, p.section ? c[p.section] : p.label ?? p.h1)}
 <main class="fmain">
 ${main}
 </main>
