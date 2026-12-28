@@ -1,7 +1,9 @@
 // When a built page last changed: the newest commit touching any file it is made
 // from — the files its generator names and everything those import. The page's
 // structured data carries it as dateModified, and sitemap.ts reads it back from
-// there as <lastmod>, so the two cannot disagree.
+// there as <lastmod>, so the two cannot disagree. This is the date of a page whose
+// words changed; one that still says what the live site says keeps the date it has
+// there (pageDates.ts).
 //
 // Commit dates, never the build's: the site is rebuilt for every news post, and
 // a date that moves on every build says nothing (search engines learn to ignore
