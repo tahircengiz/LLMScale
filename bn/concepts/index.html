@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LLM মেমরি কীভাবে কাজ করে: KV ক্যাশ, GQA, কোয়ান্টাইজেশন</title>
-<meta name="description" content="যেসব ধারণা ঠিক করে একটি LLM-এর কত GPU মেমরি লাগে — KV ক্যাশ, গ্রুপড-কোয়েরি অ্যাটেনশন ও latent attention, কোয়ান্টাইজেশন — বাস্তব মডেল ও হিসাব করা সংখ্যা দিয়ে ব্যাখ্যা করা।">
+<meta name="description" content="LLM GPU মেমরির মূল ধারণা — KV ক্যাশ, GQA/MLA, MoE, কোয়ান্টাইজেশন — বাস্তব মডেল ও হিসাব করা সংখ্যা দিয়ে।">
 <link rel="canonical" href="https://llmscale.app/bn/concepts/">
 <link rel="alternate" hreflang="en" href="https://llmscale.app/concepts/">
 <link rel="alternate" hreflang="tr" href="https://llmscale.app/tr/concepts/">
@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="article">
 <meta property="og:title" content="LLM মেমরি কীভাবে কাজ করে">
-<meta property="og:description" content="যেসব ধারণা ঠিক করে একটি LLM-এর কত GPU মেমরি লাগে — KV ক্যাশ, গ্রুপড-কোয়েরি অ্যাটেনশন ও latent attention, কোয়ান্টাইজেশন — বাস্তব মডেল ও হিসাব করা সংখ্যা দিয়ে ব্যাখ্যা করা।">
+<meta property="og:description" content="LLM GPU মেমরির মূল ধারণা — KV ক্যাশ, GQA/MLA, MoE, কোয়ান্টাইজেশন — বাস্তব মডেল ও হিসাব করা সংখ্যা দিয়ে।">
 <meta property="og:site_name" content="LLMScale">
 <meta property="og:image" content="https://llmscale.app/og.png">
 <meta property="og:locale" content="bn_BD">
@@ -44,12 +44,12 @@
 <meta property="og:locale:alternate" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="LLM মেমরি কীভাবে কাজ করে">
-<meta name="twitter:description" content="যেসব ধারণা ঠিক করে একটি LLM-এর কত GPU মেমরি লাগে — KV ক্যাশ, গ্রুপড-কোয়েরি অ্যাটেনশন ও latent attention, কোয়ান্টাইজেশন — বাস্তব মডেল ও হিসাব করা সংখ্যা দিয়ে ব্যাখ্যা করা।">
+<meta name="twitter:description" content="LLM GPU মেমরির মূল ধারণা — KV ক্যাশ, GQA/MLA, MoE, কোয়ান্টাইজেশন — বাস্তব মডেল ও হিসাব করা সংখ্যা দিয়ে।">
 <meta name="twitter:image" content="https://llmscale.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="LLMScale: how much VRAM does your LLM actually need? Weights, KV cache and context, measured against the GPU you have.">
-<meta name="twitter:image:alt" content="LLMScale: how much VRAM does your LLM actually need? Weights, KV cache and context, measured against the GPU you have.">
+<meta property="og:image:alt" content="LLMScale: আপনার LLM-এর আসলে কতটা VRAM দরকার? ওয়েট, KV ক্যাশ ও কনটেক্সট, আপনার GPU-এর বিপরীতে হিসাব করা।">
+<meta name="twitter:image:alt" content="LLMScale: আপনার LLM-এর আসলে কতটা VRAM দরকার? ওয়েট, KV ক্যাশ ও কনটেক্সট, আপনার GPU-এর বিপরীতে হিসাব করা।">
 <script>try{var m=localStorage.getItem("theme");if(m!=="dark"&&m!=="light"&&m!=="glass")m=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"glass";if(m!=="dark")document.documentElement.classList.add(m)}catch(e){}try{if(localStorage.getItem("ainote")==="off")document.documentElement.classList.add("ainote-off")}catch(e){}</script>
 <script defer src="https://stats.delix.dev/u.js" data-website-id="22ee565e-f235-43fe-bd5e-3b693cbf86ca" data-domains="llmscale.app"></script>
 <style>:root{color-scheme:dark;--ink-950:#0e1013;--ink-900:#16181d;--ink-850:#1d2026;--ink-800:#262a31;--ink-700:#353a44;--c-white:#fff;--fg:#e4e7ec;--slate-300:#c1c6cf;--slate-400:#a1a7b2;--slate-500:#8a919d;--brand-400:#7eaaff;--brand-500:#4d8bff;--brand-600:#1f63e6;--accent-400:#29c48a;--accent-500:#3dc28c;--bad-c:#f26b6b;--onbrand:#fff;--bg:var(--ink-950);--card:var(--ink-900);--inset:var(--ink-850);--line:color-mix(in oklab,var(--c-white) 10%,transparent);--text:var(--fg);--muted:var(--slate-300);--faint:var(--slate-400);--brand:var(--brand-400);--button:var(--brand-600);--good:var(--accent-400);--bad:var(--bad-c)}
@@ -199,7 +199,7 @@ pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
 @media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://llmscale.app/bn/"},{"@type":"ListItem","position":2,"name":"ধারণা","item":"https://llmscale.app/bn/concepts/"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"LLM মেমরি কীভাবে কাজ করে","inLanguage":"bn","url":"https://llmscale.app/bn/concepts/","hasPart":[{"@type":"TechArticle","headline":"KV ক্যাশের আকার: সূত্র, বাস্তব মডেল দিয়ে","url":"https://llmscale.app/bn/concepts/kv-cache.html"},{"@type":"TechArticle","headline":"GQA, MQA ও MLA: অ্যাটেনশন কীভাবে KV ক্যাশ নির্ধারণ করে","url":"https://llmscale.app/bn/concepts/gqa-mqa-mla.html"},{"@type":"TechArticle","headline":"কোয়ান্টাইজেশন ও VRAM: BF16, FP8, INT8 ও INT4","url":"https://llmscale.app/bn/concepts/quantization.html"},{"@type":"TechArticle","headline":"প্রিফিল বনাম ডিকোড: LLM ইনফারেন্সে দুটি আলাদা বাধা কেন থাকে","url":"https://llmscale.app/bn/concepts/prefill-vs-decode.html"},{"@type":"TechArticle","headline":"Mixture of Experts (MoE): VRAM মোট প্যারামিটার আর গতি সক্রিয় প্যারামিটার অনুসরণ করে কেন","url":"https://llmscale.app/bn/concepts/moe.html"},{"@type":"TechArticle","headline":"পূর্ণ ফাইন-টিউনিং, LoRA ও QLoRA: ট্রেনিং VRAM কোথায় খরচ হয়","url":"https://llmscale.app/bn/concepts/lora-qlora.html"}],"dateModified":"2026-12-28T15:30:53Z"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"LLM মেমরি কীভাবে কাজ করে","inLanguage":"bn","url":"https://llmscale.app/bn/concepts/","hasPart":[{"@type":"TechArticle","headline":"KV ক্যাশের আকার: সূত্র, বাস্তব মডেল দিয়ে","url":"https://llmscale.app/bn/concepts/kv-cache.html"},{"@type":"TechArticle","headline":"GQA, MQA ও MLA: অ্যাটেনশন কীভাবে KV ক্যাশ নির্ধারণ করে","url":"https://llmscale.app/bn/concepts/gqa-mqa-mla.html"},{"@type":"TechArticle","headline":"কোয়ান্টাইজেশন ও VRAM: BF16, FP8, INT8 ও INT4","url":"https://llmscale.app/bn/concepts/quantization.html"},{"@type":"TechArticle","headline":"প্রিফিল বনাম ডিকোড: LLM ইনফারেন্সে দুটি আলাদা বাধা কেন থাকে","url":"https://llmscale.app/bn/concepts/prefill-vs-decode.html"},{"@type":"TechArticle","headline":"Mixture of Experts (MoE): VRAM মোট প্যারামিটার আর গতি সক্রিয় প্যারামিটার অনুসরণ করে কেন","url":"https://llmscale.app/bn/concepts/moe.html"},{"@type":"TechArticle","headline":"পূর্ণ ফাইন-টিউনিং, LoRA ও QLoRA: ট্রেনিং VRAM কোথায় খরচ হয়","url":"https://llmscale.app/bn/concepts/lora-qlora.html"}],"dateModified":"2026-12-28T22:24:29+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="AI বিজ্ঞপ্তি"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>এই সাইটের ডেটা, হিসাব ও অনুবাদ AI-এর সাহায্যে তৈরি করা হয়েছে এবং এতে ভুল থাকতে পারে। গুরুত্বপূর্ণ সিদ্ধান্ত নেওয়ার আগে অন্য একটি উৎস থেকে যাচাই করুন। <a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(bn)%3A%20%2Fbn%2Fconcepts%2F" rel="noreferrer">সংশোধনের প্রস্তাব দিন</a></p><button type="button" aria-label="বিজ্ঞপ্তি বন্ধ করুন"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>

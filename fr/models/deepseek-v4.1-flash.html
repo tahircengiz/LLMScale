@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Besoins en VRAM de DeepSeek V4.1 Flash | LLMScale</title>
-<meta name="description" content="DeepSeek V4.1 Flash demande 1031,6 GiB de mémoire GPU en BF16 et 277,7 GiB en INT4 pour un utilisateur avec un contexte de 8k. Mémoire par précision et par contexte, les GPU qui le contiennent, les utilisateurs simultanés et la mémoire pour le fine-tuning.">
+<meta name="description" content="VRAM de DeepSeek V4.1 Flash (8k) : 1031,6 GiB (BF16), 277,7 GiB (INT4). Mémoire par précision, GPU compatibles, utilisateurs et fine-tuning.">
 <link rel="canonical" href="https://llmscale.app/fr/models/deepseek-v4.1-flash.html">
 <link rel="alternate" hreflang="en" href="https://llmscale.app/models/deepseek-v4.1-flash.html">
 <link rel="alternate" hreflang="tr" href="https://llmscale.app/tr/models/deepseek-v4.1-flash.html">
@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="article">
 <meta property="og:title" content="DeepSeek V4.1 Flash : combien de VRAM lui faut-il ?">
-<meta property="og:description" content="DeepSeek V4.1 Flash demande 1031,6 GiB de mémoire GPU en BF16 et 277,7 GiB en INT4 pour un utilisateur avec un contexte de 8k. Mémoire par précision et par contexte, les GPU qui le contiennent, les utilisateurs simultanés et la mémoire pour le fine-tuning.">
+<meta property="og:description" content="VRAM de DeepSeek V4.1 Flash (8k) : 1031,6 GiB (BF16), 277,7 GiB (INT4). Mémoire par précision, GPU compatibles, utilisateurs et fine-tuning.">
 <meta property="og:site_name" content="LLMScale">
 <meta property="og:image" content="https://llmscale.app/og.png">
 <meta property="og:locale" content="fr_FR">
@@ -44,12 +44,12 @@
 <meta property="og:locale:alternate" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="DeepSeek V4.1 Flash : combien de VRAM lui faut-il ?">
-<meta name="twitter:description" content="DeepSeek V4.1 Flash demande 1031,6 GiB de mémoire GPU en BF16 et 277,7 GiB en INT4 pour un utilisateur avec un contexte de 8k. Mémoire par précision et par contexte, les GPU qui le contiennent, les utilisateurs simultanés et la mémoire pour le fine-tuning.">
+<meta name="twitter:description" content="VRAM de DeepSeek V4.1 Flash (8k) : 1031,6 GiB (BF16), 277,7 GiB (INT4). Mémoire par précision, GPU compatibles, utilisateurs et fine-tuning.">
 <meta name="twitter:image" content="https://llmscale.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="LLMScale: how much VRAM does your LLM actually need? Weights, KV cache and context, measured against the GPU you have.">
-<meta name="twitter:image:alt" content="LLMScale: how much VRAM does your LLM actually need? Weights, KV cache and context, measured against the GPU you have.">
+<meta property="og:image:alt" content="LLMScale : combien de VRAM faut-il vraiment à votre LLM ? Poids, cache KV et contexte, mesurés face à votre GPU.">
+<meta name="twitter:image:alt" content="LLMScale : combien de VRAM faut-il vraiment à votre LLM ? Poids, cache KV et contexte, mesurés face à votre GPU.">
 <script>try{var m=localStorage.getItem("theme");if(m!=="dark"&&m!=="light"&&m!=="glass")m=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"glass";if(m!=="dark")document.documentElement.classList.add(m)}catch(e){}try{if(localStorage.getItem("ainote")==="off")document.documentElement.classList.add("ainote-off")}catch(e){}</script>
 <script defer src="https://stats.delix.dev/u.js" data-website-id="22ee565e-f235-43fe-bd5e-3b693cbf86ca" data-domains="llmscale.app"></script>
 <style>:root{color-scheme:dark;--ink-950:#0e1013;--ink-900:#16181d;--ink-850:#1d2026;--ink-800:#262a31;--ink-700:#353a44;--c-white:#fff;--fg:#e4e7ec;--slate-300:#c1c6cf;--slate-400:#a1a7b2;--slate-500:#8a919d;--brand-400:#7eaaff;--brand-500:#4d8bff;--brand-600:#1f63e6;--accent-400:#29c48a;--accent-500:#3dc28c;--bad-c:#f26b6b;--onbrand:#fff;--bg:var(--ink-950);--card:var(--ink-900);--inset:var(--ink-850);--line:color-mix(in oklab,var(--c-white) 10%,transparent);--text:var(--fg);--muted:var(--slate-300);--faint:var(--slate-400);--brand:var(--brand-400);--button:var(--brand-600);--good:var(--accent-400);--bad:var(--bad-c)}
@@ -199,7 +199,7 @@ pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
 @media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://llmscale.app/fr/"},{"@type":"ListItem","position":2,"name":"Modèles","item":"https://llmscale.app/fr/models/"},{"@type":"ListItem","position":3,"name":"DeepSeek V4.1 Flash","item":"https://llmscale.app/fr/models/deepseek-v4.1-flash.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"DeepSeek V4.1 Flash : combien de VRAM lui faut-il ?","inLanguage":"fr","url":"https://llmscale.app/fr/models/deepseek-v4.1-flash.html","about":"DeepSeek V4.1 Flash","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://llmscale.app/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-23T16:18:37+03:00"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"DeepSeek V4.1 Flash : combien de VRAM lui faut-il ?","description":"VRAM de DeepSeek V4.1 Flash (8k) : 1031,6 GiB (BF16), 277,7 GiB (INT4). Mémoire par précision, GPU compatibles, utilisateurs et fine-tuning.","inLanguage":"fr","url":"https://llmscale.app/fr/models/deepseek-v4.1-flash.html","mainEntityOfPage":"https://llmscale.app/fr/models/deepseek-v4.1-flash.html","image":{"@type":"ImageObject","url":"https://llmscale.app/og.png","width":1200,"height":630},"about":"DeepSeek V4.1 Flash","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://llmscale.app/"},"publisher":{"@type":"Organization","name":"LLMScale","url":"https://llmscale.app/","logo":{"@type":"ImageObject","url":"https://llmscale.app/apple-touch-icon.png","width":180,"height":180}},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-28T22:24:29+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="Avis sur l'IA"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>Les données, calculs et traductions de ce site ont été préparés avec l'aide de l'IA et peuvent contenir des erreurs. Avant toute décision importante, vérifiez auprès d'une autre source. <a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(fr)%3A%20%2Ffr%2Fmodels%2Fdeepseek-v4.1-flash.html" rel="noreferrer">Proposer une correction</a></p><button type="button" aria-label="Fermer l'avis"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>
