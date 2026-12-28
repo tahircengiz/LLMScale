@@ -10,7 +10,7 @@ Every figure comes from one engine. Weights are parameters × bytes per paramete
 - [Compare LLMs Side by Side — Specs & Task Fit](https://llmscale.app/compare.html): Compare 2–4 Hugging Face LLMs side by side: parameters, context, quantization, capabilities and per-task fit — see which model is better for which use, from live Hugging Face data.
 - [Fine-Tuning VRAM Calculator — LoRA, QLoRA & Full](https://llmscale.app/train.html): Work out the GPU memory a fine-tune needs: LoRA, QLoRA or full. Gradients, optimizer state and the activations kept for the backward pass, with the GPUs that fit. Validated against the ZeRO and QLoRA papers.
 - [GPU Specs Compared — VRAM, Bandwidth, TFLOPS](https://llmscale.app/gpu-compare.html): Compare 2–4 GPUs side by side from their datasheets: architecture, memory type and bandwidth, dense BF16, FP8 and FP4 TFLOPS, power, NVLink and form factor — consumer and data-center cards, Apple Silicon and AI PCs.
-- [LLM 101 — how an LLM works, visualized](https://llmscale.app/learn.html): An interactive, animated walkthrough of how a large language model turns a sentence into the next word — tokenization, embeddings, attention, layers and sampling, as a 3D neural constellation.
+- [LLM 101 — Interactive LLM Inference Lab](https://llmscale.app/learn.html): An interactive LLM inference lab powered by real model configs and GPU datasheets: embeddings, causal attention and GQA/MLA KV cache, MoE routing, prefill vs decode roofline, sampling, and quantization.
 - [LLM Anatomy — Parameters, Precision & KV Cache](https://llmscale.app/anatomy.html): A visual X-ray of any Hugging Face model: where its parameters go (embeddings / attention / experts), its weight size at each precision, architecture, GQA and KV-cache growth — from live Hugging Face data.
 - [LLM Capacity Plan — GPUs for Your Load](https://llmscale.app/plan.html): How many GPUs a load takes: requests per second, prompt and reply lengths, and time-to-first-token and per-token targets in; replicas, tensor parallelism and GPU count out, from vLLM's own memory and the GPUs' bandwidth and tensor throughput.
 - [LLM config.json Explained — Plain Language](https://llmscale.app/config.html): Read any Hugging Face model's config.json in plain language: layers, attention heads, GQA and MLA, experts, context and RoPE scaling, quantization — each answer tied to the lines of the real file.
@@ -23,9 +23,12 @@ Every figure comes from one engine. Weights are parameters × bytes per paramete
 
 Overview: https://llmscale.app/concepts/
 
+- [Full Fine-Tuning vs LoRA vs QLoRA: VRAM Guide](https://llmscale.app/concepts/lora-qlora.html): Why full fine-tuning needs 16 bytes per parameter, how LoRA and QLoRA cut optimizer state, and why activations still scale with sequence length.
 - [GQA, MQA and MLA: Attention and KV Cache Size](https://llmscale.app/concepts/gqa-mqa-mla.html): How multi-head, multi-query, grouped-query and multi-head latent attention change an LLM's KV cache, with Llama 3.3 70B Instruct and DeepSeek V3 worked through and 10 models side by side.
 - [KV Cache Size: Formula and Examples](https://llmscale.app/concepts/kv-cache.html): How big an LLM's KV cache gets: the formula, a worked example with Llama 3.1 8B Instruct, per-token figures for popular models, and what concurrency, FP8 and grouped-query attention do to it.
 - [LLM Quantization and VRAM: BF16, FP8, INT4](https://llmscale.app/concepts/quantization.html): How much GPU memory BF16, FP8, INT8 and INT4 weights take for 8B to 405B models, what AWQ, GPTQ, GGUF, MXFP4 and NF4 are, and why quantizing weights leaves the KV cache as it is.
+- [Mixture of Experts (MoE): VRAM vs Active Params](https://llmscale.app/concepts/moe.html): Why MoE models like Qwen3 30B A3B need VRAM for all experts while decoding like a small model — and why large batches touch nearly every expert.
+- [Prefill vs Decode: Compute and Memory in LLMs](https://llmscale.app/concepts/prefill-vs-decode.html): Why reading a prompt is compute-bound while generating tokens hits the memory bandwidth wall, with Llama 3.1 8B Instruct worked through on H100 and unified-memory hardware.
 
 ## Models
 
