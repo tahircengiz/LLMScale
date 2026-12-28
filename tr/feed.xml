@@ -2,151 +2,151 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
 <title>LLMScale — LLM Akışı</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/</link>
-<atom:link href="https://tahircengiz.github.io/LLMScale/tr/feed.xml" rel="self" type="application/rss+xml"/>
+<link>https://llmscale.app/tr/feed/</link>
+<atom:link href="https://llmscale.app/tr/feed.xml" rel="self" type="application/rss+xml"/>
 <description>Yeni açık LLM'ler, servis motorları ve GPU'lar üzerine kaynaklı kısa postlar; her yeni model için BF16, FP8 ve INT4'te gereken GPU belleğiyle.</description>
 <language>tr</language>
 <lastBuildDate>Sat, 21 Nov 2026 16:45:41 GMT</lastBuildDate>
 <item>
 <title>vLLM v0.34.0 yayımlandı</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-11-21-vllm-v0-34-0-release.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-11-21-vllm-v0-34-0-release.html</guid>
+<link>https://llmscale.app/tr/feed/2026-11-21-vllm-v0-34-0-release.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-11-21-vllm-v0-34-0-release.html</guid>
 <pubDate>Sat, 21 Nov 2026 16:45:41 GMT</pubDate>
 <category>Sürüm</category>
 <description>&lt;p&gt;vLLM projesi, 16 Kasım 2026 tarihli v0.34.0 sürümünü GitHub'da yayımladı. Elimizdeki metinde yalnızca sürüm etiketi var, sürüm notu yok. Bu yüzden bu sürümdeki değişiklikleri burada aktaramıyoruz.&lt;/p&gt;&lt;p&gt;vLLM yaygın kullanılan bir serving motoru. Production'da kullanıyorsanız güncellemeden önce sürüm notlarının tamamını okuyun. Ardından kendi modelleriniz ve GPU'larınızla bellek kullanımını, KV cache davranışını ve throughput'u yeniden ölçün.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://github.com/vllm-project/vllm/releases/tag/v0.34.0"&gt;GitHub&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>AMD Loom Radeon 9700 desteği ekledi, llama.cpp'ye göre ortalama %42 hız bildiriyor</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-11-21-amd-loom-radeon-9700-support.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-11-21-amd-loom-radeon-9700-support.html</guid>
+<link>https://llmscale.app/tr/feed/2026-11-21-amd-loom-radeon-9700-support.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-11-21-amd-loom-radeon-9700-support.html</guid>
 <pubDate>Sat, 21 Nov 2026 16:44:12 GMT</pubDate>
 <category>Araç</category>
 <description>&lt;p&gt;AMD Loom, kendi runtime'ı, kernel derleyicisi ve sunucusu olan deneysel bir inference yığını. Artık Radeon 9700'ü de destekliyor. Geliştirici, 32 GB VRAM'e sığan 48 Q4_K_M modelde prefill ve decode için llama.cpp'ye göre ortalama %42 hızlanma bildiriyor. Kıyas, llama.cpp'nin ROCm ve Vulkan sonuçlarından iyi olanıyla yapılmış.&lt;/p&gt;&lt;p&gt;Kazanç modele göre değişiyor: Qwen3-Coder-30B-A3B decode'da 157'ye karşı 54,8 tok/s, Qwen2.5-7B ise 118'e karşı 116 tok/s. Kernel'leri kodlama ajanları üretmiş. Rakamlar geliştiricinin kendi ölçümleri.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://github.com/loom-fun/loom-skills"&gt;GitHub&lt;/a&gt; · &lt;a href="https://reddit.com/r/LocalLLaMA/comments/1xxuzgg/amd_loom_fun_added_radeon_9700_support_over_the"&gt;Reddit r/LocalLLaMA&lt;/a&gt; · &lt;a href="https://github.com/ROCm/hrx-system"&gt;GitHub&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>Microsoft, cihaz üstü kullanım için 32K context'li 2,3B Aion 1.0 Instruct'ı yayımladı</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-11-21-microsoft-aion-instruct-2b-release.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-11-21-microsoft-aion-instruct-2b-release.html</guid>
+<link>https://llmscale.app/tr/feed/2026-11-21-microsoft-aion-instruct-2b-release.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-11-21-microsoft-aion-instruct-2b-release.html</guid>
 <pubDate>Sat, 21 Nov 2026 16:41:28 GMT</pubDate>
 <category>Model</category>
 <description>&lt;p&gt;Microsoft, 32K context ve sekiz dil destekleyen, MIT lisanslı 2,3B parametreli Aion 1.0 Instruct'ı yayımladı. Modelin optimize edilmiş bir sürümü Ocak 2027 sonuna kadar Windows'un yerleşik SLM'i olacak. Önce BF16 ağırlıklar geldi, quantized sürümler ardından gelecek.&lt;/p&gt;&lt;p&gt;LLMScale tahminine göre tek kullanıcı ve 8K context için BF16'da 6,44 GiB, INT4'te 3,87 GiB gerekiyor; bu RTX 3060'a sığıyor. 28 katmanın yalnızca 7'si tam attention kullanıyor. Kalanlar 2048 token'lık kayan pencereyle çalışıyor, bu da uzun context'te KV cache'i küçük tutuyor.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://huggingface.co/microsoft/Aion-1.0-Instruct-2.3B"&gt;Hugging Face&lt;/a&gt; · &lt;a href="https://github.com/microsoft/Aion-Instruct-Preview-Sample"&gt;GitHub&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>vLLM, döngülü 26B MoE modeli Inkling 2 Mini'ye ilk gün desteği verdi</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-11-21-vllm-inkling-2-mini-looped-moe.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-11-21-vllm-inkling-2-mini-looped-moe.html</guid>
+<link>https://llmscale.app/tr/feed/2026-11-21-vllm-inkling-2-mini-looped-moe.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-11-21-vllm-inkling-2-mini-looped-moe.html</guid>
 <pubDate>Sat, 21 Nov 2026 16:39:59 GMT</pubDate>
 <category>Araç</category>
 <description>&lt;p&gt;vLLM, Thinking Machines'in Inkling 2 Mini modelini Blackwell, Hopper ve DGX Spark üzerinde ilk günden destekliyor. Toplam 26B, aktif 3,5B parametreli ve 1M token context'e kadar çıkan multimodal MoE, ortadaki 12 katmanı token başına paylaşılan ağırlıklarla üç kez çalıştırıyor. Her geçişin ayrı KV cache'i var: 24 katman, 48 KV cache.&lt;/p&gt;&lt;p&gt;Ek geçişlerin maliyeti ağırlıkta değil cache'te. Tek GB200'de 4K context'te değişken döngülü araştırma checkpoint'i 1 geçişle 352K, 3 geçişle 175K, cache paylaşan 3 geçişle 194K token KV cache tutuyor.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://vllm.ai/blog/2026-11-20-inkling2-mini"&gt;vLLM&lt;/a&gt; · &lt;a href="https://huggingface.co/thinkingmachines/Inkling-2-Mini"&gt;Hugging Face&lt;/a&gt; · &lt;a href="https://huggingface.co/thinkingmachines/TML-d24-varloop-research"&gt;Hugging Face&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>inclusionAI, 25B aktif parametreli 560B hybrid-linear MoE Ling-3.1-flash'ı yayınladı</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-inclusionai-ling-3-1-flash-moe.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-inclusionai-ling-3-1-flash-moe.html</guid>
+<link>https://llmscale.app/tr/feed/2026-10-20-inclusionai-ling-3-1-flash-moe.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-10-20-inclusionai-ling-3-1-flash-moe.html</guid>
 <pubDate>Tue, 20 Oct 2026 05:42:40 GMT</pubDate>
 <category>Model</category>
 <description>&lt;p&gt;inclusionAI, toplam 560B ve token başına 25B aktif parametreye sahip, 1M token context desteği belirtilen hybrid-linear MoE modeli Ling-3.1-flash'ı yayınladı. 72 katmanın 63'ü KDA, 9'u Gated MLA. Bu yüzden klasik KV cache tutan katman sayısı az.&lt;/p&gt;&lt;p&gt;LLMScale tahminleri, tek kullanıcı ve 8K context için: FP8'de 530,3 GiB (4× B200), INT4'te 284,1 GiB (512GB M3 Ultra'ya sığıyor). Model kartındaki SGLang tarifi 8× H200 ya da 4× GB300 kullanıyor. vLLM için ayrı bir branch gerekiyor.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://huggingface.co/inclusionAI/Ling-3.1-flash"&gt;Hugging Face&lt;/a&gt; · &lt;a href="https://github.com/vllm-project/vllm.git"&gt;GitHub&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>Liquid AI, 2B aktif parametreli ve 131K context'li 24B MoE LFM2.5-24B-A2B'yi yayımladı</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-liquid-ai-lfm2-5-24b-a2b.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-liquid-ai-lfm2-5-24b-a2b.html</guid>
+<link>https://llmscale.app/tr/feed/2026-10-20-liquid-ai-lfm2-5-24b-a2b.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-10-20-liquid-ai-lfm2-5-24b-a2b.html</guid>
 <pubDate>Tue, 20 Oct 2026 05:42:15 GMT</pubDate>
 <category>Model</category>
 <description>&lt;p&gt;Liquid AI, açık ağırlıklı LFM2.5-24B-A2B'yi yayımladı. Model 24B parametreli bir reasoning MoE; token başına yaklaşık 2B parametre aktif ve top-4 yönlendirmeli 64 expert içeriyor. Context 32.768'den 131.072 token'a çıktı. Mimari, gated kısa konvolüsyonları GQA ile birleştiriyor. Liquid, Apple M5 Max'te saniyede 184 token decode hızı bildiriyor.&lt;/p&gt;&lt;p&gt;LLMScale tahmini, 8.192 token context'te tek kullanıcı için: BF16'da 46,07 GiB (RTX PRO 5000 72GB), FP8'de 23,99 GiB (RTX 5090), INT4'te 13,64 GiB (RTX 4060 Ti 16GB).&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://liquid.ai/blog/lfm2-5-24b-a2b"&gt;Liquid AI&lt;/a&gt; · &lt;a href="https://huggingface.co/LiquidAI/LFM2.5-24B-A2B"&gt;Hugging Face&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>NVIDIA, 120B-A12B multimodal MoE modeli Nemotron 3.5 Super VL'i NVFP4 ile yayımladı</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-nvidia-nemotron-3-5-super-vl.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-nvidia-nemotron-3-5-super-vl.html</guid>
+<link>https://llmscale.app/tr/feed/2026-10-20-nvidia-nemotron-3-5-super-vl.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-10-20-nvidia-nemotron-3-5-super-vl.html</guid>
 <pubDate>Tue, 20 Oct 2026 05:39:42 GMT</pubDate>
 <category>Model</category>
 <description>&lt;p&gt;NVIDIA, 120B parametreli ve token başına 12B parametre aktive eden açık multimodal MoE modeli Nemotron 3.5 Super VL'i yayımladı. Metin, görsel, doküman ve video tek modelde ele alınıyor. Checkpoint NVFP4: Blackwell'de 4 bit ağırlık ve aktivasyon, diğer GPU'larda 4 bit ağırlık ve 16 bit aktivasyon.&lt;/p&gt;&lt;p&gt;Token başına yalnızca 12B çalışsa da 120B ağırlığın tamamı belleğe sığmalı. NVIDIA, LiLiCorr speculative decoding ile DGX Spark'ta token üretiminin 2,3 kata kadar hızlandığını söylüyor.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://developer.nvidia.com/blog/nvidia-nemotron-3-5-super-vl-powers-specialized-agents-with-multimodal-reasoning"&gt;NVIDIA Developer Blog&lt;/a&gt; · &lt;a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4"&gt;Hugging Face&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>vLLM, 816B-A42B MoE ve 1M context'li Muse Spark Open'a ilk gün desteği verdi</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-vllm-day-zero-muse-spark-open.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-vllm-day-zero-muse-spark-open.html</guid>
+<link>https://llmscale.app/tr/feed/2026-10-20-vllm-day-zero-muse-spark-open.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-10-20-vllm-day-zero-muse-spark-open.html</guid>
 <pubDate>Tue, 20 Oct 2026 05:39:30 GMT</pubDate>
 <category>Sürüm</category>
 <description>&lt;p&gt;vLLM, Meta'nın açık ağırlıklı MoE modeli Muse Spark Open'ı ilk günden destekliyor: toplam 816B, token başına 42B aktif parametre ve 1M token context. Ağırlıklar BF16 ve NVFP4 olarak, AMD'nin MXFP4 sürümüyle birlikte yayımlandı.&lt;/p&gt;&lt;p&gt;62 katmanın 46'sı 2048 token'lık sliding window kullandığından 1M token'da KV cache, tamamı full attention olan bir modelin dörtte birini biraz aşıyor. Örnek kurulum NVFP4'ü TP8 ve expert parallelism ile, speculative decoding için DSpark draft modeliyle sunuyor.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://vllm.ai/blog/2026-10-15-muse-spark-open"&gt;vLLM&lt;/a&gt; · &lt;a href="https://github.com/vllm-project/vllm/pull/61879"&gt;GitHub&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>NVIDIA, 256K context'li looped model Nemotron-Labs-Dory1.0-4B'yi yayımladı</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-nvidia-nemotron-dory-looped-4b.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-nvidia-nemotron-dory-looped-4b.html</guid>
+<link>https://llmscale.app/tr/feed/2026-10-20-nvidia-nemotron-dory-looped-4b.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-10-20-nvidia-nemotron-dory-looped-4b.html</guid>
 <pubDate>Tue, 20 Oct 2026 05:39:10 GMT</pubDate>
 <category>Model</category>
 <description>&lt;p&gt;NVIDIA, açık 4B'lik looped model Nemotron-Labs-Dory1.0-4B'yi yayımladı. Paylaşılan 20 katmanlı blok, 8 katmanlı giriş ve çıkış blokları arasında çıkarım sırasında tekrarlanır; SWE-bench Verified 1 döngüde 50,3'ten 4 döngüde 61,8'e çıkar. Sliding-window ve full attention katmanlarıyla 256K context sunar.&lt;/p&gt;&lt;p&gt;Per-loop modda KV cache her döngüyle büyür; last-loop modu onu tek döngü boyutunda tutar. LLMScale tahmini 8K context'te tek kullanıcı için BF16'da 11,12 GiB, FP8'de 8,05 GiB, INT4'te 6,60 GiB. vLLM desteği henüz açık bir PR'da.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-BF16"&gt;Hugging Face&lt;/a&gt; · &lt;a href="https://github.com/vllm-project/vllm/pull/60149"&gt;GitHub&lt;/a&gt; · &lt;a href="https://github.com/ggml-org/llama.cpp/pull/30306"&gt;GitHub&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>Unsloth, DeepSeek-V4.1-Flash-1017 için GGUF reposu açtı; quant'lar henüz yok</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-unsloth-deepseek-v41-flash-1017-gguf.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-unsloth-deepseek-v41-flash-1017-gguf.html</guid>
+<link>https://llmscale.app/tr/feed/2026-10-20-unsloth-deepseek-v41-flash-1017-gguf.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-10-20-unsloth-deepseek-v41-flash-1017-gguf.html</guid>
 <pubDate>Tue, 20 Oct 2026 05:38:45 GMT</pubDate>
 <category>Model</category>
 <description>&lt;p&gt;Unsloth, DeepSeek-V4.1-Flash-1017'nin GGUF sürümleri için Hugging Face'te bir repo açtı. Model, DeepSeek-V4.1-Flash'ın MIT lisanslı küçük bir güncellemesi; reasoning, kodlama ve agentic görevlerde iyileşme bildiriliyor. Sayfaya göre quant'lar henüz yüklenmedi.&lt;/p&gt;&lt;p&gt;LLMScale tahmini: 748,49B parametre, token başına yaklaşık 17B aktif (MoE). 8.192 token context ile tek kullanıcı için FP8'de 517,8 GiB (4× B200), INT4'te 277,5 GiB; bu da 512GB M3 Ultra'ya sığıyor. Önerilen context 1M token.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1017-GGUF"&gt;Hugging Face&lt;/a&gt; · &lt;a href="https://reddit.com/r/LocalLLaMA/comments/1x95491/unslothdeepseekv41flash1017gguf_hugging_face"&gt;Reddit r/LocalLLaMA&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>Amazon, Qwen3-8B tabanlı döngülü diffusion modeli ALoDLM-8B'yi yayımladı</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-amazon-alodlm-8b-looped-diffusion.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-amazon-alodlm-8b-looped-diffusion.html</guid>
+<link>https://llmscale.app/tr/feed/2026-10-20-amazon-alodlm-8b-looped-diffusion.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-10-20-amazon-alodlm-8b-looped-diffusion.html</guid>
 <pubDate>Tue, 20 Oct 2026 05:38:45 GMT</pubDate>
 <category>Model</category>
 <description>&lt;p&gt;Amazon, Qwen3-8B'den başlatılan diffusion dil modeli ALoDLM-8B'yi yayımladı. Model ortak transformer katmanlarını döngü içinde yeniden kullanıyor ve henüz çözülmemiş token'lara ek geçiş veriyor. Reddit'teki paylaşım Qwen3-8B'ye göre yaklaşık 3 kat hız iddia ediyor. Model kartındaki ölçüm ise tek B200'de, tek akışta ve kalite testlerinden ayrı bir paralel commit modunda yapılmış. Lisans CC BY-NC 4.0.&lt;/p&gt;&lt;p&gt;LLMScale tahmini, tek kullanıcı ve 8.192 token context için: BF16'da 18,37 GiB, FP8'de 11,90 GiB, INT4'te 8,87 GiB.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://huggingface.co/amazon/ALoDLM-8B"&gt;Hugging Face&lt;/a&gt; · &lt;a href="https://reddit.com/r/LocalLLaMA/comments/1x75bme/alodlm_8b_looped_diffusion_language_model_3x"&gt;Reddit r/LocalLLaMA&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>Kimi K3'te sekiz MI355X ile vLLM, GPU başına throughput'ta HGX B300'ü geçti</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-kimi-k3-mi355x-vllm-throughput.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-kimi-k3-mi355x-vllm-throughput.html</guid>
+<link>https://llmscale.app/tr/feed/2026-10-20-kimi-k3-mi355x-vllm-throughput.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-10-20-kimi-k3-mi355x-vllm-throughput.html</guid>
 <pubDate>Tue, 20 Oct 2026 05:38:34 GMT</pubDate>
 <category>Donanım</category>
 <description>&lt;p&gt;vLLM'in verilerine göre Kimi K3'ü sunan sekiz GPU'lu AMD Instinct MI355X sistemi, AgentX benchmark'ında GPU başına yaklaşık 7.567 token/s üretiyor. Bu, 50 token/s/kullanıcı P90'da NVIDIA HGX B300'ün (6.083) %24,4 üzerinde. İki GPU'da da 288 GB HBM3E bulunuyor.&lt;/p&gt;&lt;p&gt;Kazancın büyük kısmı cache tarafından geliyor. DCP8, MLA KV geçmişini GPU'lara bölüyor ve 142 bin token'lık bir konuşmanın GPU başına yükünü 1,96 GB'tan 245 MB'a indiriyor. LLMScale'in tahminine göre INT4'te tek kullanıcı ve 8K context için 1459,9 GiB gerekiyor.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://vllm.ai/blog/2026-10-16-kimi-k3-mi355x"&gt;vLLM&lt;/a&gt; · &lt;a href="https://huggingface.co/moonshotai/Kimi-K3"&gt;Hugging Face&lt;/a&gt; · &lt;a href="https://vllm.ai/blog/2026-08-07-decode-context-parallelism"&gt;vLLM&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>72 saatte dört open-weight model; 24GB'a sığan tek model NVIDIA Nemotron 3.5 Bolt</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-four-open-weight-drops-24gb-fit.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-four-open-weight-drops-24gb-fit.html</guid>
+<link>https://llmscale.app/tr/feed/2026-10-20-four-open-weight-drops-24gb-fit.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-10-20-four-open-weight-drops-24gb-fit.html</guid>
 <pubDate>Tue, 20 Oct 2026 05:38:34 GMT</pubDate>
 <category>Model</category>
 <description>&lt;p&gt;r/LocalLLaMA'daki bir özet, 72 saatte çıkan dört open-weight modeli sıralıyor: Meta Muse Spark Open (816B toplam, 42B aktif), Reflection Beam (501B, 23B aktif), DeepSeek V4.1 Flash 1017 (510GB repo) ve NVIDIA Nemotron 3.5 Bolt (74B, 9B aktif).&lt;/p&gt;&lt;p&gt;24GB GPU'yu hedefleyen tek model Bolt: 2 bit'e kadar quantization-aware eğitimle ağırlıklar 22GB, üstüne 1,7GB vision projector geliyor; KV cache için pay çok az kalıyor. Beam'in en küçük resmi checkpoint'i NVFP4 ile 294GB. Boyutlar gönderiden alındı, LLMScale tahmini değil.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://reddit.com/r/LocalLLaMA/comments/1x9d23j/72_hours_four_big_open_weights_drops_the_only_one"&gt;Reddit r/LocalLLaMA&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>vLLM, GB300'de Kimi K3 decode hızını özel kernel'lerle 1,9 kata kadar artırdı</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-vllm-kimi-k3-gb300-decode.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-20-vllm-kimi-k3-gb300-decode.html</guid>
+<link>https://llmscale.app/tr/feed/2026-10-20-vllm-kimi-k3-gb300-decode.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-10-20-vllm-kimi-k3-gb300-decode.html</guid>
 <pubDate>Tue, 20 Oct 2026 05:38:19 GMT</pubDate>
 <category>Araç</category>
 <description>&lt;p&gt;vLLM, Kimi K3 için NVIDIA GB300'e özel bir decode yolu ekledi. Ajan destekli CuTe DSL kernel'leri, tek NVLink alanındaki 8 ya da 16 GPU üzerinde attention, MoE ve iletişimi birleştiriyor. Katman başına decode süresi 130'dan 69 mikrosaniyeye iniyor.&lt;/p&gt;&lt;p&gt;Spekülasyon olmadan batch 1–64 aralığında throughput TP16'da 1,62–1,92 kat, TP8'de 1,31–1,58 kat artıyor. DSpark ile (sentetik AL=6) TP16'da batch 1, standart vLLM'deki 488'e karşı 842 token/s'ye ulaşıyor. Uzun context'te decode context parallelism KV cache'i GPU'lara bölüyor.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://vllm.ai/blog/2026-10-16-kimi-k3-megakernel"&gt;vLLM&lt;/a&gt; · &lt;a href="https://github.com/vllm-project/vllm/pull/61867"&gt;GitHub&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>Intel, Crescent Island GPU'sunu D-Series olarak adlandırdı: 480 GB'a kadar LPDDR5X</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-13-intel-d-series-gpu-480gb-lpddr5x.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-13-intel-d-series-gpu-480gb-lpddr5x.html</guid>
+<link>https://llmscale.app/tr/feed/2026-10-13-intel-d-series-gpu-480gb-lpddr5x.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-10-13-intel-d-series-gpu-480gb-lpddr5x.html</guid>
 <pubDate>Tue, 13 Oct 2026 17:14:17 GMT</pubDate>
 <category>Donanım</category>
 <description>&lt;p&gt;Intel, Crescent Island kod adlı GPU'sunu D-Series olarak adlandırdı. D270'te 32 Xe3P çekirdeği, 256 XMX motoru ve 32 MB L2 cache bulunuyor. Kart 1,3 PFLOPS FP8 performans sunuyor, FP4'ten FP64'e formatları destekliyor ve 350 W, hava soğutmalı, PCIe Gen5 x16 tasarımda. Intel'in kendi sürümünde 160 GB LPDDR5X var, ODM tasarımları 480 GB'a çıkıyor. Bant genişliği 1,5 TB/s.&lt;/p&gt;&lt;p&gt;Bu kapasite, büyük ağırlıkları ve uzun context KV cache'ini tek kartta tutmaya yetebilir. Ancak decode bant genişliğine bağlı olduğundan 1,5 TB/s hızı sınırlar. Fiyat henüz açıklanmadı.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://reddit.com/r/LocalLLaMA/comments/1x4g90u/intel_crescent_island_gpu_gets_dseries_name"&gt;Reddit r/LocalLLaMA&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>vLLM çift yönlü KV aktarımı ekledi, çok turlu TTFT 3,3 kata kadar düştü</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-13-vllm-bidirectional-kv-transfer-multi-turn.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-13-vllm-bidirectional-kv-transfer-multi-turn.html</guid>
+<link>https://llmscale.app/tr/feed/2026-10-13-vllm-bidirectional-kv-transfer-multi-turn.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-10-13-vllm-bidirectional-kv-transfer-multi-turn.html</guid>
 <pubDate>Tue, 13 Oct 2026 17:13:50 GMT</pubDate>
 <category>Araç</category>
 <description>&lt;p&gt;vLLM'in prefill-decode ayrıştırmalı serving'inde decode node'u artık KV cache'i prefill node'una geri gönderebiliyor. Böylece agent konuşmalarının sonraki turlarında önceki context yeniden hesaplanmıyor. Prefill'de prefix caching kapalı 1P1D EC2 P5en kurulumunda, uzun prompt'larda TTFT Qwen3-32B için 1,6 kata, GLM-5-FP8 için 3,3 kata kadar düştü.&lt;/p&gt;&lt;p&gt;Bedeli decode VRAM'i ödüyor. Biten isteklerin KV blokları decoder_kv_blocks_ttl süresince (varsayılan 480 sn) tutuluyor, yani boştaki oturumlar süre dolana kadar bellek kaplıyor.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://vllm.ai/blog/2026-10-12-bidirectional-kvxfer-multiturn-agentic-workload"&gt;vLLM&lt;/a&gt; · &lt;a href="https://docs.vllm.ai/en/latest/features/nixl_connector_usage"&gt;vLLM&lt;/a&gt; · &lt;a href="https://github.com/vllm-project/vllm/blob/main/examples/disaggregated/disaggregated_serving/disagg_proxy_multiturn.py"&gt;GitHub&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>Ollama v0.40.0, Apple Silicon'da MLX'i varsayılan runtime yapıyor</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-11-ollama-mlx-default-apple-silicon.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-11-ollama-mlx-default-apple-silicon.html</guid>
+<link>https://llmscale.app/tr/feed/2026-10-11-ollama-mlx-default-apple-silicon.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-10-11-ollama-mlx-default-apple-silicon.html</guid>
 <pubDate>Sun, 11 Oct 2026 15:11:00 GMT</pubDate>
 <category>Sürüm</category>
 <description>&lt;p&gt;Ollama v0.40.0 ile Apple Silicon'da varsayılan runtime artık MLX. MLX'in desteklediği model mimarileri otomatik olarak MLX üzerinde çalışıyor. Listede qwen3.8, gemma4, qwen3.6, qwen3.5 ve embedding modeli embeddinggemma-2 yer alıyor. Test edildikçe yeni modeller eklenecek.&lt;/p&gt;&lt;p&gt;Mac'lerde inference backend'i herhangi bir ayar gerekmeden değişiyor. Sürüm notları hız ya da bellek rakamı vermiyor, bu yüzden throughput ve bellek kullanımını kendi donanımınızda yeniden ölçün.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://github.com/ollama/ollama/releases/tag/v0.40.0"&gt;GitHub&lt;/a&gt;&lt;/p&gt;</description>
 </item>
 <item>
 <title>Mistral Large 4 önizlemesi: 1T parametreli, 49B aktif MoE; açık ağırlıklar ay sonunda</title>
-<link>https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-10-mistral-large-4-preview-moe.html</link>
-<guid isPermaLink="true">https://tahircengiz.github.io/LLMScale/tr/feed/2026-10-10-mistral-large-4-preview-moe.html</guid>
+<link>https://llmscale.app/tr/feed/2026-10-10-mistral-large-4-preview-moe.html</link>
+<guid isPermaLink="true">https://llmscale.app/tr/feed/2026-10-10-mistral-large-4-preview-moe.html</guid>
 <pubDate>Sat, 10 Oct 2026 09:41:50 GMT</pubDate>
 <category>Model</category>
 <description>&lt;p&gt;Mistral, Mistral Large 4'ün önizleme sürümünü API üzerinden sundu: toplam 1T, aktif 49B parametreli bir MoE model; 3.800 NVIDIA Grace Blackwell GPU üzerinde eğitildi. Açık ağırlıkların bu ayın sonunda yayımlanacağı söyleniyor. Artificial Analysis'te 38 puan alıyor; Mistral Large 3'ün puanı 9'du.&lt;/p&gt;&lt;p&gt;Kendi donanımında çalıştıracaklar için: token başına hesaplama 49B aktif parametreye göre ölçekleniyor, ama 1T ağırlığın tamamı bellekte durmalı; donanım alt sınırını compute değil VRAM belirliyor. Model config'i henüz açık olmadığından bellek tahmini yok.&lt;/p&gt;&lt;p&gt;Kaynaklar: &lt;a href="https://mistral.ai/news/mistral-large-4"&gt;Mistral AI&lt;/a&gt; · &lt;a href="https://simonwillison.net/2026/Oct/6/le-chonk"&gt;Simon Willison's Weblog&lt;/a&gt;&lt;/p&gt;</description>
