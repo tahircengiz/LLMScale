@@ -26,7 +26,7 @@ const fr: PageText = {
     },
     title: (name) => `Besoins en VRAM de ${name}`,
     description: ({ name, ctx, bf16, int4 }) =>
-      `${name} demande ${bf16} de mémoire GPU en BF16 et ${int4} en INT4 pour un utilisateur avec un contexte de ${ctx}. Mémoire par précision et par contexte, les GPU qui le contiennent, les utilisateurs simultanés et la mémoire pour le fine-tuning.`,
+      `VRAM de ${name} (${ctx}) : ${bf16} (BF16), ${int4} (INT4). Mémoire par précision, GPU compatibles, utilisateurs et fine-tuning.`,
     h1: (name) => `${name} : combien de VRAM lui faut-il ?`,
     oneUser: "un utilisateur",
     ctx: (k) => `contexte de ${k}`,
@@ -91,7 +91,7 @@ const fr: PageText = {
     },
     title: (name) => `Quels LLM tiennent sur ${name} ?`,
     description: ({ name, usable, models, bf16, int4 }) =>
-      `Quels LLM ouverts tiennent sur ${name} (${usable} utilisables) : ${int4} des ${models} modèles populaires en INT4 et ${bf16} en BF16, avec les utilisateurs simultanés et le contexte maximal de chacun.`,
+      `LLM sur ${name} (${usable}) : ${int4}/${models} modèles en INT4, ${bf16} en BF16 — utilisateurs et contexte max.`,
     h1: (name) => `Quels LLM tiennent sur ${name} ?`,
     doesNotFit: " (ne tient pas)",
     thModel: "Modèle",
@@ -114,7 +114,7 @@ const fr: PageText = {
     models: {
       title: "Besoins en VRAM des LLM par modèle",
       description: (models) =>
-        `Mémoire GPU pour ${models} LLM ouverts populaires — Llama, Qwen, Mistral, Gemma, gpt-oss, DeepSeek — en BF16 et INT4, avec les GPU qui les contiennent et la mémoire pour le fine-tuning de chacun.`,
+        `VRAM GPU pour ${models} LLM ouverts (Llama, Qwen, Gemma, DeepSeek, gpt-oss) en BF16 et INT4 : GPU et fine-tuning.`,
       h1: "Besoins en VRAM des LLM par modèle",
       lede: (models) =>
         `La mémoire GPU que demandent ${models} modèles ouverts populaires, calculée à partir de l'architecture propre à chacun : poids, cache KV et surcharge en BF16 et INT4 pour un utilisateur avec un contexte de 8k. Chaque page la détaille par précision et par contexte, liste les GPU qui contiennent le modèle et le nombre d'utilisateurs qui tiennent, et ajoute la mémoire pour le fine-tuning.`,
@@ -128,7 +128,7 @@ const fr: PageText = {
     gpus: {
       title: "Quels LLM tiennent sur quel GPU ?",
       description:
-        "Quels LLM ouverts populaires tiennent sur RTX 4090, RTX 5090, H100, H200, B200, les puces Apple série M, Strix Halo et DGX Spark — en BF16, FP8 et INT4, avec les utilisateurs et le contexte maximal.",
+        "Quels LLM ouverts tiennent sur RTX 4090/5090, H100, H200, B200, Apple M, Strix Halo et DGX Spark (BF16, FP8, INT4).",
       h1: "Quels LLM tiennent sur quel GPU",
       lede: ({ models, gpus }) =>
         `Lesquels des ${models} LLM ouverts populaires tiennent sur ${gpus} GPU couramment utilisés pour les faire tourner — cartes grand public et de station de travail, GPU pour centres de données, Apple Silicon et PC IA à mémoire unifiée. Chaque page liste tous les modèles avec leur mémoire en BF16, FP8 et INT4, le nombre d'utilisateurs qui tiennent et le plus long contexte possible.`,
@@ -143,7 +143,7 @@ const fr: PageText = {
     concepts: {
       title: "Mémoire des LLM : cache KV, GQA, quantification",
       description:
-        "Les notions qui déterminent la mémoire GPU dont un LLM a besoin — le cache KV, la grouped-query attention et la latent attention, la quantification — expliquées avec de vrais modèles et des chiffres calculés.",
+        "Notions clés de la VRAM des LLM — cache KV, GQA/MLA, MoE, quantification — expliquées avec vrais modèles et chiffres.",
       h1: "Comment fonctionne la mémoire d'un LLM",
       lede: "Six guides sur les mécanismes de mémoire, vitesse et fine-tuning des LLM : cache KV, variantes d'attention, quantification, prefill vs decode, MoE et LoRA/QLoRA. Chaque chiffre est calculé par le moteur du calculateur.",
       links: { calculator: "Ouvrir la calculatrice", byModel: "Besoins en VRAM par modèle", byGpu: "Quels LLM tiennent sur quel GPU" },
@@ -160,7 +160,7 @@ const fr: PageText = {
       quantLink: "quantification et VRAM",
       text: (v) => ({
         title: "Taille du cache KV : formule et exemples",
-        description: `Quelle taille atteint le cache KV d'un LLM : la formule, un exemple détaillé avec ${v.ex}, des chiffres par jeton pour des modèles populaires, et l'effet des séquences simultanées, du FP8 et de la grouped-query attention.`,
+        description: `Taille du cache KV : formule, exemple ${v.ex}, coût par jeton et impact de la concurrence, du FP8 et de la GQA.`,
         h1: "Taille du cache KV : la formule, avec de vrais modèles",
         crumb: "Cache KV",
         summary: "La formule, un exemple détaillé, des chiffres par jeton pour des modèles populaires, et pourquoi les séquences simultanées le multiplient alors que la quantification des poids ne le touche pas.",
@@ -204,7 +204,7 @@ ${v.table}
       kvLink: "taille du cache KV",
       text: (v) => ({
         title: "GQA, MQA et MLA : attention et taille du cache KV",
-        description: `Comment la multi-head, la multi-query, la grouped-query et la multi-head latent attention modifient le cache KV d'un LLM, avec ${v.gqaName} et ${v.mlaName} détaillés pas à pas et ${v.models} modèles côte à côte.`,
+        description: `Comment MHA, MQA, GQA et MLA changent le cache KV : ${v.gqaName} et ${v.mlaName} comparés sur ${v.models} modèles.`,
         h1: "GQA, MQA et MLA : comment l'attention détermine le cache KV",
         crumb: "GQA, MQA et MLA",
         summary:
@@ -242,7 +242,7 @@ ${v.table}
       text: (v) => ({
         title: "Quantification des LLM et VRAM : BF16, FP8, INT4",
         description:
-          "La mémoire GPU qu'occupent des poids en BF16, FP8, INT8 et INT4 pour des modèles de 8B à 405B, ce que sont AWQ, GPTQ, GGUF, MXFP4 et NF4, et pourquoi quantifier les poids laisse le cache KV tel quel.",
+          "VRAM des poids BF16, FP8, INT8 et INT4 (8B–405B), AWQ/GPTQ/GGUF/MXFP4/NF4 expliqués et pourquoi le cache KV reste.",
         h1: "Quantification et VRAM : BF16, FP8, INT8 et INT4",
         crumb: "Quantification",
         summary: "Les octets par paramètre de FP32 à INT4, les formats que vous rencontrerez, pourquoi 4 bits ne font pas exactement un demi-octet, et pourquoi elle ne touche pas au cache KV.",
@@ -290,7 +290,7 @@ ${v.table}
       thDecode32: "Decode (lot 32 total)",
       text: (v) => ({
         title: "Prefill vs Decode : Calcul et Mémoire LLM",
-        description: `Pourquoi lire le prompt est limité par le calcul tandis que générer les jetons heurte la bande passante mémoire, illustré avec ${v.ex} sur H100 et mémoire unifiée.`,
+        description: `Pourquoi le prefill est limité par le calcul et le décodage par la bande passante — ${v.ex} sur H100 et mémoire unifiée.`,
         h1: "Prefill vs decode : pourquoi l'inférence LLM a deux goulots d'étranglement",
         crumb: "Prefill vs decode",
         summary: "Pourquoi le prefill suit les TFLOPS, pourquoi le decode suit la bande passante mémoire et comment la mise en lots relie les deux.",

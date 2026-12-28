@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import App from "./App.tsx";
 import { LangSuggest } from "./components/LangSuggest.tsx";
 import { LanguageContext, translate, type Lang } from "./lib/i18n";
 import { readUiMode, saveUiMode, type UiMode } from "./lib/uiMode";
@@ -12,6 +11,10 @@ export const PRERENDER_STALE_CLASS = "prerender-stale";
 
 export interface RootProps {
   lang: Lang;
+  /** Initial shell mode pre-resolved by the entry so `?ui=` is read once. */
+  initialMode?: UiMode;
+  /** Classic top-bar shell (static on SSR, lazy chunk in the browser). */
+  classicShell: (props: { onNewUi?: () => void }) => ReactNode;
   /** Client-supplied Liquid Glass shell. Omitted by entry-server.tsx so build-time
    *  SEO prerendering always emits the full semantic classic document + hreflang menu. */
   glassShell?: (props: { lang: Lang; onClassic: () => void }) => ReactNode;
@@ -20,8 +23,10 @@ export interface RootProps {
 /** The app with its language context. Shared by the browser entry (main.tsx) and
  *  the build-time prerender (entry-server.tsx). The language comes from the URL —
  *  /tr/… is Turkish — so both pass it in rather than detecting it here. */
-export default function Root({ lang, glassShell }: RootProps) {
-  const [uiMode, setUiMode] = useState<UiMode>(() => (glassShell ? readUiMode() : "classic"));
+export default function Root({ lang, initialMode, classicShell, glassShell }: RootProps) {
+  const [uiMode, setUiMode] = useState<UiMode>(() =>
+    glassShell ? (initialMode ?? readUiMode()) : "classic"
+  );
   const t = (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars);
 
   const switchToClassic = useCallback(() => {
@@ -44,11 +49,9 @@ export default function Root({ lang, glassShell }: RootProps) {
 
   return (
     <LanguageContext.Provider value={{ lang, t }}>
-      {isGlass && glassShell ? (
-        glassShell({ lang, onClassic: switchToClassic })
-      ) : (
-        <App onNewUi={glassShell ? switchToGlass : undefined} />
-      )}
+      {isGlass && glassShell
+        ? glassShell({ lang, onClassic: switchToClassic })
+        : classicShell({ onNewUi: glassShell ? switchToGlass : undefined })}
       <LangSuggest raised={isGlass} />
     </LanguageContext.Provider>
   );

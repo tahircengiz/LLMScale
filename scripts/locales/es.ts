@@ -26,7 +26,7 @@ const es: PageText = {
     },
     title: (name) => `Requisitos de VRAM de ${name}`,
     description: ({ name, ctx, bf16, int4 }) =>
-      `${name} necesita ${bf16} de memoria de GPU en BF16 y ${int4} en INT4 para un usuario con un contexto de ${ctx}. Memoria por precisión y contexto, las GPU en las que cabe, usuarios simultáneos y memoria para el ajuste fino.`,
+      `VRAM de ${name} (${ctx}): ${bf16} (BF16), ${int4} (INT4). Memoria por precisión, GPUs compatibles, usuarios y fine-tuning.`,
     h1: (name) => `${name}: ¿cuánta VRAM necesita?`,
     oneUser: "un usuario",
     ctx: (k) => `contexto de ${k}`,
@@ -91,7 +91,7 @@ const es: PageText = {
     },
     title: (name) => `¿Qué LLM caben en ${name}?`,
     description: ({ name, usable, models, bf16, int4 }) =>
-      `Qué LLM abiertos caben en ${name} (${usable} utilizables): ${int4} de ${models} modelos populares en INT4 y ${bf16} en BF16, con usuarios simultáneos y contexto máximo para cada uno.`,
+      `LLMs en ${name} (${usable}): caben ${int4}/${models} modelos en INT4 y ${bf16} en BF16 — usuarios y contexto máx.`,
     h1: (name) => `¿Qué LLM caben en ${name}?`,
     doesNotFit: " (no cabe)",
     thModel: "Modelo",
@@ -114,7 +114,7 @@ const es: PageText = {
     models: {
       title: "Requisitos de VRAM de los LLM por modelo",
       description: (models) =>
-        `Memoria de GPU para ${models} LLM abiertos populares — Llama, Qwen, Mistral, Gemma, gpt-oss, DeepSeek — en BF16 e INT4, con las GPU en las que caben y la memoria para el ajuste fino de cada uno.`,
+        `VRAM de GPU para ${models} LLMs abiertos (Llama, Qwen, Gemma, DeepSeek, gpt-oss) en BF16 e INT4: GPUs y fine-tuning.`,
       h1: "Requisitos de VRAM de los LLM por modelo",
       lede: (models) =>
         `Cuánta memoria de GPU necesitan ${models} modelos abiertos populares, calculada a partir de la arquitectura de cada uno: pesos, caché KV y sobrecarga en BF16 e INT4 para un usuario con un contexto de 8k. Cada página lo desglosa por precisión y contexto, enumera las GPU en las que cabe y cuántos usuarios caben, y añade la memoria para el ajuste fino.`,
@@ -128,7 +128,7 @@ const es: PageText = {
     gpus: {
       title: "¿Qué LLM caben en cada GPU?",
       description:
-        "Qué LLM abiertos populares caben en RTX 4090, RTX 5090, H100, H200, B200, la serie M de Apple, Strix Halo y DGX Spark — en BF16, FP8 e INT4, con usuarios y contexto máximo.",
+        "Qué LLMs abiertos caben en RTX 4090/5090, H100, H200, B200, Apple M, Strix Halo y DGX Spark — BF16, FP8 e INT4.",
       h1: "Qué LLM caben en cada GPU",
       lede: ({ models, gpus }) =>
         `Cuáles de ${models} LLM abiertos populares caben en ${gpus} GPU en las que la gente los ejecuta — tarjetas de consumo y de estación de trabajo, GPU de centro de datos, Apple Silicon y PC de IA con memoria unificada. Cada página enumera todos los modelos con su memoria en BF16, FP8 e INT4, cuántos usuarios caben y el contexto más largo que puede contener.`,
@@ -143,7 +143,7 @@ const es: PageText = {
     concepts: {
       title: "Memoria de un LLM: caché KV, GQA y cuantización",
       description:
-        "Los conceptos que deciden cuánta memoria de GPU necesita un LLM — la caché KV, la grouped-query attention y la latent attention, la cuantización — explicados con modelos reales y cifras calculadas.",
+        "Conceptos clave de VRAM en LLMs — caché KV, GQA/MLA, MoE, cuantización — explicados con modelos reales y cifras.",
       h1: "Cómo funciona la memoria de un LLM",
       lede: "Seis guías sobre los mecanismos de memoria, velocidad y ajuste fino de los LLM: caché KV, variantes de atención, cuantización, prefill frente a decode, MoE y LoRA/QLoRA. Cada cifra proviene del mismo motor que la calculadora.",
       links: { calculator: "Abre la calculadora", byModel: "Requisitos de VRAM por modelo", byGpu: "Qué LLM caben en cada GPU" },
@@ -160,7 +160,7 @@ const es: PageText = {
       quantLink: "cuantización y VRAM",
       text: (v) => ({
         title: "Tamaño de la caché KV: fórmula y ejemplos",
-        description: `Cuánto crece la caché KV de un LLM: la fórmula, un ejemplo práctico con ${v.ex}, cifras por token de modelos populares y el efecto de la concurrencia, FP8 y la grouped-query attention.`,
+        description: `Tamaño de la caché KV: fórmula, ejemplo con ${v.ex}, coste por token y efecto de concurrencia, FP8 y GQA.`,
         h1: "Tamaño de la caché KV: la fórmula, con modelos reales",
         crumb: "Caché KV",
         summary: "La fórmula, un ejemplo práctico, cifras por token de modelos populares, y por qué la concurrencia la multiplica mientras que la cuantización de los pesos no la toca.",
@@ -204,7 +204,7 @@ ${v.table}
       kvLink: "tamaño de la caché KV",
       text: (v) => ({
         title: "GQA, MQA y MLA: atención y tamaño de la caché KV",
-        description: `Cómo cambian la caché KV de un LLM la multi-head, la multi-query, la grouped-query y la multi-head latent attention, con ${v.gqaName} y ${v.mlaName} desarrollados paso a paso y ${v.models} modelos lado a lado.`,
+        description: `Cómo MHA, MQA, GQA y MLA cambian la caché KV: ${v.gqaName} y ${v.mlaName} comparados en ${v.models} modelos.`,
         h1: "GQA, MQA y MLA: cómo la atención determina la caché KV",
         crumb: "GQA, MQA y MLA",
         summary:
@@ -242,7 +242,7 @@ ${v.table}
       text: (v) => ({
         title: "Cuantización de LLM y VRAM: BF16, FP8, INT4",
         description:
-          "Cuánta memoria de GPU ocupan los pesos en BF16, FP8, INT8 e INT4 en modelos de 8B a 405B, qué son AWQ, GPTQ, GGUF, MXFP4 y NF4, y por qué cuantizar los pesos deja la caché KV como está.",
+          "VRAM de pesos BF16, FP8, INT8 e INT4 (8B–405B), qué son AWQ/GPTQ/GGUF/MXFP4/NF4 y por qué la caché KV no cambia.",
         h1: "Cuantización y VRAM: BF16, FP8, INT8 e INT4",
         crumb: "Cuantización",
         summary: "Bytes por parámetro de FP32 a INT4, los formatos que te encontrarás, por qué 4 bits no son exactamente medio byte y por qué no toca la caché KV.",
@@ -290,7 +290,7 @@ ${v.table}
       thDecode32: "Decode (lote 32 total)",
       text: (v) => ({
         title: "Prefill vs Decode: Cómputo y Memoria en LLM",
-        description: `Por qué leer el prompt depende del cómputo mientras generar tokens choca con el ancho de banda de memoria, con ${v.ex} en H100 y memoria unificada.`,
+        description: `Por qué el prefill depende del cómputo y el decode del ancho de banda — ${v.ex} en H100 y memoria unificada.`,
         h1: "Prefill frente a decode: por qué la inferencia LLM tiene dos cuellos de botella",
         crumb: "Prefill vs decode",
         summary: "Por qué el prefill sigue a los TFLOPS, por qué el decode sigue al ancho de banda de memoria y cómo los lotes conectan ambos.",

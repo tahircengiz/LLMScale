@@ -3,8 +3,9 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { SITE_URL } from "../src/lib/site.ts";
-import { OG_IMAGE } from "./siteHead.ts";
+import { SITE_BASE, SITE_URL } from "../src/lib/site.ts";
+import { DEFAULT_LANG, ENABLED_LANGS, LANG_META, type Lang } from "../src/lib/langs.ts";
+import { OG_IMAGE, OG_IMAGE_ALT } from "./siteHead.ts";
 
 const outDir = process.argv[2] ?? "dist";
 if (!existsSync(join(outDir, "index.html"))) {
@@ -35,6 +36,11 @@ const every = (name: string, ok: (html: string, rel: string) => boolean) => {
 };
 
 type Node = { "@type"?: string; name?: string; url?: string; [k: string]: unknown };
+const topNodes = (html: string): Node[] =>
+  [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => {
+    const parsed = JSON.parse(m[1]);
+    return Array.isArray(parsed) ? (parsed as Node[]) : [parsed as Node];
+  });
 const nodes = (html: string): Node[] => {
   const out: Node[] = [];
   const walk = (o: unknown) => {
@@ -44,21 +50,56 @@ const nodes = (html: string): Node[] => {
       Object.values(o).forEach(walk);
     }
   };
-  for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) walk(JSON.parse(m[1]));
+  for (const n of topNodes(html)) walk(n);
   return out;
 };
+const langOfRel = (rel: string): Lang => {
+  const first = rel.split("/")[0];
+  return (ENABLED_LANGS.find((l) => LANG_META[l].prefix === `${first}/`) ?? DEFAULT_LANG) as Lang;
+};
+const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
-console.log("--- the site's name ---");
+console.log("--- the site's name & structured data ---");
 const home = readFileSync(join(outDir, "index.html"), "utf8");
 check("the home page describes the WebSite", nodes(home).some((n) => n["@type"] === "WebSite" && n.name === "LLMScale" && n.url === SITE_URL));
+check("the home page WebApplication links isPartOf WebSite",
+  topNodes(home).some((n) => n["@type"] === "WebApplication" && (n.isPartOf as Node | undefined)?.url === SITE_URL));
 every("every page's WebSite is the one at the root", (html) => nodes(html).filter((n) => n["@type"] === "WebSite").every((n) => n.url === SITE_URL));
+every("every TechArticle carries description, mainEntityOfPage, image and publisher", (html) =>
+  topNodes(html).filter((n) => n["@type"] === "TechArticle").every((n) => {
+    const pub = n.publisher as { "@type"?: string; logo?: { url?: string } } | undefined;
+    const img = n.image as { "@type"?: string; url?: string } | undefined;
+    return typeof n.description === "string" && n.description.length > 0 &&
+      typeof n.mainEntityOfPage === "string" && n.mainEntityOfPage.startsWith(SITE_URL) &&
+      img?.["@type"] === "ImageObject" && typeof img.url === "string" && img.url.startsWith(SITE_URL) &&
+      pub?.["@type"] === "Organization" && pub.logo?.url === `${SITE_URL}apple-touch-icon.png`;
+  }));
+every("every BlogPosting carries image and publisher", (html) =>
+  topNodes(html).filter((n) => n["@type"] === "BlogPosting").every((n) => {
+    const pub = n.publisher as { "@type"?: string; logo?: { url?: string } } | undefined;
+    const img = n.image as { "@type"?: string; url?: string } | undefined;
+    return img?.["@type"] === "ImageObject" && typeof img.url === "string" && img.url.startsWith(SITE_URL) &&
+      pub?.["@type"] === "Organization" && pub.logo?.url === `${SITE_URL}apple-touch-icon.png`;
+  }));
 
-console.log("\n--- link previews ---");
+console.log("\n--- link previews & meta descriptions ---");
+const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+every("every page has a meta description of at most 160 characters", (html) => {
+  const m = html.match(/<meta\s+name="description"\s+content="([^"]*)"/)?.[1];
+  if (!m) return false;
+  const len = [...unesc(m)].length;
+  return len >= 40 && len <= 160;
+});
 const png = readFileSync(join(outDir, "og.png"));
 check("og.png is the size the pages say", png.readUInt32BE(16) === OG_IMAGE.width && png.readUInt32BE(20) === OG_IMAGE.height, `${png.readUInt32BE(16)}×${png.readUInt32BE(20)}`);
 // A post with an image of its own shares that one, whose size is not ours to state.
-every("every page sharing og.png gives its size and text", (html) =>
-  !html.includes(`property="og:image" content="${SITE_URL}og.png"`) || ["og:image:width", "og:image:height", "og:image:alt", "twitter:image:alt"].every((k) => html.split(`"${k}"`).length === 2));
+every("every page sharing og.png gives its size and localized alt text", (html, rel) => {
+  if (!html.includes(`property="og:image" content="${SITE_URL}og.png"`)) return true;
+  const alt = escAttr(OG_IMAGE_ALT[langOfRel(rel)]);
+  return ["og:image:width", "og:image:height", "og:image:alt", "twitter:image:alt"].every((k) => html.split(`"${k}"`).length === 2) &&
+    html.includes(`property="og:image:alt" content="${alt}"`) &&
+    html.includes(`name="twitter:image:alt" content="${alt}"`);
+});
 
 console.log("\n--- icons ---");
 const ico = join(outDir, "favicon.ico");
@@ -66,7 +107,12 @@ const touch = join(outDir, "apple-touch-icon.png");
 check("favicon.ico is an icon file with a 48 px image", existsSync(ico) && readFileSync(ico).readUInt32LE(0) === 0x00010000 &&
   Array.from({ length: readFileSync(ico).readUInt16LE(4) }, (_, i) => readFileSync(ico)[6 + 16 * i]).includes(48));
 check("apple-touch-icon.png is 180 px", existsSync(touch) && readFileSync(touch).readUInt32BE(16) === 180);
-every("every page links them", (html) => html.includes('favicon.ico" sizes="32x32"') && html.includes('rel="apple-touch-icon"'));
+every("every page links icons with absolute paths", (html) =>
+  html.includes(`href="${SITE_BASE}favicon.svg"`) &&
+  !html.includes('href="favicon.svg"') &&
+  !html.includes('href="../favicon.svg"') &&
+  html.includes('favicon.ico" sizes="32x32"') &&
+  html.includes('rel="apple-touch-icon"'));
 
 console.log("\n--- the feed ---");
 every("each language's home page names an RSS file that was built", (html, rel) => {

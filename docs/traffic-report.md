@@ -138,7 +138,7 @@ SELECT json_agg(t) FROM (
   FROM   website_event e
   JOIN   session s ON s.session_id = e.session_id
   WHERE  e.website_id = '<your website id>'
-    AND  e.hostname IN ('tahircengiz.github.io', '<your custom domain>')
+    AND  e.hostname IN ('tahircengiz.github.io', 'llmscale.app')
     AND  e.created_at >= now() - interval '30 days'
   ORDER  BY e.created_at
 ) t;

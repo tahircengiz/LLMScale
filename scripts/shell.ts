@@ -13,7 +13,7 @@ import { formatGiB, formatNumber, formatParams, localizeDecimals } from "../src/
 import { SUGGEST } from "../src/lib/langPath.ts";
 import { AINOTE_BOOT, APP_CSS, APP_SCRIPT, APP_THEME_BOOT, appFooter, appHeader, appNote, esc, type FrameCtx } from "./appLook.ts";
 import { PAGE_TEXT } from "./locales/index.ts";
-import { iconTags, OG_IMAGE_TAGS } from "./siteHead.ts";
+import { iconTags, ogImageTags } from "./siteHead.ts";
 
 export { esc };
 
@@ -202,7 +202,7 @@ ${langs.filter((l) => l !== p.lang).map((l) => `<meta property="og:locale:altern
 <meta name="twitter:title" content="${esc(p.h1)}">
 <meta name="twitter:description" content="${esc(p.description)}">
 <meta name="twitter:image" content="${p.ogImage ?? `${site.home}og.png`}">
-${p.ogImage ? "" : `${OG_IMAGE_TAGS.join("\n")}\n`}${p.head ? `${p.head}\n` : ""}<script>${APP_THEME_BOOT}${AINOTE_BOOT}</script>
+${p.ogImage ? "" : `${ogImageTags(p.lang).join("\n")}\n`}${p.head ? `${p.head}\n` : ""}<script>${APP_THEME_BOOT}${AINOTE_BOOT}</script>
 ${site.tracker}
 <style>${APP_CSS}
 ${GUIDE_CSS}${p.css ? `\n${p.css}` : ""}</style>

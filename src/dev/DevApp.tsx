@@ -25,18 +25,7 @@ import type { SpotlightAction } from "./intent";
 import { CascadeHub } from "./CascadeHub";
 import { SpotlightBar } from "./SpotlightBar";
 
-import { SizingPage } from "../pages/SizingPage";
-import { FitPage } from "../pages/FitPage";
-import { ComparePage } from "../pages/ComparePage";
-import { AnatomyPage } from "../pages/AnatomyPage";
-import { TrainPage } from "../pages/TrainPage";
-import { ConfigPage } from "../pages/ConfigPage";
-import { DecodePage } from "../pages/DecodePage";
-import { ServingPage } from "../pages/ServingPage";
-import { VllmPage } from "../pages/VllmPage";
-import { PlanPage } from "../pages/PlanPage";
-import { GpuComparePage } from "../pages/GpuComparePage";
-import { LearnPage } from "../pages/LearnPage";
+import { PageView } from "../pages/lazyPages";
 
 const VALID_PAGES: ReadonlySet<string> = new Set<ToolPageId>([
   "sizing",
@@ -100,32 +89,7 @@ function filenameForPage(page: ToolPageId | null): string {
 }
 
 function renderTool(page: ToolPageId) {
-  switch (page) {
-    case "sizing":
-      return <SizingPage />;
-    case "fit":
-      return <FitPage />;
-    case "compare":
-      return <ComparePage />;
-    case "anatomy":
-      return <AnatomyPage />;
-    case "train":
-      return <TrainPage />;
-    case "config":
-      return <ConfigPage />;
-    case "decode":
-      return <DecodePage />;
-    case "serving":
-      return <ServingPage />;
-    case "vllm":
-      return <VllmPage />;
-    case "plan":
-      return <PlanPage />;
-    case "gpucompare":
-      return <GpuComparePage />;
-    case "learn":
-      return <LearnPage />;
-  }
+  return <PageView page={page} />;
 }
 
 export interface DevAppProps {

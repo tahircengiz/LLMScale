@@ -26,7 +26,7 @@ const id: PageText = {
     },
     title: (name) => `Kebutuhan VRAM ${name}`,
     description: ({ name, ctx, bf16, int4 }) =>
-      `${name} membutuhkan ${bf16} memori GPU pada BF16 dan ${int4} pada INT4 untuk satu pengguna dengan konteks ${ctx}. Memori menurut presisi dan konteks, GPU yang dapat menampungnya, pengguna bersamaan, dan memori fine-tuning.`,
+      `VRAM ${name} (${ctx}): ${bf16} (BF16), ${int4} (INT4). Memori per presisi, GPU yang muat, pengguna & fine-tuning.`,
     h1: (name) => `${name}: berapa banyak VRAM yang dibutuhkan?`,
     oneUser: "satu pengguna",
     ctx: (k) => `konteks ${k}`,
@@ -91,7 +91,7 @@ const id: PageText = {
     },
     title: (name) => `LLM mana yang muat di ${name}?`,
     description: ({ name, usable, models, bf16, int4 }) =>
-      `LLM terbuka mana yang muat di ${name} (${usable} dapat dipakai): ${int4} dari ${models} model populer pada INT4 dan ${bf16} pada BF16, dengan pengguna bersamaan dan konteks maksimum untuk masing-masing.`,
+      `LLM di ${name} (${usable}): ${int4}/${models} model muat di INT4, ${bf16} di BF16 — dengan pengguna & konteks maks.`,
     h1: (name) => `LLM mana yang muat di ${name}?`,
     doesNotFit: " (tidak muat)",
     thModel: "Model",
@@ -114,7 +114,7 @@ const id: PageText = {
     models: {
       title: "Kebutuhan VRAM LLM menurut model",
       description: (models) =>
-        `Memori GPU untuk ${models} LLM terbuka populer — Llama, Qwen, Mistral, Gemma, gpt-oss, DeepSeek — pada BF16 dan INT4, beserta GPU yang dapat menampungnya dan memori fine-tuning untuk masing-masing.`,
+        `VRAM GPU untuk ${models} LLM terbuka (Llama, Qwen, Gemma, DeepSeek, gpt-oss) di BF16 & INT4: GPU & fine-tuning.`,
       h1: "Kebutuhan VRAM LLM menurut model",
       lede: (models) =>
         `Berapa banyak memori GPU yang dibutuhkan ${models} model terbuka populer, dihitung dari arsitektur masing-masing: bobot, cache KV, dan overhead pada BF16 dan INT4 untuk satu pengguna dengan konteks 8k. Setiap halaman merincinya menurut presisi dan konteks, mencantumkan GPU yang dapat menampungnya dan berapa pengguna yang muat, serta menambahkan memori fine-tuning.`,
@@ -128,7 +128,7 @@ const id: PageText = {
     gpus: {
       title: "LLM mana yang muat di GPU mana?",
       description:
-        "LLM terbuka populer mana yang muat di RTX 4090, RTX 5090, H100, H200, B200, Apple seri M, Strix Halo, dan DGX Spark — pada BF16, FP8, dan INT4, dengan jumlah pengguna dan konteks maksimum.",
+        "LLM terbuka yang muat di RTX 4090/5090, H100, H200, B200, Apple M, Strix Halo & DGX Spark — BF16, FP8 & INT4.",
       h1: "LLM mana yang muat di GPU mana",
       lede: ({ models, gpus }) =>
         `Mana di antara ${models} LLM terbuka populer yang muat di ${gpus} GPU yang biasa dipakai orang untuk menjalankannya — kartu konsumen dan workstation, GPU pusat data, Apple Silicon, dan PC AI dengan memori terpadu. Setiap halaman mencantumkan semua model beserta memorinya pada BF16, FP8, dan INT4, berapa pengguna yang muat, dan konteks terpanjang yang dapat ditampung.`,
@@ -143,7 +143,7 @@ const id: PageText = {
     concepts: {
       title: "Cara kerja memori LLM: cache KV, GQA, kuantisasi",
       description:
-        "Istilah yang menentukan berapa banyak memori GPU yang dibutuhkan LLM — cache KV, grouped-query attention dan latent attention, kuantisasi — dijelaskan dengan model nyata dan angka hasil perhitungan.",
+        "Konsep inti VRAM LLM — cache KV, GQA/MLA, MoE, kuantisasi — dijelaskan dengan model nyata dan angka terhitung.",
       h1: "Cara kerja memori LLM",
       lede: "Enam panduan tentang mekanisme memori, kecepatan, dan fine-tuning LLM — KV cache, varian attention, kuantisasi, prefill vs decode, MoE, dan LoRA/QLoRA. Setiap angka dihitung oleh mesin yang sama dengan kalkulator.",
       links: { calculator: "Buka kalkulator", byModel: "Kebutuhan VRAM menurut model", byGpu: "LLM yang muat di setiap GPU" },
@@ -160,7 +160,7 @@ const id: PageText = {
       quantLink: "kuantisasi dan VRAM",
       text: (v) => ({
         title: "Ukuran cache KV: rumus dan contoh",
-        description: `Seberapa besar cache KV sebuah LLM: rumusnya, contoh perhitungan dengan ${v.ex}, angka per token untuk model populer, dan pengaruh konkurensi, FP8, serta grouped-query attention terhadapnya.`,
+        description: `Ukuran cache KV LLM: rumus, contoh ${v.ex}, angka per token, dan pengaruh konkurensi, FP8 serta GQA.`,
         h1: "Ukuran cache KV: rumusnya, dengan model nyata",
         crumb: "Cache KV",
         summary: "Rumusnya, contoh perhitungan, angka per token untuk model populer, dan mengapa konkurensi melipatgandakannya sementara kuantisasi bobot tidak mengubahnya.",
@@ -204,7 +204,7 @@ ${v.table}
       kvLink: "ukuran cache KV",
       text: (v) => ({
         title: "GQA, MQA, dan MLA: perhatian dan ukuran cache KV",
-        description: `Bagaimana multi-head, multi-query, grouped-query, dan multi-head latent attention mengubah cache KV sebuah LLM, dengan pembahasan ${v.gqaName} dan ${v.mlaName} serta ${v.models} model yang dibandingkan berdampingan.`,
+        description: `Cara MHA, MQA, GQA & MLA mengubah cache KV: contoh ${v.gqaName} dan ${v.mlaName} dari ${v.models} model.`,
         h1: "GQA, MQA, dan MLA: bagaimana perhatian menentukan cache KV",
         crumb: "GQA, MQA, dan MLA",
         summary:
@@ -242,7 +242,7 @@ ${v.table}
       text: (v) => ({
         title: "Kuantisasi LLM dan VRAM: BF16, FP8, INT4",
         description:
-          "Berapa banyak memori GPU yang dipakai bobot BF16, FP8, INT8, dan INT4 untuk model 8B hingga 405B, apa itu AWQ, GPTQ, GGUF, MXFP4, dan NF4, dan mengapa mengkuantisasi bobot tidak mengubah cache KV.",
+          "VRAM bobot BF16, FP8, INT8 & INT4 (8B–405B), arti AWQ/GPTQ/GGUF/MXFP4/NF4, dan mengapa cache KV tak berubah.",
         h1: "Kuantisasi dan VRAM: BF16, FP8, INT8, dan INT4",
         crumb: "Kuantisasi",
         summary: "Byte per parameter dari FP32 hingga INT4, format yang akan Anda temui, mengapa 4-bit tidak tepat setengah byte, dan mengapa kuantisasi tidak menyentuh cache KV.",
@@ -290,7 +290,7 @@ ${v.table}
       thDecode32: "Decode (batch 32 total)",
       text: (v) => ({
         title: "Prefill vs Decode: Komputasi dan Memori LLM",
-        description: `Mengapa membaca prompt terbatas komputasi sementara menghasilkan token menabrak dinding bandwidth memori, dengan ${v.ex} di H100 dan memori terpadu.`,
+        description: `Mengapa prefill terbatas komputasi dan decode terbatas bandwidth memori — ${v.ex} di H100 & memori terpadu.`,
         h1: "Prefill vs decode: mengapa inferensi LLM punya dua bottleneck",
         crumb: "Prefill vs decode",
         summary: "Mengapa prefill mengikuti TFLOPS, decode mengikuti bandwidth memori, dan bagaimana batching menghubungkan keduanya.",

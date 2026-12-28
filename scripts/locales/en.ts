@@ -26,7 +26,7 @@ const en: PageText = {
     },
     title: (name) => `${name} VRAM Requirements`,
     description: ({ name, ctx, bf16, int4 }) =>
-      `${name} needs ${bf16} of GPU memory at BF16 and ${int4} at INT4 for one user at ${ctx} context. Memory by precision and context, the GPUs that hold it, concurrent users and fine-tuning memory.`,
+      `${name} VRAM at ${ctx}: ${bf16} (BF16), ${int4} (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.`,
     h1: (name) => `${name}: how much VRAM does it need?`,
     oneUser: "one user",
     ctx: (k) => `${k} context`,
@@ -91,7 +91,7 @@ const en: PageText = {
     },
     title: (name) => `Which LLMs Fit on ${name}?`,
     description: ({ name, usable, models, bf16, int4 }) =>
-      `Which open LLMs fit on ${name} (${usable} usable): ${int4} of ${models} popular models at INT4 and ${bf16} at BF16, with concurrent users and maximum context for each.`,
+      `LLMs on ${name} (${usable} usable): ${int4}/${models} models fit in INT4, ${bf16} in BF16 — with users and max context.`,
     h1: (name) => `Which LLMs fit on ${name}?`,
     doesNotFit: " (does not fit)",
     thModel: "Model",
@@ -114,7 +114,7 @@ const en: PageText = {
     models: {
       title: "LLM VRAM Requirements by Model",
       description: (models) =>
-        `GPU memory for ${models} popular open LLMs — Llama, Qwen, Mistral, Gemma, gpt-oss, DeepSeek — at BF16 and INT4, with the GPUs that fit and fine-tuning memory for each.`,
+        `GPU VRAM for ${models} open LLMs (Llama, Qwen, Gemma, DeepSeek, gpt-oss) at BF16 & INT4 — matching GPUs and fine-tuning memory.`,
       h1: "LLM VRAM requirements by model",
       lede: (models) =>
         `How much GPU memory ${models} popular open models need, computed from each one's own architecture: weights, KV cache and overhead at BF16 and INT4 for one user at 8k context. Each page breaks it down by precision and context, lists the GPUs that hold it and how many users fit, and adds fine-tuning memory.`,
@@ -128,7 +128,7 @@ const en: PageText = {
     gpus: {
       title: "Which LLMs Fit on Which GPU?",
       description:
-        "Which popular open LLMs fit on RTX 4090, RTX 5090, H100, H200, B200, Apple M-series, Strix Halo and DGX Spark — at BF16, FP8 and INT4, with users and maximum context.",
+        "Which open LLMs fit on RTX 4090/5090, H100, H200, B200, Apple Silicon, Strix Halo & DGX Spark at BF16, FP8 & INT4.",
       h1: "Which LLMs fit on which GPU",
       lede: ({ models, gpus }) =>
         `Which of ${models} popular open LLMs fit on ${gpus} GPUs people run them on — consumer and workstation cards, data-center GPUs, Apple Silicon and unified-memory AI PCs. Each page lists every model with its memory at BF16, FP8 and INT4, how many users fit and the longest context it can hold.`,
@@ -143,7 +143,7 @@ const en: PageText = {
     concepts: {
       title: "How LLM Memory Works: KV Cache, GQA, Quantization",
       description:
-        "The terms that decide how much GPU memory an LLM needs — the KV cache, grouped-query and latent attention, quantization — explained with real models and computed figures.",
+        "How LLM GPU memory works — KV cache, GQA/MLA attention, MoE, quantization & fine-tuning — with real models and computed figures.",
       h1: "How LLM memory works",
       lede: "Six guides to the mechanics behind LLM memory, speed and fine-tuning — KV cache, attention variants, quantization, prefill vs decode, MoE and LoRA/QLoRA. Every number is computed by the same engine as the calculator.",
       links: { calculator: "Open the calculator", byModel: "VRAM requirements by model", byGpu: "Which LLMs fit on which GPU" },
@@ -160,7 +160,7 @@ const en: PageText = {
       quantLink: "quantization and VRAM",
       text: (v) => ({
         title: "KV Cache Size: Formula and Examples",
-        description: `How big an LLM's KV cache gets: the formula, a worked example with ${v.ex}, per-token figures for popular models, and what concurrency, FP8 and grouped-query attention do to it.`,
+        description: `LLM KV cache size: formula, ${v.ex} example, per-token figures, and how concurrency, FP8 and GQA shrink it.`,
         h1: "KV cache size: the formula, with real models",
         crumb: "KV cache",
         summary: "The formula, a worked example, per-token figures for popular models, and why concurrency multiplies it while weight quantization leaves it alone.",
@@ -204,7 +204,7 @@ ${v.table}
       kvLink: "KV cache size",
       text: (v) => ({
         title: "GQA, MQA and MLA: Attention and KV Cache Size",
-        description: `How multi-head, multi-query, grouped-query and multi-head latent attention change an LLM's KV cache, with ${v.gqaName} and ${v.mlaName} worked through and ${v.models} models side by side.`,
+        description: `How MHA, MQA, GQA & MLA change LLM KV cache: ${v.gqaName} and ${v.mlaName} worked through across ${v.models} models.`,
         h1: "GQA, MQA and MLA: how attention decides the KV cache",
         crumb: "GQA, MQA and MLA",
         summary:
@@ -242,7 +242,7 @@ ${v.table}
       text: (v) => ({
         title: "LLM Quantization and VRAM: BF16, FP8, INT4",
         description:
-          "How much GPU memory BF16, FP8, INT8 and INT4 weights take for 8B to 405B models, what AWQ, GPTQ, GGUF, MXFP4 and NF4 are, and why quantizing weights leaves the KV cache as it is.",
+          "LLM weight VRAM at BF16, FP8, INT8 & INT4 (8B–405B), AWQ/GPTQ/GGUF/MXFP4/NF4 explained, and why KV cache stays unchanged.",
         h1: "Quantization and VRAM: BF16, FP8, INT8 and INT4",
         crumb: "Quantization",
         summary: "Bytes per parameter from FP32 to INT4, the formats you will meet, why 4-bit is not exactly half a byte, and why it leaves the KV cache alone.",
@@ -290,7 +290,7 @@ ${v.table}
       thDecode32: "Decode (batch 32 total)",
       text: (v) => ({
         title: "Prefill vs Decode: Compute and Memory in LLMs",
-        description: `Why reading a prompt is compute-bound while generating tokens hits the memory bandwidth wall, with ${v.ex} worked through on H100 and unified-memory hardware.`,
+        description: `Why prompt prefill is compute-bound while token decode hits memory bandwidth — ${v.ex} on H100 vs unified memory.`,
         h1: "Prefill vs decode: why LLM inference has two bottlenecks",
         crumb: "Prefill vs decode",
         summary: "Why prompt reading tracks TFLOPS, why token generation tracks memory bandwidth, and how batching bridges the two.",

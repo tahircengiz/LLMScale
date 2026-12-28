@@ -26,7 +26,7 @@ const tr: PageText = {
     },
     title: (name) => `${name} Kaç GB VRAM İster?`,
     description: ({ name, ctx, bf16, int4 }) =>
-      `${name}, ${ctx} context'te tek kullanıcı için BF16'da ${bf16}, INT4'te ${int4} GPU belleği ister. Hassasiyet ve context'e göre bellek, onu taşıyan GPU'lar, eşzamanlı kullanıcılar ve ince ayar belleği.`,
+      `${name} VRAM (${ctx}): BF16 ${bf16}, INT4 ${int4}. Hassasiyet, sığan GPU'lar, eşzamanlı kullanıcı ve ince ayar belleği.`,
     h1: (name) => `${name} kaç GB VRAM ister?`,
     oneUser: "tek kullanıcı",
     ctx: (k) => `${k} context`,
@@ -90,7 +90,7 @@ const tr: PageText = {
     },
     title: (name) => `${name}: Hangi LLM'ler Sığar?`,
     description: ({ name, usable, models, bf16, int4 }) =>
-      `${name} (kullanılabilir ${usable}) üzerinde hangi açık LLM'ler çalışır: ${models} popüler modelin ${int4} tanesi INT4'te, ${bf16} tanesi BF16'da sığar; her biri için eşzamanlı kullanıcı ve maksimum context.`,
+      `${name} (${usable}) hangi LLM'leri çalıştırır: ${models} modelin ${int4}'ü INT4'te, ${bf16}'sı BF16'da sığar; kullanıcı ve maks context.`,
     h1: (name) => `${name}: hangi LLM'ler sığar?`,
     doesNotFit: " (sığmaz)",
     thModel: "Model",
@@ -113,7 +113,7 @@ const tr: PageText = {
     models: {
       title: "Modele Göre LLM VRAM Gereksinimleri",
       description: (models) =>
-        `${models} popüler açık LLM için GPU belleği — Llama, Qwen, Mistral, Gemma, gpt-oss, DeepSeek — BF16 ve INT4'te; her biri için sığan GPU'lar ve ince ayar belleğiyle.`,
+        `${models} açık LLM için GPU VRAM (Llama, Qwen, Gemma, DeepSeek, gpt-oss): BF16/INT4 bellek, sığan GPU'lar ve ince ayar.`,
       h1: "Modele göre LLM VRAM gereksinimleri",
       lede: (models) =>
         `${models} popüler açık modelin ne kadar GPU belleği istediği, her birinin kendi mimarisinden hesaplanmış olarak: 8k context'te tek kullanıcı için BF16 ve INT4'te ağırlık, KV cache ve ek yük. Her sayfa bunu hassasiyet ve context'e göre ayırır, onu taşıyan GPU'ları ve kaç kullanıcı sığdığını listeler, ince ayar belleğini de ekler.`,
@@ -127,7 +127,7 @@ const tr: PageText = {
     gpus: {
       title: "Hangi GPU'ya Hangi LLM Sığar?",
       description:
-        "Hangi popüler açık LLM'ler RTX 4090, RTX 5090, H100, H200, B200, Apple M serisi, Strix Halo ve DGX Spark'a sığar — BF16, FP8 ve INT4'te, kullanıcı sayısı ve maksimum context ile.",
+        "RTX 4090/5090, H100, H200, B200, Apple M, Strix Halo ve DGX Spark'a hangi açık LLM'ler sığar — BF16, FP8 ve INT4.",
       h1: "Hangi GPU'ya hangi LLM sığar",
       lede: ({ models, gpus }) =>
         `${models} popüler açık LLM'den hangilerinin, insanların bu modelleri çalıştırdığı ${gpus} GPU'ya sığdığı — tüketici ve iş istasyonu kartları, veri merkezi GPU'ları, Apple Silicon ve unified bellekli yapay zekâ PC'leri. Her sayfa tüm modelleri BF16, FP8 ve INT4 bellekleriyle, kaç kullanıcı sığdığıyla ve taşıyabileceği en uzun context ile listeler.`,
@@ -142,7 +142,7 @@ const tr: PageText = {
     concepts: {
       title: "LLM Belleği Nasıl Çalışır: KV Cache, GQA, Quantization",
       description:
-        "Bir LLM'in ne kadar GPU belleği istediğini belirleyen kavramlar — KV cache, grouped-query ve latent attention, quantization — gerçek modeller ve hesaplanmış sayılarla.",
+        "LLM GPU belleğini belirleyen kavramlar — KV cache, GQA/MLA attention, MoE, quantization — gerçek modeller ve sayılarla.",
       h1: "LLM belleği nasıl çalışır",
       lede: "LLM belleği, hızı ve ince ayarının temel kavramları için altı rehber — KV cache, attention türleri, quantization, prefill vs decode, MoE ve LoRA/QLoRA. İçlerindeki her sayı hesaplayıcıyla aynı motordan hesaplanır.",
       links: { calculator: "Hesaplayıcıyı aç", byModel: "Modele göre VRAM gereksinimleri", byGpu: "Hangi GPU'ya hangi LLM sığar" },
@@ -159,7 +159,7 @@ const tr: PageText = {
       quantLink: "quantization ve VRAM",
       text: (v) => ({
         title: "KV Cache Boyutu: Formül ve Örnekler",
-        description: `Bir LLM'in KV cache'i ne kadar büyür: formül, ${v.ex} ile çözümlü örnek, popüler modellerde token başına değerler; eşzamanlılık, FP8 ve grouped-query attention'ın ona etkisi.`,
+        description: `LLM KV cache boyutu: formül, ${v.ex} örneği, token başına değerler; eşzamanlılık, FP8 ve GQA etkisi.`,
         h1: "KV cache boyutu: formül ve gerçek modellerle örnekler",
         crumb: "KV cache",
         summary: "Formül, çözümlü bir örnek, popüler modellerde token başına değerler; eşzamanlılığın onu neden çarptığı ve ağırlık quantization'ının neden dokunmadığı.",
@@ -203,7 +203,7 @@ ${v.table}
       kvLink: "KV cache boyutu",
       text: (v) => ({
         title: "GQA, MQA ve MLA: Attention ve KV Cache Boyutu",
-        description: `Multi-head, multi-query, grouped-query ve multi-head latent attention bir LLM'in KV cache'ini nasıl değiştirir; ${v.gqaName} ve ${v.mlaName} üzerinden hesaplanmış, ${v.models} model yan yana.`,
+        description: `MHA, MQA, GQA ve MLA KV cache'i nasıl değiştirir? ${v.gqaName} ve ${v.mlaName} örnekleriyle ${v.models} model yan yana.`,
         h1: "GQA, MQA ve MLA: attention KV cache'i nasıl belirler",
         crumb: "GQA, MQA ve MLA",
         summary:
@@ -241,7 +241,7 @@ ${v.table}
       text: (v) => ({
         title: "LLM Quantization ve VRAM: BF16, FP8, INT4",
         description:
-          "BF16, FP8, INT8 ve INT4 ağırlıklar 8B'den 405B'ye modellerde ne kadar GPU belleği tutar; AWQ, GPTQ, GGUF, MXFP4 ve NF4 nedir ve ağırlıkları quantize etmek neden KV cache'i değiştirmez.",
+          "8B–405B modellerde BF16, FP8, INT8 ve INT4 ağırlık belleği; AWQ, GPTQ, GGUF, MXFP4, NF4 ve KV cache neden küçülmez.",
         h1: "Quantization ve VRAM: BF16, FP8, INT8 ve INT4",
         crumb: "Quantization",
         summary: "FP32'den INT4'e parametre başına byte, karşılaşacağın formatlar, 4-bit'in neden tam yarım byte olmadığı ve KV cache'e neden dokunmadığı.",
@@ -322,7 +322,7 @@ ${v.table}
       thTouched32: "Batch 32 dokunulan",
       text: (v) => ({
         title: "Mixture of Experts (MoE): VRAM ve Aktifler",
-        description: `${v.moe} gibi MoE modellerin neden tüm uzmanlar için VRAM istediği, tek kullanıcıda neden hızlı olduğu ve büyük batch'te neredeyse tüm uzmanların nasıl devreye girdiği.`,
+        description: `${v.moe} gibi MoE modeller neden tüm uzmanlar için VRAM ister, tek kullanıcıda neden hızlıdır ve büyük batch'te ne olur.`,
         h1: "Mixture of Experts (MoE): VRAM neden toplam parametreye, hız aktif parametreye bakar",
         crumb: "Mixture of Experts",
         summary: "Tüm uzmanların neden VRAM'de kaldığı, tek kullanıcı decode hızının kaynağı ve batch büyüdükçe okunan ağırlığın nasıl %100'e yaklaştığı.",

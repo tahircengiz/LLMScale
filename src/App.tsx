@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import {
   DARK_QUERY,
   SWITCHING_CLASS,
@@ -8,18 +8,7 @@ import {
   type Theme,
 } from "./lib/theme";
 import { useLang } from "./lib/i18n";
-import { SizingPage } from "./pages/SizingPage";
-import { FitPage } from "./pages/FitPage";
-import { VllmPage } from "./pages/VllmPage";
-import { DecodePage } from "./pages/DecodePage";
-import { AnatomyPage } from "./pages/AnatomyPage";
-import { ComparePage } from "./pages/ComparePage";
-import { TrainPage } from "./pages/TrainPage";
-import { ConfigPage } from "./pages/ConfigPage";
-import { ServingPage } from "./pages/ServingPage";
-import { PlanPage } from "./pages/PlanPage";
-import { GpuComparePage } from "./pages/GpuComparePage";
-import { LearnPage } from "./pages/LearnPage";
+import { PageView, type PageId } from "./pages/lazyPages";
 import { Badge, Segmented } from "./components/ui";
 import { About } from "./components/About";
 import { langHome, toolPageFromPath, type ToolRoute } from "./lib/langPath";
@@ -32,7 +21,13 @@ function currentPage(): "sizing" | ToolRoute {
   return toolPageFromPath(window.location.pathname) ?? "sizing";
 }
 
-export default function App({ onNewUi }: { onNewUi?: () => void } = {}) {
+export default function App({
+  onNewUi,
+  pages,
+}: {
+  onNewUi?: () => void;
+  pages?: Record<PageId, ComponentType>;
+} = {}) {
   const { t, lang } = useLang();
   const page = currentPage();
   const [copied, setCopied] = useState(false);
@@ -113,7 +108,7 @@ export default function App({ onNewUi }: { onNewUi?: () => void } = {}) {
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <a href={home} className="flex items-center gap-2 no-underline">
-              <img src={`${base}favicon.svg`} alt="" className="h-7 w-7" />
+              <img src={`${base}favicon.svg`} alt="" width={28} height={28} className="h-7 w-7" />
               <span className="text-lg font-bold tracking-tight text-white">LLMScale</span>
               <Badge tone="good">{t("header.badge")}</Badge>
             </a>
@@ -182,31 +177,7 @@ export default function App({ onNewUi }: { onNewUi?: () => void } = {}) {
             much as for a crawler, and there were none on any of the eight. */}
         <h1 className="sr-only">{t(`h1.${page}`)}</h1>
         <div className={"mx-auto max-w-6xl px-4 sm:px-6 " + (isFit ? "flex h-full flex-col py-3" : "py-6")}>
-          {page === "vllm" ? (
-            <VllmPage />
-          ) : page === "fit" ? (
-            <FitPage />
-          ) : page === "decode" ? (
-            <DecodePage />
-          ) : page === "anatomy" ? (
-            <AnatomyPage />
-          ) : page === "compare" ? (
-            <ComparePage />
-          ) : page === "train" ? (
-            <TrainPage />
-          ) : page === "config" ? (
-            <ConfigPage />
-          ) : page === "serving" ? (
-            <ServingPage />
-          ) : page === "plan" ? (
-            <PlanPage />
-          ) : page === "gpucompare" ? (
-            <GpuComparePage />
-          ) : page === "learn" ? (
-            <LearnPage />
-          ) : (
-            <SizingPage />
-          )}
+          <PageView page={page} pages={pages} />
 
           {!isFit && <About page={page} />}
           {!isFit && <SiteFooter />}

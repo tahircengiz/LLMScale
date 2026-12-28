@@ -171,7 +171,7 @@ export function CascadeHub({
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         className="mb-7 flex items-center gap-2.5 select-none"
       >
-        <img src={`${base}favicon.svg`} alt="" className="h-6 w-6 drop-shadow-sm" />
+        <img src={`${base}favicon.svg`} alt="" width={24} height={24} className="h-6 w-6 drop-shadow-sm" />
         <span className="text-base font-bold tracking-tight text-fg">LLMScale</span>
         <span className="rounded-full bg-brand-600/12 px-2.5 py-0.5 text-[11px] font-medium text-brand-400 ring-1 ring-inset ring-brand-500/25">
           {theme === "glass" ? "Liquid Glass" : translate(lang, `theme.${theme}`)}

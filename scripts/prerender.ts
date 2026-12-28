@@ -33,7 +33,7 @@ import { DEFAULT_LANG, ENABLED_LANGS, LANG_META, feedLangFor, htmlLangAttrs, typ
 import type { CompareSnapshot } from "../src/lib/compareSnapshot.ts";
 import { COMPARE_FIXTURES, replayCompare, snapshotTag } from "./compareReplay.ts";
 import { lastCommitDate, modifiedDate } from "./lastModified.ts";
-import { iconTags, OG_IMAGE_TAGS, webSite } from "./siteHead.ts";
+import { iconTags, ogImageTags, webSite } from "./siteHead.ts";
 import { loadFeed } from "./feedData.ts";
 import { feedRssFile } from "../src/lib/feed.ts";
 
@@ -135,9 +135,6 @@ function translateHead(html: string, file: string, lang: Exclude<Lang, typeof DE
   html = setMeta(html, file, "name", "twitter:title", m.ogTitle);
   html = setMeta(html, file, "name", "twitter:description", m.ogDescription);
   html = replaceOnce(html, file, /<link rel="canonical" href="[^"]+"/, `<link rel="canonical" href="${langUrl}"`);
-  // One folder down, the favicon is the only relative reference an entry has.
-  // (learn.html's link to ./ is relative on purpose: it stays in the language.)
-  html = html.replaceAll('href="favicon.svg"', 'href="../favicon.svg"');
   // index.html's hand-written WebApplication describes the page in English; the
   // other languages get a generated one instead.
   return html.replace(/\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/, "");
@@ -185,7 +182,7 @@ for (const file of entries) {
   const dated = modified ? { dateModified: modified } : {};
 
   for (const lang of ENABLED_LANGS) {
-    let html = setLangHead(pristine, file, lang);
+    let html = setLangHead(pristine, file, lang).replaceAll('href="favicon.svg"', `href="${base}favicon.svg"`);
     if (lang !== DEFAULT_LANG) html = translateHead(html, file, lang, urls[lang]);
 
     const description = unesc(getMeta(html, "name", "description") ?? "");
@@ -199,7 +196,7 @@ for (const file of entries) {
       ...ENABLED_LANGS.map((l) => `<link rel="alternate" hreflang="${LANG_META[l].hreflang}" href="${urls[l]}" />`),
       `<link rel="alternate" hreflang="x-default" href="${urls[DEFAULT_LANG]}" />`,
       ...iconTags(base),
-      ...OG_IMAGE_TAGS,
+      ...ogImageTags(lang),
     ];
     if (file === "index.html") {
       if (lang === DEFAULT_LANG) head.push(ld({ "@context": "https://schema.org", ...webSite(home[lang]) }));

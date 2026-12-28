@@ -20,14 +20,14 @@ const tr: Record<string, PageMeta> = {
   "index.html": {
     title: "LLM VRAM Hesaplama — KV Cache ve GPU Uyumu | LLMScale",
     description:
-      "Bir LLM'in ne kadar GPU belleği istediğini hesapla: model ağırlıkları, KV cache, context penceresi ve eşzamanlı kullanıcılar — ardından hangi GPU'lara sığdığını gör. Config'i Hugging Face'ten canlı okur.",
+      "LLM GPU VRAM hesapla: ağırlıklar, KV cache, context ve eşzamanlı kullanıcılar — hangi GPU'lara sığdığını canlı Hugging Face verisiyle gör.",
     ogTitle: "LLMScale — LLM VRAM Hesaplayıcı",
     ogDescription: "LLM'in ne kadar VRAM ister? Ağırlıklar + KV cache + context + eşzamanlılık, GPU önerileriyle.",
   },
   "train.html": {
     title: "İnce Ayar VRAM Hesaplama — LoRA, QLoRA ve Tam | LLMScale",
     description:
-      "Bir ince ayarın ne kadar GPU belleği istediğini hesapla: LoRA, QLoRA ya da tam. Gradyanlar, optimizer durumu ve geri yayılım için tutulan aktivasyonlar, sığan GPU'larla birlikte. ZeRO ve QLoRA makalelerine karşı doğrulandı.",
+      "LoRA, QLoRA ve tam ince ayar VRAM hesabı: gradyanlar, optimizer durumu, aktivasyonlar ve sığan GPU'lar. ZeRO ve QLoRA makaleleriyle doğrulandı.",
     ogTitle: "LLMScale — İnce Ayar VRAM'i",
     ogDescription:
       "İnce ayar VRAM'de neye mal olur? LoRA, QLoRA ve tam ince ayar; ağırlık, gradyan, optimizer durumu ve aktivasyonlara ayrılmış olarak.",
@@ -35,7 +35,7 @@ const tr: Record<string, PageMeta> = {
   "fit.html": {
     title: "LLM Görev Uyumu — Model Bu İşe Uygun mu? | LLMScale",
     description:
-      "Bir LLM'in görevine uyup uymadığını kontrol et — sohbet, kod, RAG, ajanlar, akıl yürütme, görsel, embedding — modelin gerçek boyutu, context'i, eğitimi ve kipinden puanlanır. Canlı Hugging Face verisi.",
+      "Bir LLM görevine uygun mu kontrol et — sohbet, kod, RAG, ajan, akıl yürütme, görsel, embedding. Canlı Hugging Face verisiyle uyum puanı.",
     ogTitle: "LLMScale — Model ↔ Görev Uyumu",
     ogDescription:
       "Bu LLM görevin için doğru mu? Sohbet, kod, RAG, ajanlar, akıl yürütme, görsel ve daha fazlası için şeffaf, kurala dayalı uyum puanı.",
@@ -43,7 +43,7 @@ const tr: Record<string, PageMeta> = {
   "anatomy.html": {
     title: "LLM Anatomisi — Parametre, Hassasiyet ve KV Cache | LLMScale",
     description:
-      "Herhangi bir Hugging Face modelinin görsel röntgeni: parametrelerin nereye gittiği (embedding / attention / uzmanlar), her hassasiyette ağırlık boyutu, mimari, GQA ve KV cache büyümesi — canlı Hugging Face verisiyle.",
+      "Herhangi bir Hugging Face modelinin görsel röntgeni: parametre dağılımı, hassasiyete göre ağırlık, mimari, GQA ve KV cache büyümesi.",
     ogTitle: "LLMScale — Model Anatomisi",
     ogDescription:
       "Herhangi bir LLM'in görsel röntgeni: parametre dağılımı, hassasiyete göre boyut, mimari, GQA ve KV cache büyümesi, canlı Hugging Face verisiyle.",
@@ -51,7 +51,7 @@ const tr: Record<string, PageMeta> = {
   "compare.html": {
     title: "LLM Karşılaştırma — Özellikler ve Görev Uyumu | LLMScale",
     description:
-      "2–4 Hugging Face LLM'ini yan yana karşılaştır: parametre, context, quantization, yetenekler ve görev bazında uyum — hangi modelin hangi iş için daha iyi olduğunu canlı Hugging Face verisiyle gör.",
+      "2–4 Hugging Face LLM'ini yan yana karşılaştır: parametre, context, quantization, yetenekler ve görev uyumu — canlı Hugging Face verisiyle.",
     ogTitle: "LLMScale — Modelleri Karşılaştır",
     ogDescription:
       "2–4 LLM'i yan yana karşılaştır: özellikler, yetenekler ve görev bazında uyum — hangi model hangi iş için daha iyi.",
@@ -67,7 +67,7 @@ const tr: Record<string, PageMeta> = {
   "vllm.html": {
     title: "vLLM Parametreleri — Ayarlı vllm serve Komutu | LLMScale",
     description:
-      "Herhangi bir model için ayarlanmış bir vllm serve komutu üret — throughput, gecikme, doğruluk ya da bellek için bayraklar; araç çağırma, uzun context ve quantization dahil, kopyalanabilir komutla.",
+      "Herhangi bir model için ayarlı vllm serve komutu üret: throughput, gecikme, doğruluk veya bellek bayrakları, araç çağırma ve quantization.",
     ogTitle: "LLMScale — vLLM Parametre Yardımcısı",
     ogDescription:
       "Bir model ve iş yükü seç; performans, doğruluk ve güvenilirlik için ayarlanmış, kopyalanabilir bir vllm serve komutu al.",
@@ -75,7 +75,7 @@ const tr: Record<string, PageMeta> = {
   "config.html": {
     title: "LLM config.json Açıklaması — Sade Dille | LLMScale",
     description:
-      "Herhangi bir Hugging Face modelinin config.json'unu sade dille oku: katmanlar, attention head'leri, GQA ve MLA, uzmanlar, context ve RoPE ölçekleme, quantization — her cevap gerçek dosyanın satırlarına bağlı.",
+      "Hugging Face modelinin config.json dosyasını sade dille oku: katmanlar, GQA/MLA, uzmanlar, context, RoPE ölçekleme ve quantization.",
     ogTitle: "LLMScale — config.json Çözücü",
     ogDescription:
       "Bir LLM'in config.json'undaki her alan ne anlama geliyor? Bellek, context, attention ve uzmanlar üzerine sade cevaplar, gerçek dosyaya bağlı.",
@@ -83,7 +83,7 @@ const tr: Record<string, PageMeta> = {
   "serving.html": {
     title: "Servis Özeti — Sohbet Şablonu, MTP, Quantization | LLMScale",
     description:
-      "Bir Hugging Face model reposunu çıkarım motorunun okuduğu gibi oku: sohbet şablonu, araç ve akıl yürütme parser'ları, generation_config, tensör adlarından quantization ve MTP katmanlarının gelip gelmediği — vLLM ve SGLang bayraklarıyla.",
+      "Hugging Face reposunu çıkarım motoru gibi oku: sohbet şablonu, araç/akıl yürütme parser'ları, quantization, MTP ve vLLM/SGLang bayrakları.",
     ogTitle: "LLMScale — Servis Özeti",
     ogDescription:
       "Bir modelin dosyaları servis hakkında ne diyor: araç ve akıl yürütme parser'ları, örnekleme varsayılanları, quantization, MTP — vLLM ve SGLang bayraklarıyla.",
@@ -91,7 +91,7 @@ const tr: Record<string, PageMeta> = {
   "plan.html": {
     title: "LLM Kapasite Planı — Yükün ve Gecikmen İçin GPU | LLMScale",
     description:
-      "Bir yükün kaç GPU istediği: saniyedeki istek sayısı, prompt ve cevap uzunlukları, ilk token ve token başına süre hedefleri girilir; kopya sayısı, tensor parallelism ve GPU sayısı çıkar. vLLM'in kendi belleğinden ve GPU'ların bant genişliği ile tensor işlem gücünden hesaplanır.",
+      "LLM servisi için GPU kapasite planı: RPS, prompt/cevap uzunluğu ve TTFT/TPOT hedeflerinden kopya, TP ve GPU sayısını hesapla.",
     ogTitle: "LLMScale — Kapasite Planı",
     ogDescription:
       "Saniyedeki istek ve gecikme hedefleri girilir, GPU sayısı çıkar: vLLM için kopya sayısı ve tensor parallelism; bellek, bant genişliği ve tensor işlem gücünden.",
@@ -99,7 +99,7 @@ const tr: Record<string, PageMeta> = {
   "gpu-compare.html": {
     title: "GPU Özellik Karşılaştırma — VRAM, Bant, TFLOPS | LLMScale",
     description:
-      "2–4 GPU'yu veri sayfalarından yan yana karşılaştır: mimari, bellek tipi ve bant genişliği, yoğun BF16, FP8 ve FP4 TFLOPS, güç, NVLink ve form faktörü — tüketici ve veri merkezi kartları, Apple Silicon ve yapay zekâ PC'leri.",
+      "2–4 GPU'yu veri sayfalarından yan yana karşılaştır: VRAM, bant genişliği, BF16/FP8/FP4 TFLOPS, güç, NVLink, Apple Silicon ve AI PC'ler.",
     ogTitle: "LLMScale — GPU Karşılaştırma",
     ogDescription:
       "2–4 GPU yan yana: mimari, bellek ve bant genişliği, yoğun tensor TFLOPS, güç ve bağlantılar, üretici veri sayfalarından.",
@@ -107,7 +107,7 @@ const tr: Record<string, PageMeta> = {
   "learn.html": {
     title: "LLM 101 — İnteraktif LLM Çıkarım Laboratuvarı | LLMScale",
     description:
-      "Gerçek model yapılandırmaları ve GPU verileriyle interaktif LLM çıkarım laboratuvarı: embedding, causal attention ve GQA/MLA KV cache, MoE yönlendirme, prefill vs decode, örnekleme ve quantization.",
+      "Gerçek model ve GPU verileriyle interaktif LLM çıkarım laboratuvarı: embedding, GQA/MLA KV cache, MoE, prefill vs decode ve quantization.",
     ogTitle: "LLMScale — İnteraktif LLM Çıkarım Laboratuvarı",
     ogDescription:
       "Bir LLM'in nasıl çalıştığını gerçek sayılarla keşfet: embedding, GQA/MLA KV cache, MoE yönlendirme, prefill vs decode, örnekleme ve quantization.",
@@ -118,7 +118,7 @@ const es: Record<string, PageMeta> = {
   "index.html": {
     title: "Calculadora de VRAM de LLM — pesos, caché KV, GPU | LLMScale",
     description:
-      "Estima la memoria de GPU que necesita un LLM: pesos del modelo, caché KV, ventana de contexto y usuarios simultáneos — y mira en qué GPU cabe. Obtiene la configuración en vivo de Hugging Face.",
+      "Calcula la VRAM de un LLM: pesos, caché KV, ventana de contexto y usuarios simultáneos — mira en qué GPU cabe con datos live de Hugging Face.",
     ogTitle: "LLMScale — Calculadora de VRAM para LLM",
     ogDescription:
       "¿Cuánta VRAM necesita tu LLM? Pesos + caché KV + contexto + concurrencia, con recomendaciones de GPU.",
@@ -126,7 +126,7 @@ const es: Record<string, PageMeta> = {
   "train.html": {
     title: "VRAM para ajuste fino: LoRA, QLoRA y completo | LLMScale",
     description:
-      "Calcula la memoria de GPU que necesita un ajuste fino: LoRA, QLoRA o completo. Gradientes, estado del optimizador y las activaciones que se guardan para el paso hacia atrás, con las GPU en las que cabe. Validado con los artículos de ZeRO y QLoRA.",
+      "Calcula la VRAM para ajuste fino LoRA, QLoRA o completo: gradientes, optimizador, activaciones y GPU compatibles. Validado con ZeRO y QLoRA.",
     ogTitle: "LLMScale — VRAM para ajuste fino",
     ogDescription:
       "¿Cuánta VRAM cuesta un ajuste fino? LoRA, QLoRA y ajuste completo desglosados en pesos, gradientes, estado del optimizador y activaciones.",
@@ -134,7 +134,7 @@ const es: Record<string, PageMeta> = {
   "fit.html": {
     title: "Adecuación a la tarea — ¿es este LLM el indicado? | LLMScale",
     description:
-      "Comprueba si un LLM encaja con tu tarea — chat, código, RAG, agentes, razonamiento, visión, embeddings — con una puntuación basada en el tamaño real del modelo, su contexto, su tipo de ajuste y su modalidad. Datos en vivo de Hugging Face.",
+      "Comprueba si un LLM encaja en tu tarea — chat, código, RAG, agentes, razonamiento, visión o embeddings — con datos live de Hugging Face.",
     ogTitle: "LLMScale — Adecuación modelo ↔ tarea",
     ogDescription:
       "¿Es este LLM el adecuado para tu tarea? Puntuación de adecuación transparente y basada en reglas para chat, código, RAG, agentes, razonamiento, visión y más.",
@@ -142,7 +142,7 @@ const es: Record<string, PageMeta> = {
   "anatomy.html": {
     title: "Anatomía de LLM: parámetros, precisión y caché KV | LLMScale",
     description:
-      "Una radiografía visual de cualquier modelo de Hugging Face: a dónde van sus parámetros (embeddings / atención / expertos), el tamaño de sus pesos en cada precisión, la arquitectura, GQA y el crecimiento de la caché KV — con datos en vivo de Hugging Face.",
+      "Radiografía visual de cualquier LLM de Hugging Face: distribución de parámetros, pesos por precisión, arquitectura, GQA y caché KV.",
     ogTitle: "LLMScale — Anatomía del modelo",
     ogDescription:
       "Radiografía visual de cualquier LLM: reparto de los parámetros, tamaño de los pesos en cada precisión, arquitectura, GQA y crecimiento de la caché KV, con datos en vivo de Hugging Face.",
@@ -150,7 +150,7 @@ const es: Record<string, PageMeta> = {
   "compare.html": {
     title: "Compara LLM lado a lado: ficha técnica y tareas | LLMScale",
     description:
-      "Compara de 2 a 4 LLM de Hugging Face lado a lado: parámetros, contexto, cuantización, capacidades y adecuación por tarea — mira qué modelo es mejor para cada uso, con datos en vivo de Hugging Face.",
+      "Compara de 2 a 4 LLM de Hugging Face lado a lado: parámetros, contexto, cuantización, capacidades y adecuación por tarea en tiempo real.",
     ogTitle: "LLMScale — Comparar modelos",
     ogDescription:
       "Compara de 2 a 4 LLM lado a lado: especificaciones, capacidades y adecuación por tarea — qué modelo es mejor para cada uso.",
@@ -166,7 +166,7 @@ const es: Record<string, PageMeta> = {
   "vllm.html": {
     title: "Parámetros de vLLM serve — comando ajustado | LLMScale",
     description:
-      "Genera un comando vllm serve ajustado para cualquier modelo — opciones para capacidad de procesamiento, latencia, exactitud o memoria, además de llamada a herramientas, contexto largo y cuantización, listo para copiar.",
+      "Genera un comando vllm serve ajustado para cualquier LLM: flags de throughput, latencia, precisión o memoria, herramientas y cuantización.",
     ogTitle: "LLMScale — Asistente de parámetros de vLLM",
     ogDescription:
       "Elige un modelo y una carga de trabajo y obtén un comando vllm serve ajustado y listo para copiar, optimizado para rendimiento, exactitud y fiabilidad.",
@@ -174,7 +174,7 @@ const es: Record<string, PageMeta> = {
   "config.html": {
     title: "config.json de LLM explicado en lenguaje sencillo | LLMScale",
     description:
-      "Lee el config.json de cualquier modelo de Hugging Face en lenguaje sencillo: capas, cabezas de atención, GQA y MLA, expertos, contexto y escalado de RoPE, cuantización — cada respuesta ligada a las líneas del archivo real.",
+      "Lee el config.json de cualquier LLM de Hugging Face en lenguaje claro: capas, GQA/MLA, expertos, contexto, RoPE y cuantización.",
     ogTitle: "LLMScale — Decodificador de config.json",
     ogDescription:
       "¿Qué significa cada campo del config.json de un LLM? Respuestas en lenguaje sencillo sobre memoria, contexto, atención y expertos, ligadas al archivo real.",
@@ -182,7 +182,7 @@ const es: Record<string, PageMeta> = {
   "serving.html": {
     title: "Plantilla de chat, MTP y cuantización al servir | LLMScale",
     description:
-      "Lee el repositorio de un modelo de Hugging Face como lo hace un motor de inferencia: plantilla de chat, parsers de herramientas y de razonamiento, generation_config, cuantización a partir de los nombres de los tensores y si incluye sus capas MTP — con opciones de vLLM y SGLang.",
+      "Inspecciona un repo de Hugging Face como un motor de inferencia: plantilla de chat, parsers, cuantización, MTP y flags vLLM y SGLang.",
     ogTitle: "LLMScale — Resumen de servicio",
     ogDescription:
       "Qué dicen los archivos de un modelo sobre cómo servirlo: parsers de herramientas y de razonamiento, muestreo por defecto, cuantización, MTP — y las opciones de vLLM y SGLang.",
@@ -190,7 +190,7 @@ const es: Record<string, PageMeta> = {
   "plan.html": {
     title: "Plan de capacidad para LLM: GPU para tu carga | LLMScale",
     description:
-      "Cuántas GPU necesita una carga: entran solicitudes por segundo, longitudes de prompt y respuesta, y objetivos de tiempo hasta el primer token y por token; salen réplicas, paralelismo de tensores y número de GPU, según la memoria propia de vLLM y el ancho de banda y el rendimiento de Tensor de las GPU.",
+      "Planifica GPU para servir LLMs: ingresa RPS, longitudes y metas TTFT/TPOT para obtener réplicas, paralelismo de tensores y total de GPU.",
     ogTitle: "LLMScale — Plan de capacidad",
     ogDescription:
       "Entran solicitudes por segundo y objetivos de latencia; salen GPU: réplicas y paralelismo de tensores para vLLM, dimensionados a partir de la memoria, el ancho de banda y el rendimiento de Tensor.",
@@ -198,7 +198,7 @@ const es: Record<string, PageMeta> = {
   "gpu-compare.html": {
     title: "Comparativa de GPU: VRAM, ancho de banda, TFLOPS | LLMScale",
     description:
-      "Compara de 2 a 4 GPU lado a lado a partir de sus hojas de datos: arquitectura, tipo y ancho de banda de memoria, TFLOPS densos en BF16, FP8 y FP4, consumo, NVLink y factor de forma — tarjetas de consumo y de centro de datos, Apple Silicon y PC de IA.",
+      "Compara 2–4 GPU lado a lado: VRAM, ancho de banda, TFLOPS BF16/FP8/FP4, consumo, NVLink, Apple Silicon y PC de IA desde sus fichas.",
     ogTitle: "LLMScale — Comparar GPU",
     ogDescription:
       "De 2 a 4 GPU lado a lado: arquitectura, memoria y ancho de banda, TFLOPS de Tensor densos, consumo y enlaces, a partir de las hojas de datos de los fabricantes.",
@@ -206,7 +206,7 @@ const es: Record<string, PageMeta> = {
   "learn.html": {
     title: "LLM 101 — Laboratorio interactivo de inferencia | LLMScale",
     description:
-      "Laboratorio interactivo de inferencia LLM con configuraciones reales de modelos y hojas de datos de GPU: embeddings, atención causal y caché KV GQA/MLA, enrutamiento MoE, prefill frente a decode, muestreo y cuantización.",
+      "Laboratorio interactivo de inferencia LLM con modelos y GPU reales: embeddings, caché KV GQA/MLA, MoE, prefill vs decode y cuantización.",
     ogTitle: "LLMScale — Laboratorio interactivo de inferencia LLM",
     ogDescription:
       "Explora cómo funciona un LLM con cifras reales de modelos y GPU: embeddings, caché KV GQA/MLA, MoE, prefill frente a decode, muestreo y cuantización.",
@@ -217,7 +217,7 @@ const hi: Record<string, PageMeta> = {
   "index.html": {
     title: "LLM VRAM कैलकुलेटर — वज़न, KV कैश और GPU फिट | LLMScale",
     description:
-      "किसी LLM को कितनी GPU मेमोरी चाहिए, इसका अनुमान लगाएं: मॉडल वज़न, KV कैश, संदर्भ विंडो और समवर्ती उपयोगकर्ता — फिर देखें कि कौन-से GPU फिट होते हैं। Hugging Face से लाइव कॉन्फ़िगरेशन लेता है।",
+      "LLM की GPU VRAM गणना करें: मॉडल वज़न, KV कैश, संदर्भ और समवर्ती यूज़र — लाइव Hugging Face कॉन्फ़िग से उपयुक्त GPU देखें।",
     ogTitle: "LLMScale — LLM VRAM कैलकुलेटर",
     ogDescription:
       "आपके LLM को कितनी VRAM चाहिए? वज़न + KV कैश + संदर्भ + समवर्तीता, GPU सुझावों के साथ।",
@@ -225,7 +225,7 @@ const hi: Record<string, PageMeta> = {
   "train.html": {
     title: "फाइन-ट्यूनिंग VRAM कैलकुलेटर — LoRA, QLoRA, पूर्ण | LLMScale",
     description:
-      "किसी फाइन-ट्यून को कितनी GPU मेमोरी चाहिए, यह निकालें: LoRA, QLoRA या पूर्ण। ग्रेडिएंट, ऑप्टिमाइज़र स्टेट और backward pass के लिए रखे गए सक्रियण, फिट होने वाले GPU के साथ। ZeRO और QLoRA पेपर से मिलान करके जाँचा गया।",
+      "LoRA, QLoRA या फ़ुल फ़ाइन-ट्यूनिंग की VRAM निकालें: ग्रेडिएंट, ऑप्टिमाइज़र, एक्टिवेशन और उपयुक्त GPU। ZeRO व QLoRA से सत्यापित।",
     ogTitle: "LLMScale — फाइन-ट्यूनिंग VRAM",
     ogDescription:
       "फाइन-ट्यूनिंग में VRAM कितनी लगती है? LoRA, QLoRA और पूर्ण फाइन-ट्यूनिंग, वज़न, ग्रेडिएंट, ऑप्टिमाइज़र स्टेट और सक्रियण में बाँटकर।",
@@ -233,7 +233,7 @@ const hi: Record<string, PageMeta> = {
   "fit.html": {
     title: "LLM कार्य उपयुक्तता — मॉडल इस काम के लिए सही है? | LLMScale",
     description:
-      "जाँचें कि कोई LLM आपके काम के लिए उपयुक्त है या नहीं — चैट, कोड, RAG, एजेंट, रीज़निंग, विज़न, एम्बेडिंग — मॉडल के वास्तविक आकार, संदर्भ, ट्यूनिंग और मोडैलिटी से स्कोर किया गया। लाइव Hugging Face डेटा।",
+      "जाँचें कि LLM आपके काम (चैट, कोड, RAG, एजेंट, रीज़निंग, विज़न, एम्बेडिंग) के लिए सही है या नहीं — लाइव Hugging Face डेटा।",
     ogTitle: "LLMScale — मॉडल ↔ कार्य उपयुक्तता",
     ogDescription:
       "क्या यह LLM आपके काम के लिए सही है? चैट, कोड, RAG, एजेंट, रीज़निंग, विज़न और अन्य कामों में पारदर्शी, नियम-आधारित उपयुक्तता स्कोरिंग।",
@@ -241,7 +241,7 @@ const hi: Record<string, PageMeta> = {
   "anatomy.html": {
     title: "LLM संरचना — पैरामीटर, सटीकता और KV कैश | LLMScale",
     description:
-      "किसी भी Hugging Face मॉडल का विज़ुअल एक्स-रे: उसके पैरामीटर कहाँ जाते हैं (एम्बेडिंग / ध्यान / एक्सपर्ट), हर सटीकता पर उसके वज़न का आकार, आर्किटेक्चर, GQA और KV कैश की बढ़त — लाइव Hugging Face डेटा से।",
+      "किसी भी Hugging Face LLM का विज़ुअल एक्स-रे: पैरामीटर वितरण, हर प्रिसिज़न पर वज़न, आर्किटेक्चर, GQA और KV कैश वृद्धि।",
     ogTitle: "LLMScale — मॉडल संरचना",
     ogDescription:
       "किसी भी LLM का विज़ुअल एक्स-रे: पैरामीटर का बँटवारा, हर सटीकता पर वज़न का आकार, आर्किटेक्चर, GQA और KV कैश की बढ़त, लाइव Hugging Face डेटा से।",
@@ -249,7 +249,7 @@ const hi: Record<string, PageMeta> = {
   "compare.html": {
     title: "LLM की साथ-साथ तुलना — विनिर्देश, कार्य उपयुक्तता | LLMScale",
     description:
-      "2–4 Hugging Face LLM की साथ-साथ तुलना करें: पैरामीटर, संदर्भ, क्वांटाइजेशन, क्षमताएं और हर काम के लिए उपयुक्तता — देखें कि कौन-सा मॉडल किस उपयोग के लिए बेहतर है, लाइव Hugging Face डेटा से।",
+      "2–4 Hugging Face LLM की साथ-साथ तुलना करें: पैरामीटर, संदर्भ, क्वांटाइजेशन, क्षमताएं और कार्य उपयुक्तता — लाइव डेटा से।",
     ogTitle: "LLMScale — मॉडल तुलना",
     ogDescription:
       "2–4 LLM की साथ-साथ तुलना: विनिर्देश, क्षमताएं और हर काम के लिए उपयुक्तता — कौन-सा मॉडल किस उपयोग के लिए बेहतर है।",
@@ -265,7 +265,7 @@ const hi: Record<string, PageMeta> = {
   "vllm.html": {
     title: "vLLM serve पैरामीटर — ट्यून किया गया कमांड हेल्पर | LLMScale",
     description:
-      "किसी भी मॉडल के लिए ट्यून किया गया vllm serve कमांड बनाएं — थ्रूपुट, विलंबता, शुद्धता या मेमोरी के लिए फ्लैग, साथ में टूल कॉलिंग, लंबा संदर्भ और क्वांटाइजेशन, कॉपी करने योग्य कमांड के साथ।",
+      "किसी भी LLM के लिए ट्यून किया गया vllm serve कमांड बनाएं: थ्रूपुट, लेटेंसी, शुद्धता या मेमोरी फ़्लैग, टूल कॉलिंग व क्वांटाइजेशन।",
     ogTitle: "LLMScale — vLLM पैरामीटर हेल्पर",
     ogDescription:
       "एक मॉडल + वर्कलोड चुनें और प्रदर्शन, शुद्धता और विश्वसनीयता के लिए ऑप्टिमाइज़ किया गया, ट्यून किया हुआ, कॉपी करने योग्य vllm serve कमांड पाएं।",
@@ -273,7 +273,7 @@ const hi: Record<string, PageMeta> = {
   "config.html": {
     title: "LLM config.json की व्याख्या — सरल भाषा में | LLMScale",
     description:
-      "किसी भी Hugging Face मॉडल की config.json सरल भाषा में पढ़ें: लेयर, attention head, GQA और MLA, एक्सपर्ट, संदर्भ और RoPE स्केलिंग, क्वांटाइजेशन — हर उत्तर असली फ़ाइल की पंक्तियों से जुड़ा हुआ।",
+      "किसी भी Hugging Face LLM की config.json सरल भाषा में पढ़ें: लेयर, GQA/MLA, एक्सपर्ट, संदर्भ, RoPE स्केलिंग और क्वांटाइजेशन।",
     ogTitle: "LLMScale — config.json डिकोडर",
     ogDescription:
       "किसी LLM की config.json के हर फ़ील्ड का क्या मतलब है? मेमोरी, संदर्भ, ध्यान तंत्र और एक्सपर्ट पर सरल भाषा में उत्तर, असली फ़ाइल से जुड़े हुए।",
@@ -281,7 +281,7 @@ const hi: Record<string, PageMeta> = {
   "serving.html": {
     title: "सर्विंग सारांश — चैट टेम्पलेट, MTP, क्वांटाइजेशन | LLMScale",
     description:
-      "किसी Hugging Face मॉडल रिपॉजिटरी को वैसे पढ़ें जैसे इन्फरेंस इंजन पढ़ता है: चैट टेम्पलेट, टूल और रीज़निंग parser, generation_config, टेंसर नामों से क्वांटाइजेशन, और क्या इसकी MTP लेयर साथ आती हैं — vLLM और SGLang फ्लैग के साथ।",
+      "Hugging Face रेपो को इंफ़रेंस इंजन की तरह पढ़ें: चैट टेम्पलेट, टूल/रीज़निंग पार्सर, क्वांटाइजेशन, MTP और vLLM/SGLang फ़्लैग।",
     ogTitle: "LLMScale — सर्विंग सारांश",
     ogDescription:
       "किसी मॉडल की फ़ाइलें उसे सर्व करने के बारे में क्या कहती हैं: टूल और रीज़निंग parser, सैंपलिंग डिफ़ॉल्ट, क्वांटाइजेशन, MTP — और vLLM व SGLang फ्लैग।",
@@ -289,7 +289,7 @@ const hi: Record<string, PageMeta> = {
   "plan.html": {
     title: "LLM क्षमता योजना — आपके लोड के लिए GPU | LLMScale",
     description:
-      "किसी लोड के लिए कितने GPU चाहिए: इनपुट में requests per second, प्रॉम्प्ट और जवाब की लंबाई, और पहला-टोकन विलंब व प्रति-टोकन लक्ष्य; आउटपुट में replica, टेंसर पैरेललिज़्म और GPU संख्या, vLLM की अपनी मेमोरी और GPU की बैंडविड्थ और tensor throughput से।",
+      "LLM सर्विंग के लिए GPU क्षमता योजना: RPS, प्रॉम्प्ट/उत्तर लंबाई और TTFT/TPOT लक्ष्यों से रेप्लिका, TP और GPU संख्या निकालें।",
     ogTitle: "LLMScale — क्षमता योजना",
     ogDescription:
       "इनपुट में requests per second और विलंबता लक्ष्य, आउटपुट में GPU: vLLM के लिए replica और टेंसर पैरेललिज़्म, मेमोरी, बैंडविड्थ और tensor throughput से आकलित।",
@@ -297,7 +297,7 @@ const hi: Record<string, PageMeta> = {
   "gpu-compare.html": {
     title: "GPU विनिर्देश तुलना — VRAM, बैंडविड्थ, TFLOPS | LLMScale",
     description:
-      "2–4 GPU की उनकी datasheets से साथ-साथ तुलना करें: आर्किटेक्चर, मेमोरी प्रकार और बैंडविड्थ, डेंस BF16, FP8 और FP4 TFLOPS, पावर, NVLink और फॉर्म फैक्टर — उपभोक्ता और डेटा सेंटर GPU, Apple Silicon और AI PC।",
+      "डेटाशीट से 2–4 GPU की तुलना करें: VRAM, बैंडविड्थ, BF16/FP8/FP4 TFLOPS, पावर, NVLink, Apple Silicon और AI PC।",
     ogTitle: "LLMScale — GPU तुलना",
     ogDescription:
       "2–4 GPU साथ-साथ: आर्किटेक्चर, मेमोरी और बैंडविड्थ, डेंस टेंसर TFLOPS, पावर और लिंक, निर्माताओं की datasheets से।",
@@ -305,7 +305,7 @@ const hi: Record<string, PageMeta> = {
   "learn.html": {
     title: "LLM 101 — इंटरैक्टिव LLM इंफ़रेंस लैब | LLMScale",
     description:
-      "असली मॉडल कॉन्फ़िग और GPU डेटाशीट पर आधारित इंटरैक्टिव LLM इंफ़रेंस लैब: एम्बेडिंग, कॉज़ल अटेन्शन व GQA/MLA KV कैश, MoE रूटिंग, प्रीफ़िल बनाम डिकोड, सैंपलिंग और क्वांटाइज़ेशन।",
+      "असली मॉडल व GPU डेटा के साथ इंटरैक्टिव LLM इंफ़रेंस लैब: एम्बेडिंग, GQA/MLA KV कैश, MoE रूटिंग, प्रीफ़िल बनाम डिकोड व क्वांटाइजेशन।",
     ogTitle: "LLMScale — इंटरैक्टिव LLM इंफ़रेंस लैब",
     ogDescription:
       "असली मॉडल और GPU आंकड़ों के साथ जानें LLM कैसे चलता है: एम्बेडिंग, GQA/MLA KV कैश, MoE रूटिंग, प्रीफ़िल बनाम डिकोड, सैंपलिंग और क्वांटाइज़ेशन।",
@@ -415,7 +415,7 @@ const fr: Record<string, PageMeta> = {
   "index.html": {
     title: "Calculatrice de VRAM LLM — poids, cache KV, GPU | LLMScale",
     description:
-      "Estimez la mémoire GPU dont un LLM a besoin : poids du modèle, cache KV, fenêtre de contexte et utilisateurs simultanés — puis voyez sur quels GPU il tient. Lit la configuration en direct sur Hugging Face.",
+      "Estimez la VRAM d'un LLM : poids, cache KV, contexte et utilisateurs simultanés — voyez quels GPU conviennent via Hugging Face en direct.",
     ogTitle: "LLMScale — Calculatrice de VRAM pour LLM",
     ogDescription:
       "De combien de VRAM votre LLM a-t-il besoin ? Poids + cache KV + contexte + utilisateurs simultanés, avec des GPU recommandés.",
@@ -423,7 +423,7 @@ const fr: Record<string, PageMeta> = {
   "train.html": {
     title: "VRAM pour le fine-tuning : LoRA, QLoRA, complet | LLMScale",
     description:
-      "Calculez la mémoire GPU dont un fine-tuning a besoin : LoRA, QLoRA ou complet. Gradients, état de l'optimiseur et activations conservées pour la rétropropagation, avec les GPU qui conviennent. Validé par rapport aux articles ZeRO et QLoRA.",
+      "Calculez la VRAM de fine-tuning LoRA, QLoRA ou complet : gradients, optimiseur, activations et GPU compatibles. Validé par ZeRO et QLoRA.",
     ogTitle: "LLMScale — VRAM pour le fine-tuning",
     ogDescription:
       "Combien de VRAM coûte un fine-tuning ? LoRA, QLoRA et affinage complet, détaillés en poids, gradients, état de l'optimiseur et activations.",
@@ -431,7 +431,7 @@ const fr: Record<string, PageMeta> = {
   "fit.html": {
     title: "Adéquation à la tâche — ce LLM est-il le bon ? | LLMScale",
     description:
-      "Vérifiez si un LLM convient à votre tâche — chat, code, RAG, agents, raisonnement, vision, embeddings — avec un score tiré de la taille réelle du modèle, de son contexte, de son type d'ajustement et de sa modalité. Données Hugging Face en direct.",
+      "Vérifiez si un LLM convient à votre tâche — chat, code, RAG, agents, raisonnement, vision, embeddings — avec données Hugging Face en direct.",
     ogTitle: "LLMScale — Adéquation modèle ↔ tâche",
     ogDescription:
       "Ce LLM convient-il à votre tâche ? Un score d'adéquation transparent et fondé sur des règles pour le chat, le code, le RAG, les agents, le raisonnement, la vision et plus encore.",
@@ -439,7 +439,7 @@ const fr: Record<string, PageMeta> = {
   "anatomy.html": {
     title: "Anatomie de LLM : paramètres, précision, cache KV | LLMScale",
     description:
-      "Une radiographie visuelle de n'importe quel modèle Hugging Face : où vont ses paramètres (embeddings / attention / experts), la taille de ses poids dans chaque précision, l'architecture, la GQA et la croissance du cache KV — à partir de données Hugging Face en direct.",
+      "Radiographie visuelle de tout LLM Hugging Face : répartition des paramètres, poids par précision, architecture, GQA et croissance du cache KV.",
     ogTitle: "LLMScale — Anatomie du modèle",
     ogDescription:
       "Radiographie visuelle de n'importe quel LLM : répartition des paramètres, taille des poids dans chaque précision, architecture, GQA et croissance du cache KV, à partir de données Hugging Face en direct.",
@@ -447,7 +447,7 @@ const fr: Record<string, PageMeta> = {
   "compare.html": {
     title: "Comparer des LLM : caractéristiques et tâches | LLMScale",
     description:
-      "Comparez de 2 à 4 LLM Hugging Face côte à côte : paramètres, contexte, quantification, capacités et adéquation par tâche — voyez quel modèle convient le mieux à chaque usage, à partir de données Hugging Face en direct.",
+      "Comparez 2 à 4 LLM Hugging Face côte à côte : paramètres, contexte, quantification, capacités et adéquation par tâche en direct.",
     ogTitle: "LLMScale — Comparer des modèles",
     ogDescription:
       "Comparez de 2 à 4 LLM côte à côte : caractéristiques, capacités et adéquation par tâche — quel modèle convient le mieux à chaque usage.",
@@ -463,7 +463,7 @@ const fr: Record<string, PageMeta> = {
   "vllm.html": {
     title: "Paramètres de vLLM serve — commande optimisée | LLMScale",
     description:
-      "Générez une commande vllm serve optimisée pour n'importe quel modèle — options pour le débit, la latence, l'exactitude ou la mémoire, ainsi que l'appel d'outils, le contexte long et la quantification, avec une commande prête à copier.",
+      "Générez une commande vllm serve optimisée : options débit, latence, précision ou mémoire, appel d'outils, contexte long et quantification.",
     ogTitle: "LLMScale — Assistant de paramètres vLLM",
     ogDescription:
       "Choisissez un modèle et une charge de travail, et obtenez une commande vllm serve optimisée et prête à copier, pensée pour la performance, l'exactitude et la fiabilité.",
@@ -471,7 +471,7 @@ const fr: Record<string, PageMeta> = {
   "config.html": {
     title: "config.json d'un LLM expliqué en langage clair | LLMScale",
     description:
-      "Lisez le config.json de n'importe quel modèle Hugging Face en langage clair : couches, têtes d'attention, GQA et MLA, experts, contexte et mise à l'échelle RoPE, quantification — chaque réponse étant liée aux lignes du vrai fichier.",
+      "Lisez le config.json de tout LLM Hugging Face en langage clair : couches, GQA/MLA, experts, contexte, RoPE et quantification.",
     ogTitle: "LLMScale — Décodeur de config.json",
     ogDescription:
       "Que signifie chaque champ du config.json d'un LLM ? Des réponses en langage clair sur la mémoire, le contexte, l'attention et les experts, liées au vrai fichier.",
@@ -479,7 +479,7 @@ const fr: Record<string, PageMeta> = {
   "serving.html": {
     title: "Chat template, MTP et quantification pour servir | LLMScale",
     description:
-      "Lisez le dépôt d'un modèle Hugging Face comme le fait un moteur d'inférence : chat template, parsers d'outils et de raisonnement, generation_config, quantification d'après les noms des tenseurs et présence ou non de ses couches MTP — avec les options vLLM et SGLang.",
+      "Inspectez un dépôt Hugging Face comme un moteur d'inférence : chat template, parsers, quantification, MTP et options vLLM / SGLang.",
     ogTitle: "LLMScale — Fiche de mise en service",
     ogDescription:
       "Ce que les fichiers d'un modèle disent de sa mise en service : parsers d'outils et de raisonnement, échantillonnage par défaut, quantification, MTP — et les options vLLM et SGLang.",
@@ -487,7 +487,7 @@ const fr: Record<string, PageMeta> = {
   "plan.html": {
     title: "Plan de capacité LLM — GPU pour votre charge | LLMScale",
     description:
-      "Combien de GPU une charge exige : en entrée, les requêtes par seconde, les longueurs de prompt et de réponse, et les objectifs de délai d'émission du premier jeton et de délai par jeton ; en sortie, les répliques, le parallélisme de tenseurs et le nombre de GPU, d'après la mémoire propre à vLLM ainsi que la bande passante et les performances des cœurs Tensor des GPU.",
+      "Planifiez vos GPU pour servir un LLM : entrez RPS, longueurs et cibles TTFT/TPOT pour obtenir répliques, parallélisme tenseur et GPU.",
     ogTitle: "LLMScale — Plan de capacité",
     ogDescription:
       "En entrée, les requêtes par seconde et les objectifs de latence ; en sortie, les GPU : répliques et parallélisme de tenseurs pour vLLM, dimensionnés d'après la mémoire, la bande passante et les performances des cœurs Tensor.",
@@ -495,7 +495,7 @@ const fr: Record<string, PageMeta> = {
   "gpu-compare.html": {
     title: "Comparatif GPU — VRAM, bande passante, TFLOPS | LLMScale",
     description:
-      "Comparez de 2 à 4 GPU côte à côte d'après leurs fiches techniques : architecture, type et bande passante mémoire, TFLOPS denses en BF16, FP8 et FP4, consommation, NVLink et configuration — cartes grand public et pour centres de données, Apple Silicon et PC IA.",
+      "Comparez 2 à 4 GPU d'après leurs fiches : VRAM, bande passante, TFLOPS BF16/FP8/FP4, puissance, NVLink, Apple Silicon et PC IA.",
     ogTitle: "LLMScale — Comparer des GPU",
     ogDescription:
       "De 2 à 4 GPU côte à côte : architecture, mémoire et bande passante, TFLOPS denses des cœurs Tensor, consommation et interconnexions, d'après les fiches techniques des fabricants.",
@@ -503,7 +503,7 @@ const fr: Record<string, PageMeta> = {
   "learn.html": {
     title: "LLM 101 — Labo interactif d'inférence LLM | LLMScale",
     description:
-      "Laboratoire interactif d'inférence LLM alimenté par de vraies configurations de modèles et fiches GPU : embeddings, attention causale et cache KV GQA/MLA, routage MoE, prefill vs decode, échantillonnage et quantification.",
+      "Laboratoire interactif d'inférence LLM avec vrais modèles et GPU : embeddings, cache KV GQA/MLA, MoE, prefill vs decode et quantification.",
     ogTitle: "LLMScale — Labo interactif d'inférence LLM",
     ogDescription:
       "Explorez le fonctionnement d'un LLM avec de vrais chiffres : embeddings, cache KV GQA/MLA, routage MoE, prefill vs decode, échantillonnage et quantification.",
@@ -514,7 +514,7 @@ const pt: Record<string, PageMeta> = {
   "index.html": {
     title: "Calculadora de VRAM de LLM — pesos, cache KV, GPU | LLMScale",
     description:
-      "Estime a memória da GPU de que um LLM precisa: pesos do modelo, cache KV, janela de contexto e usuários simultâneos — e veja em quais GPUs ele cabe. Lê a configuração ao vivo do Hugging Face.",
+      "Calcule a VRAM de um LLM: pesos, cache KV, contexto e usuários simultâneos — veja quais GPUs comportam com dados ao vivo do Hugging Face.",
     ogTitle: "LLMScale — Calculadora de VRAM para LLMs",
     ogDescription:
       "De quanta VRAM o seu LLM precisa? Pesos + cache KV + contexto + simultaneidade, com recomendações de GPU.",
@@ -522,7 +522,7 @@ const pt: Record<string, PageMeta> = {
   "train.html": {
     title: "VRAM para ajuste fino: LoRA, QLoRA e completo | LLMScale",
     description:
-      "Calcule a memória da GPU de que um ajuste fino precisa: LoRA, QLoRA ou completo. Gradientes, estado do otimizador e as ativações guardadas para a retropropagação, com as GPUs em que ele cabe. Validado com os artigos do ZeRO e do QLoRA.",
+      "Calcule a VRAM para ajuste fino LoRA, QLoRA ou completo: gradientes, otimizador, ativações e GPUs compatíveis. Validado por ZeRO e QLoRA.",
     ogTitle: "LLMScale — VRAM para ajuste fino",
     ogDescription:
       "Quanto custa um ajuste fino em VRAM? LoRA, QLoRA e ajuste fino completo, divididos em pesos, gradientes, estado do otimizador e ativações.",
@@ -530,7 +530,7 @@ const pt: Record<string, PageMeta> = {
   "fit.html": {
     title: "Adequação à tarefa — este LLM é o certo? | LLMScale",
     description:
-      "Verifique se um LLM se adequa à sua tarefa — chat, código, RAG, agentes, raciocínio, visão, embeddings — com uma pontuação baseada no tamanho real do modelo, no contexto, no tipo de ajuste e na modalidade. Dados ao vivo do Hugging Face.",
+      "Verifique se um LLM serve para sua tarefa — chat, código, RAG, agentes, raciocínio, visão ou embeddings — com dados do Hugging Face.",
     ogTitle: "LLMScale — Adequação modelo ↔ tarefa",
     ogDescription:
       "Este LLM é o certo para a sua tarefa? Pontuação de adequação transparente e baseada em regras para chat, código, RAG, agentes, raciocínio, visão e mais.",
@@ -538,7 +538,7 @@ const pt: Record<string, PageMeta> = {
   "anatomy.html": {
     title: "Anatomia de LLMs: parâmetros, precisão e cache KV | LLMScale",
     description:
-      "Um raio X visual de qualquer modelo do Hugging Face: para onde vão os parâmetros (embeddings / atenção / especialistas), o tamanho dos pesos em cada precisão, a arquitetura, GQA e o crescimento do cache KV — com dados ao vivo do Hugging Face.",
+      "Raio X visual de qualquer LLM do Hugging Face: distribuição de parâmetros, pesos por precisão, arquitetura, GQA e crescimento do cache KV.",
     ogTitle: "LLMScale — Anatomia do modelo",
     ogDescription:
       "Raio X visual de qualquer LLM: distribuição dos parâmetros, tamanho dos pesos em cada precisão, arquitetura, GQA e crescimento do cache KV, com dados ao vivo do Hugging Face.",
@@ -546,7 +546,7 @@ const pt: Record<string, PageMeta> = {
   "compare.html": {
     title: "Compare LLMs lado a lado: ficha técnica e tarefas | LLMScale",
     description:
-      "Compare de 2 a 4 LLMs do Hugging Face lado a lado: parâmetros, contexto, quantização, capacidades e adequação por tarefa — veja qual modelo é melhor para cada uso, com dados ao vivo do Hugging Face.",
+      "Compare 2 a 4 LLMs do Hugging Face lado a lado: parâmetros, contexto, quantização, capacidades e adequação por tarefa ao vivo.",
     ogTitle: "LLMScale — Comparar modelos",
     ogDescription:
       "Compare de 2 a 4 LLMs lado a lado: especificações, capacidades e adequação por tarefa — qual modelo é melhor para cada uso.",
@@ -562,7 +562,7 @@ const pt: Record<string, PageMeta> = {
   "vllm.html": {
     title: "Parâmetros do vLLM serve — comando ajustado | LLMScale",
     description:
-      "Gere um comando vllm serve ajustado para qualquer modelo — flags para taxa de transferência, latência, acurácia ou memória, além de chamada de ferramentas, contexto longo e quantização, pronto para copiar.",
+      "Gere um comando vllm serve ajustado para qualquer LLM: flags de throughput, latência, precisão ou memória, ferramentas e quantização.",
     ogTitle: "LLMScale — Assistente de parâmetros do vLLM",
     ogDescription:
       "Escolha um modelo e uma carga de trabalho e receba um comando vllm serve ajustado e pronto para copiar, otimizado para desempenho, acurácia e confiabilidade.",
@@ -570,7 +570,7 @@ const pt: Record<string, PageMeta> = {
   "config.html": {
     title: "config.json de LLM explicado em linguagem simples | LLMScale",
     description:
-      "Leia o config.json de qualquer modelo do Hugging Face em linguagem simples: camadas, cabeças de atenção, GQA e MLA, especialistas, contexto e escalonamento do RoPE, quantização — cada resposta ligada às linhas do arquivo real.",
+      "Leia o config.json de qualquer LLM do Hugging Face em linguagem clara: camadas, GQA/MLA, especialistas, contexto, RoPE e quantização.",
     ogTitle: "LLMScale — Decodificador de config.json",
     ogDescription:
       "O que significa cada campo do config.json de um LLM? Respostas em linguagem simples sobre memória, contexto, atenção e especialistas, ligadas ao arquivo real.",
@@ -578,7 +578,7 @@ const pt: Record<string, PageMeta> = {
   "serving.html": {
     title: "Template de chat, MTP e quantização na inferência | LLMScale",
     description:
-      "Leia o repositório de um modelo do Hugging Face como um mecanismo de inferência o lê: template de chat, parsers de ferramentas e de raciocínio, generation_config, a quantização a partir dos nomes dos tensores e se as camadas MTP vêm junto — com flags do vLLM e do SGLang.",
+      "Inspecione um repo do Hugging Face como um motor de inferência: template de chat, parsers, quantização, MTP e flags vLLM e SGLang.",
     ogTitle: "LLMScale — Resumo de disponibilização",
     ogDescription:
       "O que os arquivos de um modelo dizem sobre como disponibilizá-lo: parsers de ferramentas e de raciocínio, padrões de amostragem, quantização, MTP — e as flags do vLLM e do SGLang.",
@@ -586,7 +586,7 @@ const pt: Record<string, PageMeta> = {
   "plan.html": {
     title: "Plano de capacidade de LLM: GPUs para sua carga | LLMScale",
     description:
-      "Quantas GPUs uma carga exige: entram solicitações por segundo, tamanhos de prompt e de resposta, e metas de tempo para o primeiro token e por token; saem réplicas, paralelismo de tensor e número de GPUs, a partir da memória do próprio vLLM e da largura de banda e do desempenho do Tensor das GPUs.",
+      "Planeje GPUs para servir LLMs: informe RPS, tamanhos e metas TTFT/TPOT para obter réplicas, paralelismo de tensor e total de GPUs.",
     ogTitle: "LLMScale — Plano de capacidade",
     ogDescription:
       "Entram solicitações por segundo e metas de latência; saem GPUs: réplicas e paralelismo de tensor para o vLLM, dimensionados a partir da memória, da largura de banda e do desempenho do Tensor.",
@@ -594,7 +594,7 @@ const pt: Record<string, PageMeta> = {
   "gpu-compare.html": {
     title: "Compare GPUs: VRAM, largura de banda e TFLOPS | LLMScale",
     description:
-      "Compare de 2 a 4 GPUs lado a lado a partir das fichas técnicas: arquitetura, tipo e largura de banda da memória, TFLOPS densos em BF16, FP8 e FP4, potência, NVLink e fator de forma — placas de consumo e de data center, Apple Silicon e PCs de IA.",
+      "Compare 2–4 GPUs pelas fichas técnicas: VRAM, largura de banda, TFLOPS BF16/FP8/FP4, potência, NVLink, Apple Silicon e PCs de IA.",
     ogTitle: "LLMScale — Comparar GPUs",
     ogDescription:
       "De 2 a 4 GPUs lado a lado: arquitetura, memória e largura de banda, TFLOPS de Tensor densos, potência e interconexões, a partir das fichas técnicas dos fabricantes.",
@@ -602,7 +602,7 @@ const pt: Record<string, PageMeta> = {
   "learn.html": {
     title: "LLM 101 — Laboratório interativo de inferência | LLMScale",
     description:
-      "Laboratório interativo de inferência de LLM com configurações reais de modelos e fichas de GPU: embeddings, atenção causal e cache KV GQA/MLA, roteamento MoE, prefill vs decode, amostragem e quantização.",
+      "Laboratório interativo de inferência de LLM com modelos e GPUs reais: embeddings, cache KV GQA/MLA, MoE, prefill vs decode e quantização.",
     ogTitle: "LLMScale — Laboratório interativo de inferência LLM",
     ogDescription:
       "Explore como um LLM executa com números reais de modelos e GPUs: embeddings, cache KV GQA/MLA, MoE, prefill vs decode, amostragem e quantização.",
@@ -613,7 +613,7 @@ const id: Record<string, PageMeta> = {
   "index.html": {
     title: "Kalkulator VRAM LLM — bobot, cache KV, GPU | LLMScale",
     description:
-      "Perkirakan memori GPU yang dibutuhkan LLM: bobot model, cache KV, jendela konteks, dan pengguna bersamaan — lalu lihat GPU mana yang dapat menampungnya. Mengambil konfigurasi langsung dari Hugging Face.",
+      "Hitung VRAM GPU LLM: bobot model, cache KV, konteks, dan pengguna bersamaan — cek GPU yang muat dengan konfigurasi langsung Hugging Face.",
     ogTitle: "LLMScale — Kalkulator VRAM LLM",
     ogDescription:
       "Berapa banyak VRAM yang dibutuhkan LLM Anda? Bobot + cache KV + konteks + konkurensi, dengan rekomendasi GPU.",
@@ -621,7 +621,7 @@ const id: Record<string, PageMeta> = {
   "train.html": {
     title: "Kalkulator VRAM fine-tuning — LoRA, QLoRA, penuh | LLMScale",
     description:
-      "Hitung memori GPU yang dibutuhkan fine-tuning: LoRA, QLoRA, atau penuh. Gradien, state optimizer, dan aktivasi yang disimpan untuk backward pass, beserta GPU yang dapat menampungnya. Divalidasi terhadap makalah ZeRO dan QLoRA.",
+      "Hitung VRAM fine-tuning LoRA, QLoRA, atau penuh: gradien, optimizer, aktivasi, dan GPU yang muat. Divalidasi terhadap ZeRO dan QLoRA.",
     ogTitle: "LLMScale — VRAM fine-tuning",
     ogDescription:
       "Berapa banyak VRAM yang dibutuhkan fine-tuning? LoRA, QLoRA, dan fine-tuning penuh, dirinci menjadi bobot, gradien, state optimizer, dan aktivasi.",
@@ -629,7 +629,7 @@ const id: Record<string, PageMeta> = {
   "fit.html": {
     title: "Kecocokan tugas LLM — apakah modelnya tepat? | LLMScale",
     description:
-      "Periksa apakah sebuah LLM cocok untuk tugas Anda — chat, kode, RAG, agen, penalaran, visi, embedding — dinilai dari ukuran nyata model, konteks, penyesuaian, dan modalitasnya. Data langsung dari Hugging Face.",
+      "Cek kecocokan LLM untuk tugas Anda — chat, kode, RAG, agen, penalaran, visi, embedding — berdasarkan data langsung Hugging Face.",
     ogTitle: "LLMScale — Kecocokan model ↔ tugas",
     ogDescription:
       "Apakah LLM ini tepat untuk tugas Anda? Penilaian kecocokan yang transparan dan berbasis aturan untuk chat, kode, RAG, agen, penalaran, visi, dan lainnya.",
@@ -637,7 +637,7 @@ const id: Record<string, PageMeta> = {
   "anatomy.html": {
     title: "Anatomi LLM — parameter, presisi, dan cache KV | LLMScale",
     description:
-      "Rontgen visual model Hugging Face apa pun: ke mana parameternya pergi (embedding / perhatian / ahli), ukuran bobotnya pada setiap presisi, arsitektur, GQA, dan pertumbuhan cache KV — dari data langsung Hugging Face.",
+      "Rontgen visual LLM Hugging Face: distribusi parameter, ukuran bobot per presisi, arsitektur, GQA, dan pertumbuhan cache KV.",
     ogTitle: "LLMScale — Anatomi model",
     ogDescription:
       "Rontgen visual LLM apa pun: distribusi parameter, ukuran bobot pada setiap presisi, arsitektur, GQA, dan pertumbuhan cache KV, dari data langsung Hugging Face.",
@@ -645,7 +645,7 @@ const id: Record<string, PageMeta> = {
   "compare.html": {
     title: "Bandingkan LLM berdampingan — spesifikasi, tugas | LLMScale",
     description:
-      "Bandingkan 2–4 LLM Hugging Face secara berdampingan: parameter, konteks, kuantisasi, kemampuan, dan kecocokan per tugas — lihat model mana yang lebih baik untuk penggunaan apa, dari data langsung Hugging Face.",
+      "Bandingkan 2–4 LLM Hugging Face berdampingan: parameter, konteks, kuantisasi, kemampuan, dan kecocokan tugas dari data langsung.",
     ogTitle: "LLMScale — Bandingkan model",
     ogDescription:
       "Bandingkan 2–4 LLM secara berdampingan: spesifikasi, kemampuan, dan kecocokan per tugas — model mana yang lebih baik untuk penggunaan apa.",
@@ -661,7 +661,7 @@ const id: Record<string, PageMeta> = {
   "vllm.html": {
     title: "Parameter vLLM serve — perintah yang disetel | LLMScale",
     description:
-      "Buat perintah vllm serve yang disetel untuk model apa pun — flag untuk throughput, latensi, akurasi, atau memori, ditambah pemanggilan alat, konteks panjang, dan kuantisasi, dengan perintah yang siap disalin.",
+      "Buat perintah vllm serve teroptimasi untuk LLM apa pun: flag throughput, latensi, akurasi atau memori, tool-calling, dan kuantisasi.",
     ogTitle: "LLMScale — Asisten parameter vLLM",
     ogDescription:
       "Pilih model + beban kerja dan dapatkan perintah vllm serve yang disetel dan siap disalin, dioptimalkan untuk performa, akurasi, dan keandalan.",
@@ -669,7 +669,7 @@ const id: Record<string, PageMeta> = {
   "config.html": {
     title: "config.json LLM dijelaskan dalam bahasa sederhana | LLMScale",
     description:
-      "Baca config.json model Hugging Face apa pun dalam bahasa sederhana: lapisan, head self-attention, GQA dan MLA, ahli, konteks dan penskalaan RoPE, kuantisasi — setiap jawaban terhubung ke baris-baris file aslinya.",
+      "Baca config.json LLM Hugging Face dalam bahasa sederhana: lapisan, GQA/MLA, expert, konteks, penskalaan RoPE, dan kuantisasi.",
     ogTitle: "LLMScale — Pengurai config.json",
     ogDescription:
       "Apa arti setiap field di config.json sebuah LLM? Jawaban dalam bahasa sederhana tentang memori, konteks, perhatian, dan ahli, terhubung ke file aslinya.",
@@ -677,7 +677,7 @@ const id: Record<string, PageMeta> = {
   "serving.html": {
     title: "Penyajian model — template chat, MTP, kuantisasi | LLMScale",
     description:
-      "Baca repositori model Hugging Face seperti yang dilakukan mesin inferensi: template chat, parser alat dan penalaran, generation_config, kuantisasi dari nama tensor, dan apakah lapisan MTP-nya disertakan — dengan flag vLLM dan SGLang.",
+      "Periksa repo Hugging Face seperti mesin inferensi: template chat, parser alat/penalaran, kuantisasi, MTP, dan flag vLLM/SGLang.",
     ogTitle: "LLMScale — Ringkasan penyajian",
     ogDescription:
       "Apa kata file model tentang cara menyajikannya: parser alat dan penalaran, sampling default, kuantisasi, MTP — serta flag vLLM dan SGLang.",
@@ -685,7 +685,7 @@ const id: Record<string, PageMeta> = {
   "plan.html": {
     title: "Perencanaan kapasitas LLM — GPU untuk beban Anda | LLMScale",
     description:
-      "Berapa GPU yang dibutuhkan suatu beban: masukannya permintaan per detik, panjang prompt dan balasan, serta target waktu hingga token pertama dan per token; keluarannya replika, paralelisme tensor, dan jumlah GPU, dihitung dari memori vLLM sendiri serta bandwidth dan performa Tensor GPU.",
+      "Rencanakan kapasitas GPU LLM: masukkan RPS, panjang prompt/balasan, dan target TTFT/TPOT untuk replika, TP, dan jumlah GPU.",
     ogTitle: "LLMScale — Rencana kapasitas",
     ogDescription:
       "Masukkan permintaan per detik dan target latensi, dapatkan GPU: replika dan paralelisme tensor untuk vLLM, dihitung dari memori, bandwidth, dan performa Tensor.",
@@ -693,7 +693,7 @@ const id: Record<string, PageMeta> = {
   "gpu-compare.html": {
     title: "Perbandingan GPU — VRAM, bandwidth, TFLOPS | LLMScale",
     description:
-      "Bandingkan 2–4 GPU secara berdampingan dari datasheet-nya: arsitektur, jenis dan bandwidth memori, TFLOPS padat BF16, FP8, dan FP4, daya, NVLink, dan faktor bentuk — kartu konsumen dan pusat data, Apple Silicon, dan PC AI.",
+      "Bandingkan 2–4 GPU dari datasheet: VRAM, bandwidth, TFLOPS BF16/FP8/FP4, daya, NVLink, Apple Silicon, dan PC AI.",
     ogTitle: "LLMScale — Perbandingan GPU",
     ogDescription:
       "2–4 GPU berdampingan: arsitektur, memori dan bandwidth, TFLOPS Tensor padat, daya, dan interkoneksi, dari datasheet produsen.",
@@ -701,7 +701,7 @@ const id: Record<string, PageMeta> = {
   "learn.html": {
     title: "LLM 101 — Lab Inferensi LLM Interaktif | LLMScale",
     description:
-      "Laboratorium inferensi LLM interaktif berbasis konfigurasi model nyata dan spesifikasi GPU: embedding, causal attention dan KV cache GQA/MLA, routing MoE, prefill vs decode, sampling, serta kuantisasi.",
+      "Lab inferensi LLM interaktif dengan data model & GPU nyata: embedding, cache KV GQA/MLA, MoE, prefill vs decode, dan kuantisasi.",
     ogTitle: "LLMScale — Lab Inferensi LLM Interaktif",
     ogDescription:
       "Pelajari cara kerja LLM dengan angka nyata model dan GPU: embedding, KV cache GQA/MLA, routing MoE, prefill vs decode, sampling, dan kuantisasi.",
@@ -712,7 +712,7 @@ const bn: Record<string, PageMeta> = {
   "index.html": {
     title: "LLM VRAM ক্যালকুলেটর — ওজন, KV ক্যাশ ও GPU | LLMScale",
     description:
-      "একটি LLM-এর কত GPU মেমরি লাগে তার হিসাব করুন: মডেল ওজন, KV ক্যাশ, কনটেক্সট উইন্ডো ও একযোগে ব্যবহারকারী — তারপর দেখুন কোন GPU-তে এটি ধরে। Hugging Face থেকে সরাসরি কনফিগারেশন পড়ে।",
+      "LLM-এর GPU VRAM হিসাব করুন: মডেল ওয়েট, KV ক্যাশ, কনটেক্সট ও একযোগে ইউজার — Hugging Face লাইভ কনফিগ থেকে উপযুক্ত GPU দেখুন।",
     ogTitle: "LLMScale — LLM VRAM ক্যালকুলেটর",
     ogDescription:
       "আপনার LLM-এর কত VRAM লাগে? ওজন + KV ক্যাশ + কনটেক্সট + একযোগে ব্যবহারকারী, GPU সুপারিশসহ।",
@@ -720,7 +720,7 @@ const bn: Record<string, PageMeta> = {
   "train.html": {
     title: "ফাইন-টিউনিং VRAM — LoRA, QLoRA ও সম্পূর্ণ | LLMScale",
     description:
-      "একটি ফাইন-টিউনের কত GPU মেমরি লাগে তার হিসাব করুন: LoRA, QLoRA বা সম্পূর্ণ। গ্রেডিয়েন্ট, অপ্টিমাইজার স্টেট এবং backward pass-এর জন্য রাখা অ্যাক্টিভেশন, যেসব GPU-তে ধরে সেগুলোসহ। ZeRO ও QLoRA পেপারের সাথে মিলিয়ে যাচাই করা।",
+      "LoRA, QLoRA বা ফুল ফাইন-টিউনিং VRAM হিসাব করুন: গ্রেডিয়েন্ট, অপ্টিমাইজার, অ্যাক্টিভেশন ও উপযুক্ত GPU। ZeRO ও QLoRA যাচাইকৃত।",
     ogTitle: "LLMScale — ফাইন-টিউনিং VRAM",
     ogDescription:
       "ফাইন-টিউনিংয়ে কত VRAM লাগে? LoRA, QLoRA ও সম্পূর্ণ ফাইন-টিউনিং, ওজন, গ্রেডিয়েন্ট, অপ্টিমাইজার স্টেট ও অ্যাক্টিভেশনে ভাগ করে।",
@@ -728,7 +728,7 @@ const bn: Record<string, PageMeta> = {
   "fit.html": {
     title: "LLM-এর কাজের উপযুক্ততা — মডেলটি কি ঠিক? | LLMScale",
     description:
-      "একটি LLM আপনার কাজের উপযুক্ত কি না যাচাই করুন — চ্যাট, কোড, RAG, এজেন্ট, রিজনিং, ভিশন, এম্বেডিং — মডেলের আসল আকার, কনটেক্সট, টিউনিং ও মোডালিটি থেকে স্কোর করা। Hugging Face-এর লাইভ ডেটা।",
+      "আপনার কাজের (চ্যাট, কোড, RAG, এজেন্ট, রিজনিং, ভিশন, এম্বেডিং) জন্য LLM উপযুক্ত কি না যাচাই করুন — Hugging Face লাইভ ডেটা।",
     ogTitle: "LLMScale — মডেল ↔ কাজের উপযুক্ততা",
     ogDescription:
       "এই LLM কি আপনার কাজের জন্য ঠিক? চ্যাট, কোড, RAG, এজেন্ট, রিজনিং, ভিশন ও আরও অনেক কাজে স্বচ্ছ, নিয়মভিত্তিক উপযুক্ততার স্কোর।",
@@ -736,7 +736,7 @@ const bn: Record<string, PageMeta> = {
   "anatomy.html": {
     title: "LLM-এর গঠন — প্যারামিটার, প্রিসিশন ও KV ক্যাশ | LLMScale",
     description:
-      "যেকোনো Hugging Face মডেলের ভিজ্যুয়াল এক্স-রে: এর প্যারামিটার কোথায় যায় (এম্বেডিং / অ্যাটেনশন / বিশেষজ্ঞ), প্রতিটি প্রিসিশনে ওজনের আকার, আর্কিটেকচার, GQA ও KV ক্যাশের বৃদ্ধি — Hugging Face-এর লাইভ ডেটা থেকে।",
+      "যেকোনো Hugging Face LLM-এর ভিজ্যুয়াল এক্স-রে: প্যারামিটার বিন্যাস, প্রিসিশন অনুযায়ী ওজন, আর্কিটেকচার, GQA ও KV ক্যাশ বৃদ্ধি।",
     ogTitle: "LLMScale — মডেলের গঠন",
     ogDescription:
       "যেকোনো LLM-এর ভিজ্যুয়াল এক্স-রে: প্যারামিটারের বণ্টন, প্রতিটি প্রিসিশনে ওজনের আকার, আর্কিটেকচার, GQA ও KV ক্যাশের বৃদ্ধি, Hugging Face-এর লাইভ ডেটা থেকে।",
@@ -744,7 +744,7 @@ const bn: Record<string, PageMeta> = {
   "compare.html": {
     title: "LLM পাশাপাশি তুলনা — স্পেক ও কাজের উপযুক্ততা | LLMScale",
     description:
-      "2–4টি Hugging Face LLM পাশাপাশি তুলনা করুন: প্যারামিটার, কনটেক্সট, কোয়ান্টাইজেশন, সক্ষমতা ও প্রতিটি কাজের উপযুক্ততা — দেখুন কোন মডেল কোন ব্যবহারের জন্য ভালো, Hugging Face-এর লাইভ ডেটা থেকে।",
+      "2–4টি Hugging Face LLM পাশাপাশি তুলনা করুন: প্যারামিটার, কনটেক্সট, কোয়ান্টাইজেশন, সক্ষমতা ও কাজের উপযুক্ততা — লাইভ ডেটা থেকে।",
     ogTitle: "LLMScale — মডেল তুলনা",
     ogDescription:
       "2–4টি LLM পাশাপাশি তুলনা করুন: স্পেসিফিকেশন, সক্ষমতা ও প্রতিটি কাজের উপযুক্ততা — কোন মডেল কোন ব্যবহারের জন্য ভালো।",
@@ -760,7 +760,7 @@ const bn: Record<string, PageMeta> = {
   "vllm.html": {
     title: "vLLM serve প্যারামিটার — টিউন করা কমান্ড | LLMScale",
     description:
-      "যেকোনো মডেলের জন্য টিউন করা vllm serve কমান্ড তৈরি করুন — থ্রুপুট, লেটেন্সি, নির্ভুলতা বা মেমরির জন্য ফ্ল্যাগ, সাথে টুল কলিং, দীর্ঘ কনটেক্সট ও কোয়ান্টাইজেশন, কপি করার মতো কমান্ডসহ।",
+      "যেকোনো LLM-এর জন্য টিউন করা vllm serve কমান্ড তৈরি করুন: থ্রুপুট, লেটেন্সি, নির্ভুলতা বা মেমরি ফ্ল্যাগ, টুল কলিং ও কোয়ান্টাইজেশন।",
     ogTitle: "LLMScale — vLLM প্যারামিটার সহায়ক",
     ogDescription:
       "একটি মডেল ও ওয়ার্কলোড বেছে নিন এবং পারফরম্যান্স, নির্ভুলতা ও নির্ভরযোগ্যতার জন্য টিউন করা, কপি করার মতো একটি vllm serve কমান্ড পান।",
@@ -768,7 +768,7 @@ const bn: Record<string, PageMeta> = {
   "config.html": {
     title: "LLM config.json-এর ব্যাখ্যা — সহজ ভাষায় | LLMScale",
     description:
-      "যেকোনো Hugging Face মডেলের config.json সহজ ভাষায় পড়ুন: লেয়ার, অ্যাটেনশন হেড, GQA ও MLA, বিশেষজ্ঞ, কনটেক্সট ও RoPE স্কেলিং, কোয়ান্টাইজেশন — প্রতিটি উত্তর আসল ফাইলের লাইনের সাথে যুক্ত।",
+      "Hugging Face LLM-এর config.json সহজ ভাষায় পড়ুন: লেয়ার, GQA/MLA, এক্সপার্ট, কনটেক্সট, RoPE স্কেলিং ও কোয়ান্টাইজেশন।",
     ogTitle: "LLMScale — config.json ডিকোডার",
     ogDescription:
       "একটি LLM-এর config.json-এর প্রতিটি ফিল্ডের অর্থ কী? মেমরি, কনটেক্সট, অ্যাটেনশন ও বিশেষজ্ঞ নিয়ে সহজ ভাষায় উত্তর, আসল ফাইলের সাথে যুক্ত।",
@@ -776,7 +776,7 @@ const bn: Record<string, PageMeta> = {
   "serving.html": {
     title: "সার্ভিং: চ্যাট টেমপ্লেট, MTP, কোয়ান্টাইজেশন | LLMScale",
     description:
-      "একটি Hugging Face মডেল রিপোজিটরি সেভাবে পড়ুন যেভাবে একটি ইনফারেন্স ইঞ্জিন পড়ে: চ্যাট টেমপ্লেট, টুল ও রিজনিং পার্সার, generation_config, টেনসরের নাম থেকে কোয়ান্টাইজেশন, এবং এর MTP লেয়ার সাথে আসে কি না — vLLM ও SGLang ফ্ল্যাগসহ।",
+      "ইনফারেন্স ইঞ্জিনের মতো Hugging Face রেপো পড়ুন: চ্যাট টেমপ্লেট, টুল/রিজনিং পার্সার, কোয়ান্টাইজেশন, MTP ও vLLM/SGLang ফ্ল্যাগ।",
     ogTitle: "LLMScale — সার্ভিং সারসংক্ষেপ",
     ogDescription:
       "একটি মডেলের ফাইলগুলো সার্ভিং সম্পর্কে কী বলে: টুল ও রিজনিং পার্সার, স্যাম্পলিংয়ের ডিফল্ট, কোয়ান্টাইজেশন, MTP — এবং vLLM ও SGLang ফ্ল্যাগ।",
@@ -784,7 +784,7 @@ const bn: Record<string, PageMeta> = {
   "plan.html": {
     title: "LLM ক্যাপাসিটি প্ল্যানিং — আপনার লোডের জন্য GPU | LLMScale",
     description:
-      "একটি লোডের জন্য কতগুলো GPU লাগে: ইনপুটে requests per second, প্রম্পট ও উত্তরের দৈর্ঘ্য, এবং প্রথম টোকেন লেটেন্সি ও প্রতি টোকেনের সময়ের লক্ষ্য; আউটপুটে রেপ্লিকা, টেনসর প্যারালেলিজম ও GPU-র সংখ্যা, vLLM-এর নিজস্ব মেমরি এবং GPU-র ব্যান্ডউইথ ও tensor throughput থেকে হিসাব করা।",
+      "LLM সার্ভিংয়ের জন্য GPU ক্যাপাসিটি প্ল্যান: RPS, প্রম্পট/উত্তরের দৈর্ঘ্য ও TTFT/TPOT লক্ষ্য থেকে রেপ্লিকা, TP ও GPU সংখ্যা।",
     ogTitle: "LLMScale — ক্যাপাসিটি প্ল্যানিং",
     ogDescription:
       "ইনপুটে requests per second ও লেটেন্সির লক্ষ্য, আউটপুটে GPU: vLLM-এর জন্য রেপ্লিকা ও টেনসর প্যারালেলিজম, মেমরি, ব্যান্ডউইথ ও tensor throughput থেকে হিসাব করা।",
@@ -792,7 +792,7 @@ const bn: Record<string, PageMeta> = {
   "gpu-compare.html": {
     title: "GPU স্পেক তুলনা — VRAM, ব্যান্ডউইথ, TFLOPS | LLMScale",
     description:
-      "2–4টি GPU তাদের datasheet থেকে পাশাপাশি তুলনা করুন: আর্কিটেকচার, মেমরির ধরন ও ব্যান্ডউইথ, ডেন্স BF16, FP8 ও FP4 TFLOPS, পাওয়ার, NVLink ও ফর্ম ফ্যাক্টর — কনজিউমার ও ডেটা সেন্টার GPU, Apple Silicon ও AI PC।",
+      "ডাটাশিট থেকে 2–4টি GPU তুলনা করুন: VRAM, ব্যান্ডউইথ, BF16/FP8/FP4 TFLOPS, পাওয়ার, NVLink, Apple Silicon ও AI PC।",
     ogTitle: "LLMScale — GPU তুলনা",
     ogDescription:
       "2–4টি GPU পাশাপাশি: আর্কিটেকচার, মেমরি ও ব্যান্ডউইথ, ডেন্স টেনসর TFLOPS, পাওয়ার ও সংযোগ, নির্মাতাদের datasheet থেকে।",
@@ -800,7 +800,7 @@ const bn: Record<string, PageMeta> = {
   "learn.html": {
     title: "LLM 101 — ইন্টারঅ্যাকটিভ LLM ইনফারেন্স ল্যাব | LLMScale",
     description:
-      "বাস্তব মডেল কনফিগ ও GPU স্পেক ভিত্তিক ইন্টারঅ্যাকটিভ LLM ইনফারেন্স ল্যাব: এম্বেডিং, কজাল অ্যাটেনশন ও GQA/MLA KV ক্যাশ, MoE রাউটিং, প্রিফিল বনাম ডিকোড, স্যাম্পলিং এবং কোয়ান্টাইজেশন।",
+      "বাস্তব মডেল ও GPU ডেটাসহ ইন্টারঅ্যাকটিভ LLM ইনফারেন্স ল্যাব: এম্বেডিং, GQA/MLA KV ক্যাশ, MoE, প্রিফিল বনাম ডিকোড ও কোয়ান্টাইজেশন।",
     ogTitle: "LLMScale — ইন্টারঅ্যাকটিভ LLM ইনফারেন্স ল্যাব",
     ogDescription:
       "বাস্তব মডেল ও GPU সংখ্যা দিয়ে জানুন LLM কীভাবে চলে: এম্বেডিং, GQA/MLA KV ক্যাশ, MoE রাউটিং, প্রিফিল বনাম ডিকোড, স্যাম্পলিং ও কোয়ান্টাইজেশন।",
@@ -811,7 +811,7 @@ const ru: Record<string, PageMeta> = {
   "index.html": {
     title: "Калькулятор VRAM для LLM — веса, KV-кэш, GPU | LLMScale",
     description:
-      "Рассчитайте, сколько памяти GPU нужно LLM: веса модели, KV-кэш, контекстное окно и одновременные пользователи, — и посмотрите, на какие GPU она помещается. Конфигурация загружается с Hugging Face в реальном времени.",
+      "Рассчитайте VRAM для LLM: веса, KV-кэш, контекст и одновременные пользователи — подберите подходящие GPU по данным Hugging Face.",
     ogTitle: "LLMScale — калькулятор VRAM для LLM",
     ogDescription:
       "Сколько VRAM нужно вашей LLM? Веса + KV-кэш + контекст + одновременные запросы, с рекомендациями по GPU.",
@@ -819,7 +819,7 @@ const ru: Record<string, PageMeta> = {
   "train.html": {
     title: "VRAM для дообучения — LoRA, QLoRA и полное | LLMScale",
     description:
-      "Рассчитайте, сколько памяти GPU нужно для дообучения: LoRA, QLoRA или полного. Градиенты, состояние оптимизатора и активации, сохраняемые для обратного прохода, и подходящие GPU. Проверено по статьям о ZeRO и QLoRA.",
+      "Расчёт VRAM для дообучения LoRA, QLoRA и полного: градиенты, оптимизатор, активации и подходящие GPU. Проверено по ZeRO и QLoRA.",
     ogTitle: "LLMScale — VRAM для дообучения",
     ogDescription:
       "Сколько VRAM требует дообучение? LoRA, QLoRA и полное дообучение с разбивкой на веса, градиенты, состояние оптимизатора и активации.",
@@ -827,7 +827,7 @@ const ru: Record<string, PageMeta> = {
   "fit.html": {
     title: "Подбор LLM под задачу — подходит ли модель? | LLMScale",
     description:
-      "Проверьте, подходит ли LLM для вашей задачи — чат, код, RAG, агенты, рассуждения, работа с изображениями, эмбеддинги: оценка по реальному размеру модели, контексту, типу дообучения и модальности. Данные Hugging Face в реальном времени.",
+      "Проверьте, подходит ли LLM для вашей задачи — чат, код, RAG, агенты, рассуждения, зрение, эмбеддинги — по данным Hugging Face.",
     ogTitle: "LLMScale — подбор модели под задачу",
     ogDescription:
       "Подходит ли эта LLM для вашей задачи? Прозрачная оценка по правилам для чата, кода, RAG, агентов, рассуждений, работы с изображениями и не только.",
@@ -835,7 +835,7 @@ const ru: Record<string, PageMeta> = {
   "anatomy.html": {
     title: "Анатомия LLM — параметры, точность и KV-кэш | LLMScale",
     description:
-      "Наглядный «рентген» любой модели с Hugging Face: куда уходят ее параметры (эмбеддинги / внимание / эксперты), размер весов при каждой точности, архитектура, GQA и рост KV-кэша — по актуальным данным Hugging Face.",
+      "Наглядный разбор любой LLM с Hugging Face: распределение параметров, размер весов по точностям, архитектура, GQA и рост KV-кэша.",
     ogTitle: "LLMScale — анатомия модели",
     ogDescription:
       "Наглядный «рентген» любой LLM: распределение параметров, размер весов при каждой точности, архитектура, GQA и рост KV-кэша по актуальным данным Hugging Face.",
@@ -843,7 +843,7 @@ const ru: Record<string, PageMeta> = {
   "compare.html": {
     title: "Сравнение LLM — характеристики и задачи | LLMScale",
     description:
-      "Сравните 2–4 LLM с Hugging Face рядом: параметры, контекст, квантование, возможности и соответствие задачам — какая модель лучше для какого применения, по актуальным данным Hugging Face.",
+      "Сравните 2–4 LLM с Hugging Face рядом: параметры, контекст, квантование, возможности и оценка под задачи в реальном времени.",
     ogTitle: "LLMScale — сравнение моделей",
     ogDescription:
       "Сравните 2–4 LLM рядом: характеристики, возможности и соответствие задачам — какая модель лучше для какого применения.",
@@ -859,7 +859,7 @@ const ru: Record<string, PageMeta> = {
   "vllm.html": {
     title: "Параметры vllm serve — настроенная команда | LLMScale",
     description:
-      "Сгенерируйте настроенную команду vllm serve для любой модели — флаги для пропускной способности, задержки, качества или экономии памяти, а также вызов инструментов, длинный контекст и квантование, с готовой командой для копирования.",
+      "Сгенерируйте команду vllm serve для любой LLM: флаги пропускной способности, задержки, точности или памяти, инструменты и квантование.",
     ogTitle: "LLMScale — помощник по параметрам vLLM",
     ogDescription:
       "Выберите модель и нагрузку и получите готовую к копированию команду vllm serve, настроенную на производительность, качество и надежность.",
@@ -867,7 +867,7 @@ const ru: Record<string, PageMeta> = {
   "config.html": {
     title: "Разбор config.json LLM — простым языком | LLMScale",
     description:
-      "Прочитайте config.json любой модели с Hugging Face простым языком: слои, головы внимания, GQA и MLA, эксперты, контекст и масштабирование RoPE, квантование — каждый ответ привязан к строкам реального файла.",
+      "Разберите config.json любой LLM с Hugging Face простым языком: слои, GQA/MLA, эксперты, контекст, RoPE и квантование.",
     ogTitle: "LLMScale — разбор config.json",
     ogDescription:
       "Что означает каждое поле config.json у LLM? Ответы простым языком о памяти, контексте, внимании и экспертах с привязкой к реальному файлу.",
@@ -875,7 +875,7 @@ const ru: Record<string, PageMeta> = {
   "serving.html": {
     title: "Шаблон чата, MTP и квантование для обслуживания | LLMScale",
     description:
-      "Прочитайте репозиторий модели на Hugging Face так, как это делает движок инференса: шаблон чата, парсеры инструментов и рассуждений, generation_config, квантование по именам тензоров и наличие слоев MTP — с флагами vLLM и SGLang.",
+      "Проверьте репозиторий Hugging Face глазами движка: шаблон чата, парсеры, квантование, слои MTP и флаги vLLM и SGLang.",
     ogTitle: "LLMScale — сводка по обслуживанию",
     ogDescription:
       "Что файлы модели говорят о ее обслуживании: парсеры инструментов и рассуждений, параметры сэмплирования по умолчанию, квантование, MTP — и флаги vLLM и SGLang.",
@@ -883,7 +883,7 @@ const ru: Record<string, PageMeta> = {
   "plan.html": {
     title: "Планирование емкости LLM — GPU под нагрузку | LLMScale",
     description:
-      "Сколько GPU нужно для нагрузки: на входе — запросы в секунду, длина промпта и ответа, целевые время до первого токена и время на токен; на выходе — реплики, тензорный параллелизм и число GPU, по собственному расчету памяти vLLM, пропускной способности памяти GPU и производительности тензорных ядер.",
+      "Планировщик GPU для LLM: введите RPS, длину промпта/ответа и цели TTFT/TPOT — получите реплики, TP и число GPU.",
     ogTitle: "LLMScale — планирование емкости",
     ogDescription:
       "На входе — запросы в секунду и целевые задержки, на выходе — GPU: реплики и тензорный параллелизм для vLLM с расчетом по памяти, пропускной способности и производительности тензорных ядер.",
@@ -891,7 +891,7 @@ const ru: Record<string, PageMeta> = {
   "gpu-compare.html": {
     title: "Сравнение характеристик GPU: VRAM и TFLOPS | LLMScale",
     description:
-      "Сравните 2–4 GPU рядом по спецификациям производителей: архитектура, тип и пропускная способность памяти, TFLOPS в BF16, FP8 и FP4 без sparsity, энергопотребление, NVLink и form factor — потребительские видеокарты и видеокарты для дата-центров, Apple Silicon и ИИ-ПК.",
+      "Сравните 2–4 GPU по спецификациям: VRAM, полоса памяти, BF16/FP8/FP4 TFLOPS, TDP, NVLink, Apple Silicon и ИИ-ПК.",
     ogTitle: "LLMScale — сравнение GPU",
     ogDescription:
       "2–4 GPU рядом: архитектура, память и пропускная способность, TFLOPS тензорных ядер без sparsity, энергопотребление и интерконнекты — по спецификациям производителей.",
@@ -899,7 +899,7 @@ const ru: Record<string, PageMeta> = {
   "learn.html": {
     title: "LLM 101 — Интерактивная лаборатория инференса | LLMScale",
     description:
-      "Интерактивная лаборатория инференса LLM на реальных конфигах моделей и характеристиках GPU: эмбеддинги, каузальное внимание и KV-кэш GQA/MLA, маршрутизация MoE, prefill против decode, сэмплирование и квантизация.",
+      "Интерактивная лаборатория инференса LLM с реальными моделями и GPU: эмбеддинги, KV-кэш GQA/MLA, MoE, prefill/decode и квантование.",
     ogTitle: "LLMScale — Интерактивная лаборатория инференса LLM",
     ogDescription:
       "Изучите работу LLM на реальных числах моделей и GPU: эмбеддинги, KV-кэш GQA/MLA, маршрутизация MoE, prefill и decode, сэмплирование и квантизация.",
@@ -910,7 +910,7 @@ const de: Record<string, PageMeta> = {
   "index.html": {
     title: "LLM-VRAM-Rechner – Gewichte, KV-Cache und GPUs | LLMScale",
     description:
-      "Schätzen Sie, wie viel GPU-Speicher ein LLM braucht: Modellgewichte, KV-Cache, Kontextfenster und gleichzeitige Benutzer – und sehen Sie, auf welche GPUs es passt. Liest die Konfiguration live von Hugging Face.",
+      "LLM-VRAM berechnen: Modellgewichte, KV-Cache, Kontextfenster und gleichzeitige Nutzer — passende GPUs live aus Hugging Face.",
     ogTitle: "LLMScale — LLM-VRAM-Rechner",
     ogDescription:
       "Wie viel VRAM braucht Ihr LLM? Gewichte + KV-Cache + Kontext + gleichzeitige Benutzer, mit GPU-Empfehlungen.",
@@ -918,7 +918,7 @@ const de: Record<string, PageMeta> = {
   "train.html": {
     title: "VRAM für LoRA, QLoRA und volle Feinabstimmung | LLMScale",
     description:
-      "Berechnen Sie, wie viel GPU-Speicher eine Feinabstimmung braucht: LoRA, QLoRA oder vollständig. Gradienten, Optimiererzustand und die für den Rückwärtsdurchlauf gehaltenen Aktivierungen, mit passenden GPUs. Abgeglichen mit den Papern zu ZeRO und QLoRA.",
+      "Fine-Tuning-VRAM für LoRA, QLoRA oder Full Training berechnen: Gradienten, Optimizer, Aktivierungen & GPUs. Geprüft an ZeRO & QLoRA.",
     ogTitle: "LLMScale — VRAM für die Feinabstimmung",
     ogDescription:
       "Wie viel VRAM kostet eine Feinabstimmung? LoRA, QLoRA und vollständige Feinabstimmung, aufgeschlüsselt in Gewichte, Gradienten, Optimiererzustand und Aktivierungen.",
@@ -926,7 +926,7 @@ const de: Record<string, PageMeta> = {
   "fit.html": {
     title: "LLM-Aufgabeneignung – das richtige Modell? | LLMScale",
     description:
-      "Prüfen Sie, ob ein LLM zu Ihrer Aufgabe passt – Chat, Code, RAG, Agenten, Reasoning, Vision, Einbettungen –, bewertet nach tatsächlicher Größe, Kontext, Feinabstimmung und Modalität des Modells. Live-Daten von Hugging Face.",
+      "Prüfen Sie, ob ein LLM zu Ihrer Aufgabe passt — Chat, Code, RAG, Agenten, Reasoning, Vision, Embeddings — mit Live-Daten von HF.",
     ogTitle: "LLMScale — Eignung Modell ↔ Aufgabe",
     ogDescription:
       "Passt dieses LLM zu Ihrer Aufgabe? Transparente, regelbasierte Eignungsbewertung für Chat, Code, RAG, Agenten, Reasoning, Vision und mehr.",
@@ -934,7 +934,7 @@ const de: Record<string, PageMeta> = {
   "anatomy.html": {
     title: "LLM-Anatomie – Parameter, Genauigkeit, KV-Cache | LLMScale",
     description:
-      "Ein visuelles Röntgenbild jedes Hugging Face-Modells: wohin seine Parameter gehen (Einbettungen / Aufmerksamkeit / Experten), wie groß seine Gewichte in jeder Genauigkeit sind, Architektur, GQA und das Wachstum des KV-Caches – aus Live-Daten von Hugging Face.",
+      "Visuelles Röntgenbild jedes Hugging Face-LLM: Parameterverteilung, Gewichte je Präzision, Architektur, GQA und KV-Cache-Wachstum.",
     ogTitle: "LLMScale — Modellanatomie",
     ogDescription:
       "Ein visuelles Röntgenbild jedes LLM: Verteilung der Parameter, Größe der Gewichte in jeder Genauigkeit, Architektur, GQA und Wachstum des KV-Caches, aus Live-Daten von Hugging Face.",
@@ -942,7 +942,7 @@ const de: Record<string, PageMeta> = {
   "compare.html": {
     title: "LLMs vergleichen – technische Daten und Eignung | LLMScale",
     description:
-      "Vergleichen Sie 2–4 LLMs von Hugging Face nebeneinander: Parameter, Kontext, Quantisierung, Fähigkeiten und Eignung je Aufgabe – sehen Sie, welches Modell sich wofür besser eignet, aus Live-Daten von Hugging Face.",
+      "Vergleichen Sie 2–4 Hugging Face-LLMs direkt: Parameter, Kontext, Quantisierung, Fähigkeiten und Aufgabeneignung aus Live-Daten.",
     ogTitle: "LLMScale — Modelle vergleichen",
     ogDescription:
       "Vergleichen Sie 2–4 LLMs nebeneinander: technische Daten, Fähigkeiten und Eignung je Aufgabe – welches Modell sich wofür besser eignet.",
@@ -958,7 +958,7 @@ const de: Record<string, PageMeta> = {
   "vllm.html": {
     title: "vLLM-Serve-Parameter – optimierter Befehl | LLMScale",
     description:
-      "Erzeugen Sie einen abgestimmten vllm serve-Befehl für jedes Modell – Flags für Durchsatz, Latenz, Genauigkeit oder Speicher, dazu Toolaufrufe, langer Kontext und Quantisierung, mit einem kopierfertigen Befehl.",
+      "Abgestimmten vllm serve-Befehl für jedes LLM erzeugen: Flags für Durchsatz, Latenz, Qualität oder Speicher, Tools & Quantisierung.",
     ogTitle: "LLMScale — vLLM-Einstellungen",
     ogDescription:
       "Wählen Sie Modell und Arbeitslast und erhalten Sie einen abgestimmten, kopierfertigen vllm serve-Befehl, optimiert für Leistung, Genauigkeit und Zuverlässigkeit.",
@@ -966,7 +966,7 @@ const de: Record<string, PageMeta> = {
   "config.html": {
     title: "config.json eines LLM verständlich erklärt | LLMScale",
     description:
-      "Lesen Sie die config.json jedes Hugging Face-Modells in verständlicher Sprache: Schichten, Aufmerksamkeitsköpfe, GQA und MLA, Experten, Kontext und RoPE-Skalierung, Quantisierung – jede Antwort verknüpft mit den Zeilen der echten Datei.",
+      "config.json jedes Hugging Face-LLM verständlich erklärt: Schichten, GQA/MLA, Experten, Kontext, RoPE-Skalierung & Quantisierung.",
     ogTitle: "LLMScale — Config-Decoder",
     ogDescription:
       "Was bedeutet jedes Feld in der config.json eines LLM? Antworten in verständlicher Sprache zu Speicher, Kontext, Aufmerksamkeit und Experten, verknüpft mit der echten Datei.",
@@ -974,7 +974,7 @@ const de: Record<string, PageMeta> = {
   "serving.html": {
     title: "Bereitstellung: Chat-Template, MTP, Quantisierung | LLMScale",
     description:
-      "Lesen Sie das Repository eines Hugging Face-Modells so, wie eine Inferenz-Engine es liest: Chat-Template, Tool- und Reasoning-Parser, generation_config, Quantisierung anhand der Tensornamen und ob seine MTP-Schichten mitgeliefert werden – mit den Flags für vLLM und SGLang.",
+      "Hugging Face-Repo wie eine Inferenz-Engine lesen: Chat-Template, Parser, Quantisierung, MTP-Schichten & Flags für vLLM/SGLang.",
     ogTitle: "LLMScale — Bereitstellungsübersicht",
     ogDescription:
       "Was die Dateien eines Modells über seine Bereitstellung verraten: Tool- und Reasoning-Parser, Sampling-Standardwerte, Quantisierung, MTP – und die Flags für vLLM und SGLang.",
@@ -982,7 +982,7 @@ const de: Record<string, PageMeta> = {
   "plan.html": {
     title: "LLM-Kapazitätsplanung – GPUs für Ihre Last | LLMScale",
     description:
-      "Wie viele GPUs eine Last braucht: Anfragen pro Sekunde, Prompt- und Antwortlängen sowie Ziele für Time to First Token und Zeit pro Token als Eingabe; Replikate, Tensor-Parallelität und GPU-Anzahl als Ergebnis, berechnet aus dem Speicherbedarf, wie vLLM ihn ansetzt, sowie aus Bandbreite und Tensor-Core-Leistung der GPUs.",
+      "GPU-Kapazität für LLM-Serving planen: RPS, Prompt-/Antwortlänge und TTFT/TPOT-Ziele rein; Replikate, TP und GPU-Anzahl raus.",
     ogTitle: "LLMScale — Kapazitätsplanung",
     ogDescription:
       "Aus Anfragen pro Sekunde und Latenzzielen werden GPUs: Replikate und Tensor-Parallelität für vLLM, dimensioniert nach Speicher, Bandbreite und Tensor-Core-Leistung.",
@@ -990,7 +990,7 @@ const de: Record<string, PageMeta> = {
   "gpu-compare.html": {
     title: "GPU-Vergleich – VRAM, Bandbreite, TFLOPS | LLMScale",
     description:
-      "Vergleichen Sie 2–4 GPUs nebeneinander anhand ihrer Datenblätter: Architektur, Speichertyp und -bandbreite, TFLOPS ohne Sparsity in BF16, FP8 und FP4, Leistungsaufnahme, NVLink und Formfaktor – Consumer- und Rechenzentrumskarten, Apple Silicon und KI-PCs.",
+      "2–4 GPUs anhand von Datenblättern vergleichen: VRAM, Bandbreite, BF16/FP8/FP4-TFLOPS, Leistung, NVLink, Apple Silicon & KI-PCs.",
     ogTitle: "LLMScale — GPU-Vergleich",
     ogDescription:
       "2–4 GPUs nebeneinander: Architektur, Speicher und Bandbreite, Tensor-TFLOPS ohne Sparsity, Leistungsaufnahme und Verbindungen, aus den Datenblättern der Hersteller.",
@@ -998,7 +998,7 @@ const de: Record<string, PageMeta> = {
   "learn.html": {
     title: "LLM 101 – Interaktives LLM-Inferenz-Labor | LLMScale",
     description:
-      "Interaktives LLM-Inferenz-Labor mit echten Modellkonfigurationen und GPU-Datenblättern: Einbettungen, kausale Aufmerksamkeit und GQA/MLA-KV-Cache, MoE-Routing, Prefill vs. Decode, Sampling und Quantisierung.",
+      "Interaktives LLM-Inferenz-Labor mit echten Modellen & GPUs: Embeddings, GQA/MLA-KV-Cache, MoE, Prefill vs. Decode & Quantisierung.",
     ogTitle: "LLMScale — Interaktives LLM-Inferenz-Labor",
     ogDescription:
       "Erkunde mit echten Modell- und GPU-Zahlen, wie ein LLM läuft: Einbettungen, GQA/MLA-KV-Cache, MoE-Routing, Prefill vs. Decode, Sampling und Quantisierung.",
@@ -1081,7 +1081,7 @@ const ja: Record<string, PageMeta> = {
   "plan.html": {
     title: "LLM の容量計画：ワークロードに必要な GPU 数 | LLMScale",
     description:
-      "ワークロードに必要な GPU の数を求めます。1 秒あたりのリクエスト数、プロンプトと応答の長さ、最初のトークンまでの時間とトークンあたりのレイテンシの目標を入力すると、レプリカ数、テンソル並列、GPU 数を出力します。計算は vLLM 自体のメモリ使用量と、GPU のメモリ帯域幅および Tensor コアのスループットに基づきます。",
+      "LLM 推論に必要な GPU 数を計画。RPS、プロンプト・応答長、TTFT/TPOT 目標からレプリカ数・テンソル並列・GPU 数を vLLM 基準で算出。",
     ogTitle: "LLMScale — 容量計画",
     ogDescription:
       "1 秒あたりのリクエスト数とレイテンシの目標を入力すると、必要な GPU を出力します。vLLM のレプリカ数とテンソル並列を、メモリ、帯域幅、Tensor コアのスループットから求めます。",
@@ -1089,7 +1089,7 @@ const ja: Record<string, PageMeta> = {
   "gpu-compare.html": {
     title: "GPU の仕様比較：VRAM、帯域幅、TFLOPS | LLMScale",
     description:
-      "2～4 種類の GPU をデータシートに基づいて並べて比較できます。アーキテクチャ、メモリの種類と帯域幅、スパース性なしの BF16、FP8、FP4 TFLOPS、消費電力、NVLink、フォーム ファクターを掲載。コンシューマー向けとデータセンター向けの GPU、Apple Silicon、AI PC に対応しています。",
+      "2～4 種の GPU をデータシートで並べて比較。VRAM・帯域幅・BF16/FP8/FP4 TFLOPS・消費電力・NVLink・Apple Silicon・AI PC 対応。",
     ogTitle: "LLMScale — GPU 比較",
     ogDescription:
       "2～4 種類の GPU を並べて比較できます。アーキテクチャ、メモリと帯域幅、スパース性なしの Tensor コア TFLOPS、消費電力、インターコネクトを、メーカーのデータシートに基づいて示します。",
