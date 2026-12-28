@@ -19,13 +19,15 @@
 <link rel="alternate" hreflang="de" href="https://llmscale.app/de/models/qwen2.5-7b.html">
 <link rel="alternate" hreflang="ja" href="https://llmscale.app/ja/models/qwen2.5-7b.html">
 <link rel="alternate" hreflang="x-default" href="https://llmscale.app/models/qwen2.5-7b.html">
+<meta property="og:url" content="https://llmscale.app/tr/models/qwen2.5-7b.html">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="author" content="Tahir Ali Cengiz">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Qwen2.5 7B Instruct kaç GB VRAM ister?">
 <meta property="og:description" content="Qwen2.5 7B Instruct, 8k context'te tek kullanıcı için BF16'da 16,37 GiB, INT4'te 7,45 GiB GPU belleği ister. Hassasiyet ve context'e göre bellek, onu taşıyan GPU'lar, eşzamanlı kullanıcılar ve ince ayar belleği.">
-<meta property="og:url" content="https://llmscale.app/tr/models/qwen2.5-7b.html">
 <meta property="og:site_name" content="LLMScale">
 <meta property="og:image" content="https://llmscale.app/og.png">
 <meta property="og:locale" content="tr_TR">
@@ -44,6 +46,10 @@
 <meta name="twitter:title" content="Qwen2.5 7B Instruct kaç GB VRAM ister?">
 <meta name="twitter:description" content="Qwen2.5 7B Instruct, 8k context'te tek kullanıcı için BF16'da 16,37 GiB, INT4'te 7,45 GiB GPU belleği ister. Hassasiyet ve context'e göre bellek, onu taşıyan GPU'lar, eşzamanlı kullanıcılar ve ince ayar belleği.">
 <meta name="twitter:image" content="https://llmscale.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="LLMScale: how much VRAM does your LLM actually need? Weights, KV cache and context, measured against the GPU you have.">
+<meta name="twitter:image:alt" content="LLMScale: how much VRAM does your LLM actually need? Weights, KV cache and context, measured against the GPU you have.">
 <script>try{var m=localStorage.getItem("theme");if(m!=="dark"&&m!=="light"&&m!=="glass")m=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"glass";if(m!=="dark")document.documentElement.classList.add(m)}catch(e){}try{if(localStorage.getItem("ainote")==="off")document.documentElement.classList.add("ainote-off")}catch(e){}</script>
 <script defer src="https://stats.delix.dev/u.js" data-website-id="22ee565e-f235-43fe-bd5e-3b693cbf86ca" data-domains="llmscale.app"></script>
 <style>:root{color-scheme:dark;--ink-950:#0e1013;--ink-900:#16181d;--ink-850:#1d2026;--ink-800:#262a31;--ink-700:#353a44;--c-white:#fff;--fg:#e4e7ec;--slate-300:#c1c6cf;--slate-400:#a1a7b2;--slate-500:#8a919d;--brand-400:#7eaaff;--brand-500:#4d8bff;--brand-600:#1f63e6;--accent-400:#29c48a;--accent-500:#3dc28c;--bad-c:#f26b6b;--onbrand:#fff;--bg:var(--ink-950);--card:var(--ink-900);--inset:var(--ink-850);--line:color-mix(in oklab,var(--c-white) 10%,transparent);--text:var(--fg);--muted:var(--slate-300);--faint:var(--slate-400);--brand:var(--brand-400);--button:var(--brand-600);--good:var(--accent-400);--bad:var(--bad-c)}
@@ -193,7 +199,7 @@ pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
 @media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://llmscale.app/tr/"},{"@type":"ListItem","position":2,"name":"Modeller","item":"https://llmscale.app/tr/models/"},{"@type":"ListItem","position":3,"name":"Qwen2.5 7B Instruct","item":"https://llmscale.app/tr/models/qwen2.5-7b.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Qwen2.5 7B Instruct kaç GB VRAM ister?","inLanguage":"tr","url":"https://llmscale.app/tr/models/qwen2.5-7b.html","about":"Qwen2.5 7B Instruct","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://llmscale.app/tr/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-28T18:28:03+03:00"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Qwen2.5 7B Instruct kaç GB VRAM ister?","inLanguage":"tr","url":"https://llmscale.app/tr/models/qwen2.5-7b.html","about":"Qwen2.5 7B Instruct","isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://llmscale.app/"},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz"},"dateModified":"2026-12-28T18:56:03+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="Yapay zekâ uyarısı"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>Sitedeki veriler, hesaplamalar ve çeviriler yapay zekâ yardımıyla hazırlandı; hata içerebilir. Önemli bir karardan önce ikinci bir kaynakla kontrol ediniz. <a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(tr)%3A%20%2Ftr%2Fmodels%2Fqwen2.5-7b.html" rel="noreferrer">Düzeltme öner</a></p><button type="button" aria-label="Uyarıyı kapat"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>
