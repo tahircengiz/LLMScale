@@ -10,7 +10,7 @@
 // Keep HISTORICAL_HOSTS append-only: multi-month Umami reports spanning a
 // domain move still need to keep rows recorded on the previous host.
 
-export const GITHUB_PAGES_HOST = "tahircengiz.github.io";
+export const GITHUB_PAGES_HOST: string = "tahircengiz.github.io";
 export const GITHUB_PAGES_BASE = "/LLMScale/";
 
 export const SITE_HOST = "llmscale.app";
