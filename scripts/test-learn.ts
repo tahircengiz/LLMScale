@@ -56,6 +56,10 @@ console.log("\n--- 1. tokens & embeddings ---");
   check("1,024 tokens × 8 KiB = 8 MiB sequence matrix",
     near(emb.sequenceMatrixMiB, 8, 1e-9), String(emb.sequenceMatrixMiB));
 
+  // Vowel signs are combining marks (\p{M}), not letters: they belong to their word.
+  check("Hindi and Bengali words stay whole",
+    previewChunks("हिन्दी में लिखा").chunks.length === 3 && previewChunks("বাংলা ভাষায় লেখা").chunks.length === 3);
+
   const ch = previewChunks("The cat sat on the mat.");
   check("previewChunks computes exact UTF-8 byte count and non-empty pieces",
     ch.utf8Bytes === 23 && ch.chunks.length === 7 && ch.subwordPieces.length >= ch.chunks.length);

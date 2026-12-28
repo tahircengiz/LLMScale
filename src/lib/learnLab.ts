@@ -101,7 +101,7 @@ export interface ChunkPreview {
 export function previewChunks(input: string): ChunkPreview {
   const text = input.slice(0, 240);
   const utf8Bytes = new TextEncoder().encode(text).length;
-  const chunks = text.match(/[\p{L}\p{N}]+|[^\s\p{L}\p{N}]/gu) ?? [];
+  const chunks = text.match(/[\p{L}\p{M}\p{N}]+|[^\s\p{L}\p{M}\p{N}]/gu) ?? [];
   const subwordPieces: string[] = [];
   for (const ch of chunks) {
     const chars = [...ch];
