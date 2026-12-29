@@ -25,8 +25,12 @@
     <!-- data-domains gates the tracker to the live site. Without it the script
          reports from anywhere it loads: a file:// open of this page sent a
          pageview whose path was a local disk path, and every localhost preview
-         landed in production traffic. -->
-    <script defer src="https://stats.delix.dev/u.js" data-website-id="22ee565e-f235-43fe-bd5e-3b693cbf86ca" data-domains="llmscale.app"></script>
+         landed in production traffic.
+         It loads at the visitor's first input (pointer, touch, wheel, key), and
+         at once on their next pages in the same tab: in one week of December
+         2026, 437 of 468 "visits" were browsers without a person. Crawlers still
+         get the whole page; they are only not counted (scripts/test-tracker.ts). -->
+    <script data-src="https://stats.delix.dev/u.js" data-website-id="22ee565e-f235-43fe-bd5e-3b693cbf86ca" data-domains="llmscale.app">(function(t){var w=window,k="counted",E=["pointermove","pointerdown","touchstart","wheel","keydown"],o={capture:true,passive:true};function load(){var s=document.createElement("script");s.src=t.src;s.dataset.websiteId=t.websiteId;s.dataset.domains=t.domains;s.onload=function(){w.dispatchEvent(new Event("counter-ready"))};document.head.appendChild(s)}function first(e){if(!e.isTrusted)return;E.forEach(function(n){w.removeEventListener(n,first,o)});try{sessionStorage.setItem(k,"1")}catch(x){}load()}var seen=null;try{seen=sessionStorage.getItem(k)}catch(x){}if(seen)load();else E.forEach(function(n){w.addEventListener(n,first,o)})})(document.currentScript.dataset)</script>
     <title>VRAM для дообучения — LoRA, QLoRA и полное | LLMScale</title>
     <meta
       name="description"
@@ -64,7 +68,7 @@
       name="twitter:description"
       content="Сколько VRAM требует дообучение? LoRA, QLoRA и полное дообучение с разбивкой на веса, градиенты, состояние оптимизатора и активации."
     />
-    <script type="module" crossorigin src="/assets/main-D5YhL6RI.js"></script>
+    <script type="module" crossorigin src="/assets/main-DkpIOLqV.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/main-DqhHATpK.css">
     <!-- prerender: language alternates and structured data -->
     <link rel="alternate" hreflang="en" href="https://llmscale.app/train.html" />
