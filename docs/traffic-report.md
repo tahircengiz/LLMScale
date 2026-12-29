@@ -183,8 +183,8 @@ list is direct traffic, plus every app and site that withholds the referrer.
 - **Bots, before the counter waited for input.** Umami drops obvious bot user
   agents, but a headless browser that does not announce itself landed in the data
   like anyone else. Since the release of the tag that loads at the first pointer,
-  touch, wheel or key event (written 2026-12-29), a page nobody touches is not
-  counted. A person who leaves without touching anything is not counted either, and
+  touch, wheel or key event (live 2026-12-29 07:40 UTC), a page nobody touches is
+  not counted, and the report stops guessing bots from screen sizes. A person who leaves without touching anything is not counted either, and
   a bot that sends real input still is: do not compare totals across that date. A sudden spike in
   single-event sessions from one country is usually that, not interest.
 - **Your own testing.** Driving the live site from a browser lands in the data

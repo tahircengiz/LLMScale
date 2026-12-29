@@ -329,6 +329,11 @@ const botAndHuman: Row[] = [
 const rBot = buildReport(botAndHuman, [DEFAULTS]);
 check("headless and passive crawlers are counted as likelyBots", rBot.likelyBots === 3 && rBot.likelyHumans === 2, `${rBot.likelyBots} bots / ${rBot.likelyHumans} humans`);
 check("engaged Linux 1080p visitor is never flagged as a bot", !isLikelyBot(botAndHuman.filter((x) => x.session_id === "HUM1"), true));
+const [crawl] = botAndHuman.filter((x) => x.session_id === "BOT3");
+const at0 = (created_at: string) => isLikelyBot([{ ...crawl, created_at }], false);
+check("a one-page visit counts as a person once the counter waits for input", !at0("2026-12-29 08:00:00+00") && !at0("2026-12-30 05:12:33.123+00"));
+check("…and is judged by the old rule before that", at0("2026-12-29 07:59:59.999+00") && at0("2026-12-22 05:12:33.123+00"));
+check("a session with any row from after it had a person", !isLikelyBot([{ ...crawl, created_at: "2026-12-29 07:00:00+00" }, { ...crawl, created_at: "2026-12-29 09:00:00+00" }], false));
 check("humanBlankStart excludes crawlers from the denominator", rBot.blankStart === 4 && rBot.humanBlankStart === 2 && rBot.humanBlankActivated === 2);
 check("internal Teams sessions are separated from external referrers", rBot.internalSessions === 1 && rBot.externalReferrers.every((x) => !x.label.includes("teams.public")));
 check("unbundled HF picks appear in missingGuideModels while bundled presets do not",

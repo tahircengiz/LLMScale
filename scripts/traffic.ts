@@ -148,10 +148,18 @@ export function isInternalReferrer(domain: string | null | undefined): boolean {
   return Boolean(domain && INTERNAL_REFERRERS.has(domain.toLowerCase()));
 }
 
+/** Since this moment every row has a visitor's input behind it: the counter loads at
+ *  the first pointer, touch, wheel or key event (live 2026-12-29 07:40 UTC, plus the
+ *  minutes a cached page lasts). The patterns below would only flag people. */
+const COUNTED_ON_INPUT = Date.parse("2026-12-29T08:00:00Z");
+/** Postgres writes "2026-12-29 08:00:00.123+00". */
+const time = (created_at: string) => Date.parse(created_at.replace(" ", "T").replace(/([+-]\d{2})$/, "$1:00"));
+
 /** Heuristic classifier for headless browsers, link scanners and crawlers.
  *  Never flags a session that engaged, activated or picked a model/device. */
 export function isLikelyBot(events: readonly Row[], engaged: boolean): boolean {
   if (engaged || events.length === 0) return false;
+  if (events.some((e) => time(e.created_at) >= COUNTED_ON_INPUT)) return false;
   if (events.some((e) => e.event_name && ACTION_EVENTS.has(e.event_name))) return false;
   const first = events[0];
   const screen = first.screen ?? "";
