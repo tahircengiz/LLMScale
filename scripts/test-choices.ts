@@ -59,7 +59,7 @@ console.log("--- the worked-out hints ---");
   check("8k tokens is about 6,100 words, 12 pages", /6,100 words, about 12 pages/.test(contextChoices(t, "en").find((o) => o.value === 8192)!.hint));
   check("40 ms a token is 25 tokens a second, about 1,130 words a minute", /25 tokens a second per user, about 1,130 words/.test(tpotChoices(t, "en").find((o) => o.value === 40)!.hint));
   check("10 requests a second is 600 a minute", /600 requests a minute, 864,000 a day/.test(rpsChoices(t, "en").find((o) => o.value === 10)!.hint));
-  check("vLLM's default share is marked", utilChoices(t).find((o) => o.value === 0.92)!.label.includes("vLLM default"));
+  check("vLLM's default share is marked", utilChoices(t).find((o) => o.value === 1)!.label.includes("vLLM default"));
   check("an H100 shows its memory, bandwidth and TFLOPS", gpuHint(t, GPUS.find((g) => g.id === "h100-80")!, "en") === "80 GB · 3,350 GB/s · 990 TFLOPS BF16");
   const tr = (k: string, v?: Record<string, string | number>) => translate("tr", k, v);
   check("Turkish groups thousands with a dot", /6\.100 kelime/.test(contextChoices(tr, "tr").find((o) => o.value === 8192)!.hint));

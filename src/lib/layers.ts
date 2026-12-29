@@ -119,7 +119,7 @@ export function hybridLayers(
 /** MiMo-V2: `hybrid_layer_pattern` marks its sliding layers (1), which have their
  *  own key-value heads and widths (swa_num_key_value_heads, swa_head_dim,
  *  swa_v_head_dim), and keys wider than values (head_dim 192, v_head_dim 128).
- *  The config has no layer_types, so vLLM 0.31 sets its 128-token window for the
+ *  The config has no layer_types, so vLLM 0.36 sets its 128-token window for the
  *  whole model and the global layers inherit it (arg_utils.py, Attention.__init__):
  *  every layer keeps the window, all in one group whose page is the sum of theirs.
  *  Only that sum matters, so `attention` counts layers of the sliding shape that
@@ -140,7 +140,7 @@ export function mimoAttention(c: Json, L: number): { attention: number; kvHeads:
 
 /** Llama 3.2 Vision (mllama): the layers in `cross_attention_layers` attend to one
  *  image, not to the text: they keep the image's keys and values, max_num_tiles
- *  tiles of (image_size / patch_size)² + 1 patches, whatever the context. vLLM 0.31
+ *  tiles of (image_size / patch_size)² + 1 patches, whatever the context. vLLM 0.36
  *  no longer loads it (vllmSupport.ts); this is how the model itself caches. */
 export function crossAttention(cfg: Json, L: number): { layers: number; tokens: number } | undefined {
   const c = textConfig(cfg);
@@ -161,7 +161,7 @@ export function crossAttention(cfg: Json, L: number): { layers: number; tokens: 
  *  attention it keeps them in one group whose page is the sum of theirs. Where the
  *  blocks differ in heads (the 51B), `attention` counts layers of `kvHeads` heads that
  *  hold as much, so it may not be whole. `linear` blocks (`replace_with_linear`) keep
- *  no cache; vLLM 0.31 cannot build them. Read as 80 layers of 64 heads, Super-49B's
+ *  no cache; vLLM 0.36 cannot build them. Read as 80 layers of 64 heads, Super-49B's
  *  cache came out 13x too large. */
 export function nasAttention(c: Json, L: number): { attention: number; kvHeads: number; linear: number; ffn?: number } | undefined {
   if (!Array.isArray(c?.block_configs) || typeof c.num_attention_heads !== "number") return undefined;
@@ -298,7 +298,7 @@ export function stateShape(c: Json): { conv: number; ssm: number } | undefined {
   return undefined;
 }
 
-/** Bytes an element of the recurrent state takes in vLLM 0.31.0. The convolution
+/** Bytes an element of the recurrent state takes in vLLM 0.36.0. The convolution
  *  state stays in the model's dtype (16-bit); the recurrent one follows
  *  --mamba-ssm-cache-dtype, whose "auto" the model's config class resolves
  *  (vllm/model_executor/models/config.py): Nemotron-H to its config's

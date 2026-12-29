@@ -94,6 +94,7 @@ export function Results({
           tokens: formatInt(result.batch.tokens),
           seqs: formatInt(result.batch.seqs),
         })}
+        {result.marginGiB > 0 && <> {t("results.overheadNote.margin", { free: formatGiB(result.marginGiB) })}</>}
         {result.gpus > 1 && moe && <> {t("results.overheadNote.multi")}</>}
       </p>
       {result.hostGiB !== undefined && (

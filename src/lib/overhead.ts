@@ -1,7 +1,6 @@
 // What a serving engine keeps on each GPU besides the weights and the KV cache.
 //
-// vLLM 0.31.0 budgets gpu_memory_utilization × the card's memory per GPU
-// (vllm/v1/worker/gpu_worker.py) and fills it in this order:
+// vLLM 0.36.0 fills each GPU in this order (vllm/v1/worker/gpu_worker.py):
 //   - the weights;
 //   - what the runtime keeps once loaded: workspaces, input buffers, a 4-byte
 //     value per vocabulary entry for each of max_num_seqs sequences, and NCCL's
@@ -10,12 +9,19 @@
 //     tokens, then sampling (vllm/v1/worker/gpu/model_runner.py, profile_run;
 //     vllm/utils/mem_utils.py);
 //   - the CUDA graphs it captures for decode batches up to min(2 × max_num_seqs, 512);
-//   - and whatever is left becomes KV cache.
-// The rest of the card (8% at the default 0.92) holds the CUDA context and anything
-// else on the GPU. Each GPU of a tensor-parallel group repeats all of this for its
-// shard, so the overhead is counted once per GPU, not once per model.
+//   - and whatever is left becomes KV cache, less a margin.
+// Up to 0.33 that margin was a fixed share: vLLM budgeted 0.92 of the card before it
+// allocated the cache. Since 0.34 the cache is extensible on CUDA and ROCm: vLLM
+// starts the engine, warms it up, captures the graphs, measures what is free and
+// sizes the cache from that (vllm/v1/worker/extensible_kv_cache.py,
+// measure_kv_cache_bytes). The default share is the whole card, and what stays free
+// is the CUDA context, the peak of a step, and a margin of 0.75 × that peak, at
+// least 1 GiB (2 on ROCm). Each GPU of a tensor-parallel group repeats all of this
+// for its shard, so the overhead is counted once per GPU, not once per model.
 //
-// The coefficients come from eleven vLLM startups on an RTX 4070 Ti
+// The margin's rule is read from 0.36.0's source; the coefficients of the rest were
+// measured with 0.31.0 and not yet again with 0.36.0. They come from eleven vLLM
+// startups on an RTX 4070 Ti
 // (scripts/fixtures/vllm/, checked by scripts/test-vllmlog.ts): Qwen3 0.6B, 4B and
 // 8B (FP8), Qwen2.5-7B AWQ, Gemma 3 1B and Granite 4.0-H Micro, at the serve
 // defaults of a card under 70 GiB and of one above, and with 16 sequences. The
@@ -29,8 +35,22 @@ import type { ModelArch } from "./calc.ts";
 
 const GiB = 1024 ** 3;
 
-/** vLLM 0.31.0's default --gpu-memory-utilization (CacheConfig). */
-export const VLLM_UTIL = 0.92;
+/** vLLM 0.36.0's default --gpu-memory-utilization where the KV cache is extensible,
+ *  on CUDA and ROCm (CacheConfig.resolved_gpu_memory_utilization). */
+export const VLLM_UTIL = 1;
+/** Its default where the cache is sized from an estimate instead, and everywhere up
+ *  to 0.33 (CacheConfig.DEFAULT_GPU_MEMORY_UTILIZATION). Also the share planned with
+ *  on a machine whose GPU uses the system's memory: vLLM's own advice is to go below
+ *  1.0 there, since the operating system needs some of it. */
+export const VLLM_UTIL_ESTIMATED = 0.92;
+/** What the extensible cache leaves free beside a step's peak: at least this much on
+ *  CUDA and on ROCm, or this fraction of the peak (KV_CACHE_MARGIN_FLOOR_BYTES and
+ *  KV_CACHE_MARGIN_FRACTION). */
+export const MARGIN_FLOOR_GIB = { cuda: 1, rocm: 2 } as const;
+export const MARGIN_FRACTION = 0.75;
+/** The process's CUDA context, on the card before vLLM reads the free memory. An
+ *  estimate: the measured runs shared their card with a desktop. */
+export const CONTEXT_GIB = 0.5;
 
 /** The batch vLLM profiles with: max_num_batched_tokens and max_num_seqs, and the
  *  largest decode batch it captures a CUDA graph for. */
@@ -39,11 +59,16 @@ export interface BatchShape {
   seqs: number;
   /** 512, or 1024 on datacenter Blackwell (vllm/config/vllm.py). */
   graphCap?: number;
-  /** How the card's sparse-MLA kernel stores a DeepSeek Sparse Attention row
-   *  (calc.ts, dsaBytes): "sm100" on B200/B300, "sm120" on RTX 50, RTX PRO
-   *  Blackwell and DGX Spark; Hopper and the rest otherwise. */
-  sparseMla?: "sm100" | "sm120";
-  /** The kernel vLLM 0.31.0 runs MXFP4 experts with here, which sets how it pads
+  /** How the card's sparse-MLA kernels store a DeepSeek row and its indexer key
+   *  (calc.ts, dsaBytes and v4Bytes): "sm100" on B200/B300, "sm120" on RTX 50, RTX
+   *  PRO Blackwell and DGX Spark, "sm80" on A100, "cdna4" on MI350 and MI355X;
+   *  Hopper and the rest otherwise. */
+  sparseMla?: "sm80" | "sm100" | "sm120" | "cdna4";
+  /** Set where vLLM sizes the KV cache from measured memory (see the top of this
+   *  file): the margin's floor, and what a share below 1.0 already leaves free on the
+   *  card. Unset, the share is the whole budget, as up to vLLM 0.33. */
+  extensible?: { floorGiB: number; slackGiB?: number };
+  /** The kernel vLLM 0.36.0 runs MXFP4 experts with here, which sets how it pads
    *  them (calc.ts, mxfp4Pad): FlashInfer TRT-LLM on B200/B300, the Triton kernels
    *  on Hopper, Marlin on Turing to Ada and on SM120 Blackwell, ROCm's on AMD. */
   mxfp4?: "trtllm" | "triton" | "marlin" | "rocm";
@@ -53,33 +78,46 @@ export interface BatchShape {
 }
 
 /** `vllm serve`'s defaults for a card of this much memory (EngineArgs in
- *  vllm/engine/arg_utils.py): bigger cards batch more, and an A100 stays at the
- *  small defaults whatever its memory. */
+ *  vllm/engine/arg_utils.py): bigger cards batch more, and an A100 and a DGX Spark
+ *  stay at the small defaults whatever their memory. */
 export function vllmBatch(cardGiB: number, name = ""): BatchShape {
   const graphCap = /\b(g?b[23]00)\b/i.test(name) ? 1024 : 512;
   const sparseMla = sparseMlaFamily(name);
   const mxfp4 = mxfp4Kernel(name);
   const unified = /\bApple\b|Ryzen AI|DGX Spark|GB10\b|Jetson/i.test(name);
+  // vLLM runs on neither Apple's nor Intel's GPUs here, so they get no margin of its.
+  const floorGiB = /\b(apple|intel|arc)\b/i.test(name) ? undefined : mxfp4 === "rocm" || /Ryzen AI/i.test(name) ? MARGIN_FLOOR_GIB.rocm : MARGIN_FLOOR_GIB.cuda;
   const shape = (tokens: number, seqs: number): BatchShape => ({
-    tokens, seqs, graphCap, ...(sparseMla ? { sparseMla } : {}), ...(mxfp4 ? { mxfp4 } : {}), ...(unified ? { unified } : {}),
+    tokens, seqs, graphCap, ...(floorGiB ? { extensible: { floorGiB } } : {}), ...(sparseMla ? { sparseMla } : {}), ...(mxfp4 ? { mxfp4 } : {}), ...(unified ? { unified } : {}),
   });
   if (cardGiB >= 160) return shape(16384, 1024);
-  if (cardGiB >= 70 && !/a100/i.test(name)) return shape(8192, 1024);
+  if (cardGiB >= 70 && !/a100|DGX Spark|GB10\b/i.test(name)) return shape(8192, 1024);
   return shape(2048, 256);
 }
 
-/** The Blackwell families whose sparse-MLA kernels store a DSA cache row their own
- *  way (vllm/model_executor/layers/attention/mla_attention.py): datacenter
- *  Blackwell (SM100), and the GeForce, RTX PRO and GB10 parts (SM120). */
+/** The batch with what --gpu-memory-utilization `share` leaves free on a card of
+ *  `cardGiB`, which the extensible cache's margin comes out of first. */
+export function withShare(batch: BatchShape, cardGiB: number, share: number): BatchShape {
+  if (!batch.extensible || !(share < 1)) return batch;
+  return { ...batch, extensible: { ...batch.extensible, slackGiB: (1 - share) * cardGiB } };
+}
+
+/** The families whose sparse-MLA kernels store a DeepSeek cache their own way:
+ *  datacenter Blackwell (SM100), and the GeForce, RTX PRO and GB10 parts (SM120;
+ *  vllm/model_executor/layers/attention/mla_attention.py); Ampere's A100 for V4.1
+ *  (vllm/models/deepseek_v41/nvidia/specialized_decode/ampere); and AMD's CDNA4 for
+ *  V4 (vllm/platforms/rocm.py, _maybe_default_dsv4_mxfp4_indexer). */
 export function sparseMlaFamily(name: string): BatchShape["sparseMla"] {
   if (/\b(g?b[23]00)\b/i.test(name)) return "sm100";
   if (/\bRTX 50\d0|RTX PRO \d{4} Blackwell|GB10\b|DGX Spark/i.test(name)) return "sm120";
+  if (/\bA100\b/i.test(name)) return "sm80";
+  if (/\bMI35\d/i.test(name)) return "cdna4";
   return undefined;
 }
 
-/** Which MXFP4 MoE kernel vLLM 0.31.0 picks for gpt-oss on a card, by its name
+/** Which MXFP4 MoE kernel vLLM 0.36.0 picks for gpt-oss on a card, by its name
  *  (fused_moe/oracle/mxfp4.py, _get_priority_backends_for_gpt_oss and each kernel's
- *  device check): TRT-LLM on SM100, Triton on SM90 (it stops short of SM120), and
+ *  device check): TRT-LLM on SM100, Triton on SM90 (behind Marlin on SM120), and
  *  Marlin on every other NVIDIA card from SM75. Apple and Intel run no vLLM CUDA. */
 export function mxfp4Kernel(name: string): BatchShape["mxfp4"] {
   if (!name) return undefined;
@@ -90,7 +128,8 @@ export function mxfp4Kernel(name: string): BatchShape["mxfp4"] {
   return "marlin";
 }
 
-export const SMALL_CARD_BATCH: BatchShape = { tokens: 2048, seqs: 256 };
+/** With no card chosen: an NVIDIA card under 70 GiB. */
+export const SMALL_CARD_BATCH: BatchShape = { tokens: 2048, seqs: 256, extensible: { floorGiB: MARGIN_FLOOR_GIB.cuda } };
 
 export interface GpuOverhead {
   runtimeGiB: number;
@@ -99,6 +138,9 @@ export interface GpuOverhead {
   /** The vision encoder's part of it: what --skip-mm-profiling leaves out. */
   visionGiB: number;
   graphsGiB: number;
+  /** What the extensible cache leaves free beyond the peak, the CUDA context
+   *  included; 0 where the share below 1.0 covers it. */
+  marginGiB: number;
   totalGiB: number;
 }
 
@@ -124,7 +166,7 @@ const GRAPH_AT_512_GIB = 0.18;
 const GRAPH_BYTES_PER_LAYER_HIDDEN = 2048;
 
 /** Bytes the vision encoder's profiling pass adds per patch per unit of its width.
- *  vLLM 0.31.0 runs the encoder on as many of the largest items as its encoder
+ *  vLLM runs the encoder on as many of the largest items as its encoder
  *  budget holds before it profiles the language model (gpu/model_runner.py,
  *  profile_run; encoder_budget.py), and sizes the KV cache after both. Fitted to two
  *  startups on the RTX 4070 Ti against the same model with --skip-mm-profiling
@@ -189,5 +231,9 @@ export function overheadPerGpu(arch: ModelArch, batch: BatchShape = SMALL_CARD_B
   const capture = Math.min(2 * batch.seqs, batch.graphCap ?? 512) / 512;
   const graphs =
     GRAPH_BASE_GIB + capture * (GRAPH_AT_512_GIB + (GRAPH_BYTES_PER_LAYER_HIDDEN * arch.numLayers * arch.hiddenSize) / GiB);
-  return { runtimeGiB: runtime, activationGiB: activation, visionGiB: vision, graphsGiB: graphs, totalGiB: runtime + activation + graphs };
+  // min(share × total, total − context − margin), written as an addition to what the
+  // share's budget holds: a share that leaves more than that free adds nothing.
+  const ext = batch.extensible;
+  const margin = ext ? Math.max(0, CONTEXT_GIB + Math.max(ext.floorGiB, MARGIN_FRACTION * activation) - (ext.slackGiB ?? 0)) : 0;
+  return { runtimeGiB: runtime, activationGiB: activation, visionGiB: vision, graphsGiB: graphs, marginGiB: margin, totalGiB: runtime + activation + graphs + margin };
 }

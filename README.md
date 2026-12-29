@@ -20,7 +20,7 @@ Available in 12 languages: English, [Türkçe](https://llmscale.app/tr/), [简�
 | **MLA / Sparse / Compressed** | DeepSeek's multi-head latent attention caches one compressed latent per layer (~25× smaller than naive math on V3); also models DeepSeek-V3.2 sparse attention and V4 / V4.1 compressed attention + host-resident Engram lookup tables |
 | **Hybrid & Sliding Window** | Linear-attention / Mamba layers (`Qwen3.5/3.6/3.8`, `Kimi-K3`) reserve fixed per-sequence state blocks; sliding-window layers (`Gemma 4`, `gpt-oss`) cap KV cache at the window |
 | **MoE** | every expert stays resident; decode speed reads only the *active* ones — from the model card for presets, worked out from `config.json` for any other model |
-| **Overhead** | vLLM 0.31's on each GPU — runtime buffers, the profiling pass's peak and CUDA graphs at the batch it profiles with on that card — checked against 19 real vLLM startups |
+| **Overhead** | vLLM's on each GPU — runtime buffers, the profiling pass's peak and CUDA graphs at the batch it profiles with on that card, checked against 19 real vLLM 0.31 startups — plus the margin vLLM 0.36 leaves free, read from its source |
 | **GPU fit** | which cards hold it, how many users fit — at the full context and at a typical request size with a shared prefix — the maximum context for one user, time to first token, and decode speed as a curve over the batch |
 
 Architecture is pulled **live from the Hugging Face Hub**. Gated repos (Llama,
@@ -102,7 +102,7 @@ npm run test:regression   # 83 real repos against the golden file
 
 When a change moves a pinned number on purpose, `node scripts/test-regression.ts
 --update` rewrites the golden file; commit it with the reason. The sizing follows
-vLLM 0.31.0; `npm run vllm:watch` reports what changed since then in the vLLM
+vLLM 0.36.0; `npm run vllm:watch` reports what changed since then in the vLLM
 files it follows (report only, needs the network).
 
 ![Model anatomy for Qwen3 32B](docs/media/anatomy.png)
@@ -114,9 +114,9 @@ files it follows (report only, needs the network).
 | Weights | the published files at their own precision; otherwise `params × bytes_per_param`, and at INT4 4.25 bits a weight with the embedding and output head at 16-bit (`weightsBytes`) |
 | KV cache (GQA/MHA) | `2 × layers × kv_heads × head_dim × bytes × context × concurrency` |
 | KV cache (MLA) | `layers × (kv_lora_rank + qk_rope_head_dim) × bytes × context × concurrency` |
-| KV cache as vLLM reserves it | sliding layers hold `min(window − 1 + 2 × batched_tokens, context)`, Mamba and linear-attention layers two state blocks, each kind grouped and padded as vLLM groups it (`kvReservedPerSeq`) |
+| KV cache as vLLM reserves it | sliding layers hold `min(window − 1 + 2 × batched_tokens, context)`, Mamba and linear-attention layers three state blocks, each kind grouped and padded as vLLM groups it (`kvReservedPerSeq`) |
 | KV cache (encoder-only) | none: vLLM allocates no cache for BERT-style encoders, so `max_num_seqs` bounds the requests |
-| Overhead per GPU | `0.15 GiB + 4 B × max_num_seqs × vocab + max(8 B × batched_tokens × ffn_width, 2 B × vocab × hidden) ÷ TP + CUDA graphs` (`src/lib/overhead.ts`) |
+| Overhead per GPU | `0.15 GiB + 4 B × max_num_seqs × vocab + max(8 B × batched_tokens × ffn_width, 2 B × vocab × hidden) ÷ TP + CUDA graphs`, plus what vLLM leaves free: `0.5 GiB + max(1 GiB, 0.75 × peak)`, 2 GiB on ROCm (`src/lib/overhead.ts`) |
 | Decode step | slower of `weights read ÷ (bandwidth × 0.92) + kv_cache of the batch ÷ (bandwidth × 0.75)` and `batch FLOPs ÷ (dense TFLOPS × e)`, plus about 0.065 ms per layer and, on several GPUs, two all-reduces per layer (`src/lib/perf.ts`) |
 | Time to first token | slower of `prompt FLOPs ÷ (dense TFLOPS × e)` and one read of the weights, plus the same per-layer cost and 6 ms per request |
 
@@ -125,11 +125,12 @@ files it follows (report only, needs the network).
 The [methodology page](https://llmscale.app/methodology.html) sets these estimates beside every measurement and published figure, misses included.
 
 GPU fit budgets a discrete card at vLLM's default `--gpu-memory-utilization`,
-92% of its memory, leaving the rest to the CUDA context; each card adds vLLM's
-overhead at its own serve defaults, and every GPU of a tensor-parallel group
-repeats it. Unified-memory devices are budgeted at the share their GPU can address
-by default rather than the whole pool — 75% on Apple Silicon (two-thirds below 36 GB), 96 of 128 GB on
-Strix Halo, 120 of 128 GB on DGX Spark.
+1.0, and counts what vLLM leaves free — the CUDA context and its margin — as
+overhead; each card adds vLLM's overhead at its own serve defaults, and every GPU
+of a tensor-parallel group repeats it. Unified-memory devices are budgeted at a
+share rather than the whole pool — 75% on Apple Silicon (two-thirds below 36 GB),
+and 92% of what the GPU reports on Strix Halo (96 GB) and DGX Spark (121.6 GB),
+where the operating system uses the same memory.
 
 > These are **planning figures, not guarantees**. Real usage depends on the
 > serving engine — vLLM, TGI, llama.cpp — and on paged-attention efficiency.

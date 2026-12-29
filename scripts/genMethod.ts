@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { QUANT_BITS } from "../src/lib/calc.ts";
 import { DEFAULT_LANG, LANG_META, FEED_LANGS, type Lang } from "../src/lib/langs.ts";
-import { COMM_GIB, FORWARD_BYTES, RUNTIME_GIB, SAMPLER_BYTES, VISION_BYTES, VLLM_UTIL } from "../src/lib/overhead.ts";
+import { COMM_GIB, CONTEXT_GIB, MARGIN_FLOOR_GIB, MARGIN_FRACTION, FORWARD_BYTES, RUNTIME_GIB, SAMPLER_BYTES, VISION_BYTES, VLLM_UTIL_ESTIMATED } from "../src/lib/overhead.ts";
 import { ALLREDUCE_MS, BANDWIDTH_EFFICIENCY, COMPUTE_EFFICIENCY, CONSUMER_COMPUTE_EFFICIENCY, KV_EFFICIENCY, LAYER_MS, REQUEST_MS } from "../src/lib/perf.ts";
 import { CONCEPT_FILES, METHODOLOGY_FILE } from "../src/lib/staticPages.ts";
 import { loadFeed } from "./feedData.ts";
@@ -159,7 +159,7 @@ ${list([
   `<strong>Weights.</strong> A checkpoint that ships quantized is sized by its own files. Otherwise BF16 is 2 bytes a parameter, FP8 is 1, and INT4 is ${QUANT_BITS.int4} bits with its scales, with the embedding and output layer kept at 16 bits. See ${guide("quantization", "quantization")}.`,
   `<strong>KV cache.</strong> It is counted layer by layer: sliding-window layers stop at their window, and Mamba or linear-attention layers hold a fixed state. vLLM's own padding is included. See ${guide("kvCache", "the KV cache")} and ${guide("attention", "GQA, MQA and MLA")}.`,
   `<strong>Overhead.</strong> Each GPU pays for three things: a runtime part (${dec(l, String(RUNTIME_GIB))} GiB plus ${SAMPLER_BYTES} bytes per sequence per vocabulary entry), the peak of vLLM's profiling pass (for many models ${FORWARD_BYTES} bytes per batched token per unit of feed-forward width) and the CUDA graphs. A vision encoder adds ${VISION_BYTES} bytes per patch per unit of its width. Splitting a model across GPUs adds ${dec(l, String(COMM_GIB))} GiB on each.`,
-  `<strong>Memory budget.</strong> A graphics card is filled to ${p(VLLM_UTIL)}, vLLM's default. A machine with unified memory is limited to the share its GPU can address.`,
+  `<strong>Memory budget.</strong> Since version 0.34 vLLM may fill the whole graphics card, and sizes the KV cache from the memory it measures after warmup. It leaves free the CUDA context, for which we count ${dec(l, String(CONTEXT_GIB))} GiB, and a margin of ${p(MARGIN_FRACTION)} of a step's peak, at least ${MARGIN_FLOOR_GIB.cuda} GiB (${MARGIN_FLOOR_GIB.rocm} on ROCm). The margin is read from vLLM's source; the context is an estimate; we have measured neither yet. On Strix Halo and DGX Spark we plan with ${p(VLLM_UTIL_ESTIMATED)} of what the GPU reports, because the operating system uses the same memory. A Mac is limited to the share its GPU can address.`,
   `<strong>Decode.</strong> Each step reads the active weights and the KV cache from memory, so bandwidth usually sets the pace. Across GPUs, every layer adds two all-reduces of ${dec(l, String(ALLREDUCE_MS))} ms on NVLink, and more over PCIe. See ${guide("prefillDecode", "prefill and decode")}.`,
   `<strong>The share <code>e</code>.</strong> This is how much of the rated tensor throughput is reached: ${p(CONSUMER_COMPUTE_EFFICIENCY)} on GeForce cards, measured, and ${p(COMPUTE_EFFICIENCY)} on most others, an estimate.`,
 ])}
@@ -204,7 +204,7 @@ ${list([
   `<strong>Several GPUs were not measured by us.</strong> The ${dec(l, String(COMM_GIB))} GiB of communication buffers is an estimate. For large MoE models split across many GPUs, published logs show vLLM using more than we count, so leave extra room.`,
   `<strong>Queueing is not in the first-token time.</strong> It is the time for one request on an idle server.`,
   `<strong>Only vLLM's memory use is modelled.</strong> llama.cpp, TGI, SGLang and others reserve memory differently.`,
-  `<strong>Versions change.</strong> The constants describe vLLM 0.31.0. A newer release can use more or less.`,
+  `<strong>Versions change.</strong> The cache layout and the memory budget follow the source of vLLM 0.36.0. The overhead and speed constants were measured with 0.31.0 and have not been measured again since. Another release can use more or less.`,
 ])}
 <p>Use the results to choose hardware and to plan a test. Before you buy or go live, run your own model on the real machine.</p>
 
@@ -251,7 +251,7 @@ ${list([
   `<strong>Ağırlıklar.</strong> Quantize yayımlanan bir checkpoint kendi dosyalarının boyutuyla sayılır. Diğerlerinde parametre başına BF16 2 bayt, FP8 1 bayt, INT4 ise ölçek değerleriyle birlikte ${dec(l, String(QUANT_BITS.int4))} bittir; embedding ve çıkış katmanı 16 bit kalır. Bkz. ${guide("quantization", "quantization")}.`,
   `<strong>KV cache.</strong> Katman katman sayılır: sliding-window katmanları pencerelerinde durur, Mamba ve linear-attention katmanları sabit bir durum tutar. vLLM'in kendi dolgusu da dahildir. Bkz. ${guide("kvCache", "KV cache")} ve ${guide("attention", "GQA, MQA ve MLA")}.`,
   `<strong>Ek yük.</strong> Her GPU üç şey için yer ayırır: çalışma zamanı (${dec(l, String(RUNTIME_GIB))} GiB, ayrıca her dizi için sözlük girdisi başına ${SAMPLER_BYTES} bayt), vLLM'in profil geçişinin tepe noktası (birçok modelde batch'teki token başına, feed-forward genişliğinin her birimi için ${FORWARD_BYTES} bayt) ve CUDA graph'ları. Görüntü kodlayıcı, patch başına genişliğinin her birimi için ${VISION_BYTES} bayt ekler. Model GPU'lara bölününce her birine ${dec(l, String(COMM_GIB))} GiB daha eklenir.`,
-  `<strong>Bellek bütçesi.</strong> Ekran kartı, vLLM'in varsayılanı olan ${p(VLLM_UTIL)} oranında doldurulur. Birleşik bellekli makinelerde sınır, GPU'nun erişebildiği paydır.`,
+  `<strong>Bellek bütçesi.</strong> 0.34 sürümünden beri vLLM ekran kartının tamamını doldurabilir ve KV cache'i ısınmadan sonra ölçtüğü belleğe göre boyutlandırır. CUDA context'ini (bunun için ${dec(l, String(CONTEXT_GIB))} GiB sayıyoruz) ve bir adımın tepe kullanımının ${p(MARGIN_FRACTION)} oranında, en az ${MARGIN_FLOOR_GIB.cuda} GiB (ROCm'da ${MARGIN_FLOOR_GIB.rocm}) bir payı boş bırakır. Pay vLLM'in kaynak kodundan okundu, context ise tahmin; ikisini de henüz ölçmedik. Strix Halo ve DGX Spark'ta GPU'nun bildirdiği belleğin ${p(VLLM_UTIL_ESTIMATED)} oranındaki kısmıyla planlıyoruz, çünkü işletim sistemi aynı belleği kullanır. Mac'te sınır, GPU'nun erişebildiği paydır.`,
   `<strong>Decode.</strong> Her adım aktif ağırlıkları ve KV cache'i bellekten okur; hızı çoğunlukla bant genişliği belirler. Birden çok GPU'da her katman, NVLink üzerinde ${dec(l, String(ALLREDUCE_MS))} ms süren iki all-reduce ekler; PCIe'de bu süre daha uzundur. Bkz. ${guide("prefillDecode", "prefill ve decode")}.`,
   `<strong><code>e</code> payı.</strong> Kâğıt üzerindeki tensor hızının ne kadarına ulaşıldığıdır: GeForce kartlarda ${p(CONSUMER_COMPUTE_EFFICIENCY)} (ölçüldü), diğerlerinin çoğunda ${p(COMPUTE_EFFICIENCY)} (tahmin).`,
 ])}
@@ -296,7 +296,7 @@ ${list([
   `<strong>Birden çok GPU'yu biz ölçmedik.</strong> İletişim tamponları için saydığımız ${dec(l, String(COMM_GIB))} GiB tahmindir. Çok sayıda GPU'ya bölünen büyük MoE modellerinde, yayınlanmış loglara göre vLLM saydığımızdan fazlasını kullanıyor; fazladan yer bırakın.`,
   `<strong>İlk token süresinde kuyruk yok.</strong> Süre, boş bir sunucudaki tek istek içindir.`,
   `<strong>Yalnız vLLM'in bellek kullanımı modelleniyor.</strong> llama.cpp, TGI, SGLang ve diğerleri belleği farklı ayırır.`,
-  `<strong>Sürümler değişir.</strong> Sabitler vLLM 0.31.0'ı anlatır; yeni bir sürüm daha çok ya da daha az kullanabilir.`,
+  `<strong>Sürümler değişir.</strong> Cache düzeni ve bellek bütçesi vLLM 0.36.0'ın kaynak kodunu izler. Ek yük ve hız sabitleri 0.31.0 ile ölçüldü, sonrasında yeniden ölçülmedi. Başka bir sürüm daha çok ya da daha az kullanabilir.`,
 ])}
 <p>Sonuçları donanım seçmek ve deneme planlamak için kullanın. Satın almadan ya da canlıya almadan önce kendi modelinizi gerçek makinede çalıştırın.</p>
 

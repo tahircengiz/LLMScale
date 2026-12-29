@@ -55,9 +55,9 @@ check("16 users: not fewer than 8 take", at(16).gpus >= at(8).gpus, `${at(8).gpu
 // Three pipeline stages (get_pp_indices: [14, 15, 14] layers): embed_tokens and
 // lm_head sit on the 14-layer first/last stages rather than taxing the 15-layer
 // middle stage (0.69 GiB less on stage 1 vs uniform stageShare), so three cards
-// hold 16 requests (86.8 GiB <= 87.4 GiB usable) and 17 spills to four.
-check("…three as pipeline stages (17 spills to four)", at(16).gpus === 3 && at(16).layout?.pp === 3 && at(17).gpus === 4, `16→${JSON.stringify(at(16).layout)} 17→${at(17).gpus}`);
-check("32 users: five", at(32).gpus === 5, JSON.stringify(at(32).layout));
+// hold 18 requests (92.9 of the 94.97 GiB each reports) and 20 spill to four.
+check("…three as pipeline stages (20 spill to four)", at(16).gpus === 3 && at(18).gpus === 3 && at(18).layout?.pp === 3 && at(20).gpus === 4, `18→${JSON.stringify(at(18).layout)} 20→${at(20).gpus}`);
+check("32 users: four", at(32).gpus === 4, JSON.stringify(at(32).layout));
 
 console.log("\n--- Llama 3.1 8B on H200s at 128k tokens ---");
 const llama = KNOWN_MODELS.find((m) => m.id === "llama-3.1-8b")! as ModelArch;
@@ -90,7 +90,7 @@ check("three pipeline stages hold the most requests", roomiest.layout.pp === 3 &
 check("…but the first holds the request without them", three[0].fits && three[0].layout.pp === 1, layoutLabel(three[0].layout));
 check("expert parallelism over three, with 256 experts split unevenly", three.some((f) => f.layout.ep && f.layout.dp === 3 && f.fits));
 check("three plain replicas cannot each hold the weights", three.some((f) => !f.layout.ep && f.layout.dp === 3 && !f.fits));
-// vLLM's budget is 0.92 of the 94.97 GiB the card reports, 87.4 GiB a card.
+// vLLM fills the 94.97 GiB the card reports, less what it leaves free (overhead.ts).
 const most = roomiest.maxUsers;
 const over = on(pro, most + 1)[0];
 check("one request more than three RTX PRO 6000s hold does not fit", most >= 15 && !over.fits && over.maxUsers === most, `${most} requests`);
@@ -124,8 +124,8 @@ const v4pp = v4h200.find((f) => f.layout.pp === 4)!;
 check("…which hold four times the requests but are slower", v4pp.maxUsers > 3 * v4h200[0].maxUsers && v4pp.stepMs! > v4h200[0].stepMs!, `PP 4: ${v4pp.maxUsers} requests, ${v4pp.stepMs?.toFixed(1)} ms`);
 const v4load = ranked(v4, "fp8", "fp8", 262144, 16, "h200-141", 4);
 check("…16 requests: four expert-parallel ranks, its recipe's layout for load", v4load[0].layout.dp === 4 && v4load[0].layout.ep, lbl(v4load));
-const v4h100 = ranked(v4, "fp8", "fp8", 262144, 16, "h100-80", 4);
-check("V4, 16 requests on 4× H100: pipeline stages, the only layout that holds them", v4h100[0].fits && v4h100[0].layout.pp > 1 && !v4h100.some((f) => f.fits && f.layout.pp === 1), lbl(v4h100));
+const v4h100 = ranked(v4, "fp8", "fp8", 262144, 18, "h100-80", 4);
+check("V4, 18 requests on 4× H100: pipeline stages, the only layout that holds them", v4h100[0].fits && v4h100[0].layout.pp > 1 && !v4h100.some((f) => f.fits && f.layout.pp === 1), lbl(v4h100));
 const v4none = ranked(v4, "fp8", "fp8", 262144, 64, "h100-80", 4);
 check("…64 requests, which no layout holds: the one that holds the most", !v4none[0].fits && v4none.every((f) => f.maxUsers <= v4none[0].maxUsers), lbl(v4none));
 const v3one = ranked(v3, "fp8", "fp16", 32768, 1, "h200-141", 8);

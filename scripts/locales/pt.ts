@@ -45,11 +45,11 @@ const pt: PageText = {
     h2Holds: "Em quais GPUs individuais ele cabe",
     noSingleGpu: "nenhuma GPU sozinha o comporta; a tabela abaixo mostra quantas são necessárias.",
     fitNote: (ctx) =>
-      `Com contexto de ${ctx} para um usuário, das placas menores para as maiores. Uma placa dedicada entra no cálculo com 92% da sua memória, o padrão do vLLM; um dispositivo de memória unificada, com a parte que sua GPU consegue endereçar; e cada um leva a sobrecarga do vLLM com seus próprios valores padrão.`,
+      `Com contexto de ${ctx} para um usuário, das placas menores para as maiores. Uma placa dedicada entra no cálculo com toda a sua memória, o padrão do vLLM; um dispositivo de memória unificada, com a parte que sua GPU consegue endereçar; e cada um leva a sobrecarga do vLLM com seus próprios valores padrão.`,
     h2Count: (name) => `Quantas GPUs são necessárias para o ${name}?`,
     count: {
-      assume: ({ ctx, util }) =>
-        `O mínimo de GPUs para disponibilizá-lo com contexto de ${ctx}, um usuário e cache KV em FP16. Abaixo de cada número: como o modelo é dividido e a memória de que a GPU mais cheia precisa. O vLLM pode usar ${util}% da memória de cada GPU (seu padrão), e cada GPU leva a própria sobrecarga.`,
+      assume: ({ ctx, util, shared }) =>
+        `O mínimo de GPUs para disponibilizá-lo com contexto de ${ctx}, um usuário e cache KV em FP16. Abaixo de cada número: como o modelo é dividido e a memória de que a GPU mais cheia precisa. O vLLM pode usar ${util}% da memória de cada GPU (seu padrão; ${shared}% em memória unificada), e cada GPU leva a própria sobrecarga.`,
       tp: ({ heads, kvHeads }) =>
         `TP n é paralelismo de tensor em n GPUs: o vLLM só aceita um n que divida exatamente as ${heads} cabeças de atenção e seja compatível com o número de cabeças KV (${kvHeads}).`,
       pp: "PP n divide as camadas em n estágios de pipeline, quando isso exige menos GPUs.",
@@ -97,9 +97,9 @@ const pt: PageText = {
   gpu: {
     lede: {
       unified: ({ name, total, vram, usable, apple }) =>
-        `${name} compartilha ${total} GB de memória entre a CPU e a GPU; por padrão, a GPU consegue endereçar cerca de ${vram} GB dela, e o LLMScale reserva ${usable} para um modelo${apple ? "" : ", 92% do que a GPU informa, o padrão do vLLM"}.`,
+        `${name} compartilha ${total} GB de memória entre a CPU e a GPU; por padrão, a GPU consegue endereçar cerca de ${vram} GB dela, e o LLMScale reserva ${usable} para um modelo${apple ? "" : ", 92% do que a GPU informa, para deixar parte ao sistema operacional"}.`,
       discrete: ({ name, vram, usable }) =>
-        `${name} tem ${vram} GB de memória. O LLMScale reserva ${usable} dela para um modelo: o padrão do vLLM, --gpu-memory-utilization 0.92, aplicado ao que a placa informa; o resto fica para o contexto CUDA.`,
+        `${name} tem ${vram} GB de memória. O LLMScale conta com ${usable}, tudo o que a placa informa, como o vLLM faz por padrão (--gpu-memory-utilization 1.0). O que o vLLM deixa livre, o contexto CUDA ou ROCm e uma margem de segurança, entra na sobrecarga de cada modelo.`,
       bandwidth: (bw) => `Sua largura de banda de memória, ${bw} GB/s, é o que limita a velocidade de geração depois que o modelo cabe.`,
       apple: "O vLLM não tem backend Metal, então os modelos rodam neste dispositivo com llama.cpp ou MLX.",
       counts: ({ models, bf16, fp8, int4 }) =>
@@ -153,7 +153,7 @@ const pt: PageText = {
       thBf16: "Modelos em BF16",
       thInt4: "Modelos em INT4",
       note: (models) =>
-        `De ${models} modelos, com contexto de 8k para um usuário. As placas dedicadas entram no cálculo com 92% da sua memória, o padrão do vLLM; os dispositivos de memória unificada, com a parte que sua GPU consegue endereçar; cada um com a sobrecarga do vLLM nos seus próprios valores padrão.`,
+        `De ${models} modelos, com contexto de 8k para um usuário. As placas dedicadas entram no cálculo com toda a sua memória, o padrão do vLLM; os dispositivos de memória unificada, com a parte que sua GPU consegue endereçar; cada um com a sobrecarga do vLLM nos seus próprios valores padrão.`,
       links: { size: "Dimensione um modelo em qualquer GPU", byModel: "Requisitos de VRAM por modelo", memory: "Como funciona a memória de um LLM" },
     },
     concepts: {

@@ -1,7 +1,7 @@
 // Reads what vLLM reports about its own memory when it starts, so an estimate can
 // be checked against a real run.
 //
-// The lines are vLLM 0.31.0's, at its default INFO level:
+// The lines are vLLM's, at its default INFO level, read from 0.31.0 and 0.36.0:
 //   vllm/v1/engine/core.py              "Initializing a V1 LLM engine (v0.31.0) with config:
 //                                        model='…', … tensor_parallel_size=…"
 //   vllm/v1/worker/gpu/model_runner.py  "Model loading took %s GiB memory and %.6f seconds"
@@ -11,6 +11,10 @@
 //                                        --gpu-memory-utilization=%.4f without CUDA graph …"
 //   vllm/v1/core/kv_cache_utils.py      "GPU KV cache size: %s tokens, Maximum concurrency
 //                                        for %s tokens per request: %.2fx"
+// since 0.34, where the cache is sized after warmup (overhead.ts), the final figure is
+//   vllm/v1/worker/extensible_kv_cache.py  "Memory after warmup: …; N KV cache blocks
+//                                        (%s GiB) fit within the requested %s GiB."
+// and "Available KV cache memory" is only what it reserved address space for;
 // and, with VLLM_LOGGING_LEVEL=DEBUG, gpu_worker.py's budget and
 // vllm/utils/mem_utils.py's profile:
 //   "Initial free memory: X GiB; Requested memory: 0.92 (util), Y GiB"
@@ -21,8 +25,8 @@
 //
 // React-free: scripts/test-vllmlog.ts runs it against logs from real runs.
 
-import { BYTES_PER_GIB, kvReservedPerSeq, weightsOnGpu, type Dtype, type ModelArch } from "./calc.ts";
-import { overheadPerGpu, VLLM_UTIL, vllmBatch, type BatchShape } from "./overhead.ts";
+import { BYTES_PER_GIB, kvReservedPerSeq, kvRulesOf, weightsOnGpu, type Dtype, type ModelArch } from "./calc.ts";
+import { overheadPerGpu, VLLM_UTIL, VLLM_UTIL_ESTIMATED, vllmBatch, withShare, type BatchShape } from "./overhead.ts";
 
 export interface VllmLog {
   version?: string;
@@ -30,6 +34,8 @@ export interface VllmLog {
   tp?: number;
   weightsGiB?: number;
   availableKvGiB?: number;
+  /** The cache was sized from memory measured after warmup (vLLM 0.34 and later). */
+  extensible?: boolean;
   kvTokens?: number;
   maxModelLen?: number;
   maxConcurrency?: number;
@@ -76,6 +82,8 @@ export function parseVllmLog(text: string): VllmLog {
   out.tp = num(last(text, /tensor_parallel_size=(\d+)/)?.[1] ?? last(text, /'tensor_parallel_size':\s*(\d+)/)?.[1]);
   out.weightsGiB = num(last(text, /Model loading took ([\d.]+) GiB memory/)?.[1]);
   out.availableKvGiB = num(last(text, /Available KV cache memory: (-?[\d.]+) GiB/)?.[1]);
+  const warm = last(text, /Memory after warmup: .*? KV cache blocks \((-?[\d.]+) GiB\) fit within the requested ([\d.]+) GiB/);
+  if (warm) [out.extensible, out.availableKvGiB] = [true, num(warm[1])];
   const kv = last(text, /KV cache size: ([\d,]+) tokens, Maximum concurrency for ([\d,]+) tokens per request: ([\d.]+)x/);
   if (kv) [out.kvTokens, out.maxModelLen, out.maxConcurrency] = [num(kv[1]), num(kv[2]), num(kv[3])];
   out.graphGiB = num(last(text, /Graph capturing finished in [\d.]+ secs?, took ([\d.]+) GiB/)?.[1]);
@@ -96,19 +104,22 @@ export function parseVllmLog(text: string): VllmLog {
   if (out.maxNumSeqs === undefined && out.graphCap !== undefined && out.graphCap < 512) out.maxNumSeqs = out.graphCap / 2;
   out.kvCacheDtype = last(text, /\bkv_cache_dtype=(\w+)/)?.[1];
   out.quantization = last(text, /\bquantization=([\w-]+)/)?.[1];
-  out.requestedGiB = num(last(text, /Requested memory: [\d.]+ \(util\), ([\d.]+) GiB/)?.[1]);
+  out.requestedGiB = num(last(text, /Requested memory: [\d.]+ \(util\), ([\d.]+) GiB/)?.[1] ?? warm?.[2]);
   const prof = last(text, /Total non KV cache memory: ([\d.]+)\s*GiB; torch peak memory increase: ([\d.]+)\s*GiB; total consumed \(from mem_get_info\): ([\d.]+)\s*GiB/);
   if (prof) [out.nonKvGiB, out.torchPeakGiB, out.consumedGiB] = [num(prof[1]), num(prof[2]), num(prof[3])];
   for (const k of Object.keys(out) as (keyof VllmLog)[]) if (out[k] === undefined || Number.isNaN(out[k])) delete out[k];
   return out;
 }
 
+/** The share of the card the log's run was given: its own figure, or the default. */
+const utilOf = (log: VllmLog) => log.gpuUtil ?? (log.extensible ? VLLM_UTIL : VLLM_UTIL_ESTIMATED);
+
 /** What vLLM spent on one GPU outside the weights and the KV cache: what the
  *  runtime keeps, the forward pass's peak and the CUDA graphs. A DEBUG log carries
  *  the budget; an INFO log needs the card's total memory, which it does not print. */
 export function overheadFromLog(log: VllmLog, totalGiB?: number): number | undefined {
   if (log.weightsGiB === undefined || log.availableKvGiB === undefined) return undefined;
-  const budget = log.requestedGiB ?? (totalGiB ? (log.gpuUtil ?? VLLM_UTIL) * totalGiB : undefined);
+  const budget = log.requestedGiB ?? (totalGiB ? utilOf(log) * totalGiB : undefined);
   return budget === undefined ? undefined : budget - log.weightsGiB - log.availableKvGiB;
 }
 
@@ -137,7 +148,10 @@ export function compareLog(
 ): LogCheck {
   const tp = Math.max(1, log.tp ?? 1);
   const card = vllmBatch(m.cardGiB ?? 0, m.cardName);
+  // A run whose cache was not sized after warmup kept no margin of its own.
+  const cardGiB = m.cardGiB ?? (log.requestedGiB ?? 0) / utilOf(log);
   const batch: BatchShape = {
+    ...(log.extensible && card.extensible ? { extensible: withShare(card, cardGiB, utilOf(log)).extensible } : {}),
     tokens: log.maxNumBatchedTokens ?? card.tokens,
     seqs: log.maxNumSeqs ?? card.seqs,
     graphCap: log.graphCap ?? card.graphCap,
@@ -153,11 +167,11 @@ export function compareLog(
   const overhead = overheadPerGpu(m.arch, batch, tp).totalGiB;
   const spent = overheadFromLog(log, m.cardGiB);
   if (spent !== undefined) rows.push({ key: "overhead", vllm: spent, ours: overhead, unit: "GiB" });
-  const budget = log.requestedGiB ?? (m.cardGiB ? (log.gpuUtil ?? VLLM_UTIL) * m.cardGiB : undefined);
+  const budget = log.requestedGiB ?? (m.cardGiB ? utilOf(log) * m.cardGiB : undefined);
   if (budget !== undefined && log.availableKvGiB !== undefined)
     rows.push({ key: "kv", vllm: log.availableKvGiB, ours: budget - weights - overhead, unit: "GiB" });
   if (log.availableKvGiB !== undefined && log.availableKvGiB > 0 && log.maxModelLen) {
-    const perSeq = kvReservedPerSeq(m.arch, kvDtype, log.maxModelLen, batch.tokens, tp, batch.sparseMla);
+    const perSeq = kvReservedPerSeq(m.arch, kvDtype, log.maxModelLen, batch.tokens, tp, batch.sparseMla, kvRulesOf(log.version));
     const conc = perSeq > 0 ? (log.availableKvGiB * BYTES_PER_GIB) / perSeq : 0;
     if (log.maxConcurrency !== undefined) rows.push({ key: "concurrency", vllm: log.maxConcurrency, ours: conc, unit: "x" });
     if (log.kvTokens !== undefined) rows.push({ key: "tokens", vllm: log.kvTokens, ours: Math.floor(conc * log.maxModelLen), unit: "tokens" });

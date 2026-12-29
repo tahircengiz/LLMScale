@@ -33,7 +33,7 @@ import {
 } from "../src/lib/calc.ts";
 import { KNOWN_MODELS, type KnownModel } from "../src/lib/models.ts";
 import { batchFor, DRIVER_RESERVE, GPUS, needOn, stepDevice, usableGiB, type Gpu } from "../src/lib/gpus.ts";
-import { VLLM_UTIL } from "../src/lib/overhead.ts";
+import { VLLM_UTIL, VLLM_UTIL_ESTIMATED } from "../src/lib/overhead.ts";
 import { layoutSpeed } from "../src/lib/perf.ts";
 import { estimateTraining, type TrainMode } from "../src/lib/train.ts";
 import { DICTS } from "../src/locales/index.ts";
@@ -137,7 +137,7 @@ function countTable(lang: Lang, m: KnownModel): string {
         ? `<td><span class="no" aria-hidden="true">✗</span><span class="sr">${T.doesNotFit}</span></td>`
         : `<td>&gt;${COUNT_LIMIT}</td>`;
   const notes = [
-    T.count.assume({ ctx: ctxK(refCtx(m)), util: Math.round(VLLM_UTIL * 100) }),
+    T.count.assume({ ctx: ctxK(refCtx(m)), util: Math.round(VLLM_UTIL * 100), shared: Math.round(VLLM_UTIL_ESTIMATED * 100) }),
     laid.some((l) => l.tp > 1) ? T.count.tp({ heads: m.numAttentionHeads, kvHeads: m.numKeyValueHeads }) : "",
     laid.some((l) => l.pp > 1) ? T.count.pp : "",
     laid.some((l) => l.ep) ? T.count.ep : "",
@@ -188,7 +188,7 @@ function modelPage(lang: Lang, m: KnownModel): string {
   const fitItems = PRECISIONS.map((d) => {
     const need = size(m, d, ctx).totalGiB;
     const input = { arch: m, weightDtype: d, contextLength: ctx, concurrency: 1, ...WORK };
-    // Not a card vLLM 0.31 does not run on (V100, audit F2).
+    // Not a card vLLM 0.36 does not run on (V100, audit F2).
     const holding = ALL_BY_SIZE.filter((g) => !g.noVllm && needOn(input, g) <= usableGiB(g)).slice(0, 4);
     const label = `<strong>${LABEL[d]}</strong> (${gib(lang, need)})`;
     if (holding.length) return `<li>${label}${P.join.colon}${holding.map((g) => gpuLink(lang, g)).join(P.join.list)}</li>`;

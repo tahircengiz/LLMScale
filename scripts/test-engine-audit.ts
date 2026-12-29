@@ -22,7 +22,7 @@
 import { readFileSync } from "node:fs";
 import { archFromConfig, specFileBytes } from "../src/lib/hf.ts";
 import {
-  BYTES_PER_GIB, calculate, contextShortfall, kvReservedPerSeq, layoutsOn, maxConcurrency, maxContextLength, weightsBytes,
+  BYTES_PER_GIB, calculate, contextShortfall, kvReservedPerSeq, kvRulesOf, layoutsOn, maxConcurrency, maxContextLength, weightsBytes,
   type CalcInput, type Dtype, type ModelArch,
 } from "../src/lib/calc.ts";
 import { batchFor, GPUS, MIG_PROFILES, migBandwidthShare, migMem, usableGiB } from "../src/lib/gpus.ts";
@@ -69,29 +69,36 @@ console.log("--- 2. A request's reservation, by kind of attention ---");
 {
   // Qwen3.8-27B, fp8 KV: 16 attention layers, 4 KV heads of 256 → 2 × 4 × 256 = 2048 B a
   // token a layer; 48 GDN layers of 3,207,168 B (153,944,064 / 48). Groups of 16: one
-  // attention group, three state groups. tp1: block 16 × cdiv(3,207,168, 16 × 2048) =
-  // 1568, page 1568 × 2048 = 3,211,264; 262,144 tokens = 168 blocks + 3 × 2 state.
+  // attention group, three state groups. tp1: block 64 × cdiv(3,207,168, 64 × 2048) =
+  // 1600, page 1600 × 2048 = 3,276,800; 262,144 tokens = 164 blocks + 3 × 3 state.
   const r = (tp: number, ctx = 262_144) => kvReservedPerSeq(q38, "fp8", ctx, 2048, tp);
-  check("Qwen3.8-27B tp1, 262,144 tokens: 174 × 16 × 3,211,264", r(1) === 174 * 16 * 3_211_264, `${r(1)}`);
-  // tp2: 1024 B a token, state 1,603,584 → block 1568, page 1,605,632.
-  check("…tp2: 174 × 16 × 1,605,632", r(2) === 174 * 16 * 1_605_632, `${r(2)}`);
-  // tp4: one KV head each, 512 B; state 801,792 → block 1568, page 802,816.
-  check("…tp4: 174 × 16 × 802,816", r(4) === 174 * 16 * 802_816, `${r(4)}`);
-  // tp8: the four heads replicated, still 512 B; state 400,896 → block 784, page
-  // 401,408; 262,144 tokens = 335 blocks + 6.
-  check("…tp8: 341 × 16 × 401,408", r(8) === 341 * 16 * 401_408, `${r(8)}`);
-  check("…one token: 7 blocks, 0.335 GiB", r(1, 1) === 7 * 16 * 3_211_264, `${(r(1, 1) / GiB).toFixed(3)} GiB`);
+  check("Qwen3.8-27B tp1, 262,144 tokens: 173 × 16 × 3,276,800", r(1) === 173 * 16 * 3_276_800, `${r(1)}`);
+  // tp2: 1024 B a token, state 1,603,584 → block 1600, page 1,638,400.
+  check("…tp2: 173 × 16 × 1,638,400", r(2) === 173 * 16 * 1_638_400, `${r(2)}`);
+  // tp4: one KV head each, 512 B; state 801,792 → block 1600, page 819,200.
+  check("…tp4: 173 × 16 × 819,200", r(4) === 173 * 16 * 819_200, `${r(4)}`);
+  // tp8: the four heads replicated, still 512 B; state 400,896 → block 832, page
+  // 425,984; 262,144 tokens = 316 blocks + 9.
+  check("…tp8: 325 × 16 × 425,984", r(8) === 325 * 16 * 425_984, `${r(8)}`);
+  check("…one token: 10 blocks, 0.488 GiB", r(1, 1) === 10 * 16 * 3_276_800, `${(r(1, 1) / GiB).toFixed(3)} GiB`);
+
+  // By 0.31's rules, 16-token blocks and two state blocks: 168 + 3 × 2 of 1,568 tokens;
+  // a log from then is still read with them (vllmLog.ts).
+  const old = (v?: string) => kvReservedPerSeq(q38, "fp8", 262_144, 2048, 1, undefined, kvRulesOf(v));
+  check("…under vLLM 0.31: 174 × 16 × 3,211,264", old("0.31.0") === 174 * 16 * 3_211_264, `${old("0.31.0")}`);
+  check("…0.32 and 0.33 hold a third state block, 0.34 and later 64-token blocks too",
+    old("0.33.0") === 177 * 16 * 3_211_264 && old("0.32.1") === old("0.33.0") && old("0.34.0") === r(1) && old(undefined) === r(1) && old("0.40.0") === r(1));
 
   // Qwen3.5-397B-A17B, bf16 KV: 15 attention layers, 2 KV heads of 256; 45 GDN layers,
   // conv (2 × 16 × 128 + 64 × 128) × 3 × 2 B + SSM 64 × 128 × 128 × 4 B (float32) =
   // 4,268,032 B. tp8: 1024 B a token (heads replicated), state 533,504 → block
-  // 16 × cdiv(533,504, 16,384) = 528, page 540,672; 8,192 tokens = 16 blocks + 6.
+  // 64 × cdiv(533,504, 65,536) = 576, page 589,824; 8,192 tokens = 15 blocks + 9.
   const q35 = cfg("configs-audit/Qwen_Qwen3.5-397B-A17B.json", 403_000_000_000);
   const s8 = kvReservedPerSeq(q35, "bf16", 8192, 2048, 8);
-  check("Qwen3.5-397B tp8, 8,192 tokens: 22 × 15 × 540,672 (the state split eight ways)", s8 === 22 * 15 * 540_672, `${s8}`);
-  // tp1: 2048 B a token, block 16 × cdiv(4,268,032, 32,768) = 2096, page 4,292,608.
+  check("Qwen3.5-397B tp8, 8,192 tokens: 24 × 15 × 589,824 (the state split eight ways)", s8 === 24 * 15 * 589_824, `${s8}`);
+  // tp1: 2048 B a token, block 64 × cdiv(4,268,032, 131,072) = 2112, page 4,325,376.
   const s1 = kvReservedPerSeq(q35, "bf16", 8192, 2048, 1);
-  check("…tp1: 10 × 15 × 4,292,608", s1 === 10 * 15 * 4_292_608, `${s1}`);
+  check("…tp1: 13 × 15 × 4,325,376", s1 === 13 * 15 * 4_325_376, `${s1}`);
 
   // Llama 3.1 8B, bf16: 32 layers × 8 heads × 128 × 2 × 2 B = 131,072 B a token.
   const llama = cfg("configs/unsloth_Llama-3.1-8B-Instruct.json", 8_030_261_248);
@@ -99,7 +106,7 @@ console.log("--- 2. A request's reservation, by kind of attention ---");
     kvReservedPerSeq(llama, "bf16", 131_072, 2048, 1) === 16 * GiB &&
     kvReservedPerSeq(llama, "bf16", 131_072, 2048, 2) === 8 * GiB &&
     kvReservedPerSeq(llama, "bf16", 131_072, 2048, 8) === 2 * GiB);
-  check("…1,000 tokens round up to 63 blocks of 16", kvReservedPerSeq(llama, "bf16", 1000) === 63 * 16 * 131_072);
+  check("…1,000 tokens round up to 16 blocks of 64", kvReservedPerSeq(llama, "bf16", 1000) === 16 * 64 * 131_072);
 
   // Qwen3-30B-A3B, bf16: 48 layers × 4 heads × 128 × 2 × 2 B = 98,304 B; at tp8 each
   // GPU keeps one replicated head, 24,576 B, as at tp4.
@@ -118,21 +125,21 @@ console.log("--- 2. A request's reservation, by kind of attention ---");
 
   // Gemma 3 27B, bf16: 62 layers, every sixth global → 10 full, 52 sliding of 1,024;
   // 16 heads × 128 × 2 × 2 B = 8192 B a token a layer. Groups of 10: one full, six
-  // sliding. At 131,072 tokens: 8192 full blocks; sliding min(1023 + 2 × 2048, …) =
-  // 5,119 tokens = 320 blocks + 1, six times. Block page 16 × 8192 × 10 layers.
+  // sliding. At 131,072 tokens: 2048 full blocks; sliding min(1023 + 2 × 2048, …) =
+  // 5,119 tokens = 80 blocks + 1, six times. Block page 64 × 8192 × 10 layers.
   const gemma = cfg("configs/unsloth_gemma-3-27b-it.json", 27_432_406_640);
   const g2 = kvReservedPerSeq(gemma, "bf16", 131_072, 2048);
-  check("Gemma 3 27B, 131,072 tokens at 2,048 batched: (8192 + 6 × 321) × 10 × 131,072", g2 === (8192 + 6 * 321) * 10 * 131_072, `${g2}`);
-  // At 8,192 batched: 1023 + 16,384 = 17,407 tokens = 1,088 blocks + 1.
+  check("Gemma 3 27B, 131,072 tokens at 2,048 batched: (2048 + 6 × 81) × 10 × 524,288", g2 === (2048 + 6 * 81) * 10 * 524_288, `${g2}`);
+  // At 8,192 batched: 1023 + 16,384 = 17,407 tokens = 272 blocks + 1.
   const g8 = kvReservedPerSeq(gemma, "bf16", 131_072, 8192);
-  check("…at 8,192 batched: (8192 + 6 × 1089) × 10 × 131,072", g8 === (8192 + 6 * 1089) * 10 * 131_072, `${g8}`);
+  check("…at 8,192 batched: (2048 + 6 × 273) × 10 × 524,288", g8 === (2048 + 6 * 273) * 10 * 524_288, `${g8}`);
 
   // gpt-oss-20b, bf16: 12 sliding (128) and 12 full layers, 8 heads × 64 × 2 × 2 B =
-  // 2048 B. Groups of 12, one each. 131,072 tokens: 8192 full blocks; sliding
-  // 127 + 4,096 = 4,223 tokens = 264 blocks + 1. Page 16 × 2048 × 12.
+  // 2048 B. Groups of 12, one each. 131,072 tokens: 2048 full blocks; sliding
+  // 127 + 4,096 = 4,223 tokens = 66 blocks + 1. Page 64 × 2048 × 12.
   const oss = cfg("configs/openai_gpt-oss-20b.json", 20_914_757_184);
   const o = kvReservedPerSeq(oss, "bf16", 131_072, 2048);
-  check("gpt-oss-20b, 131,072 tokens: (8192 + 265) × 12 × 32,768", o === (8192 + 265) * 12 * 32_768, `${o}`);
+  check("gpt-oss-20b, 131,072 tokens: (2048 + 67) × 12 × 131,072", o === (2048 + 67) * 12 * 131_072, `${o}`);
 }
 
 console.log("--- 3. Batch defaults and MIG slices ---");
@@ -142,6 +149,7 @@ console.log("--- 3. Batch defaults and MIG slices ---");
   check("H100 SXM: 8192/1024", b("h100-80") === "8192/1024");
   check("A100 80GB: 2048/256 (an A100 keeps the small defaults)", b("a100-80") === "2048/256");
   check("MI300X: 16384/1024", b("mi300x-192") === "16384/1024");
+  check("DGX Spark: 2048/256, on the small tier despite its 121.6 GiB", b("nv-dgxspark-128") === "2048/256");
   check("RTX 4090: 2048/256", b("rtx4090-24") === "2048/256");
   check("an H200 MIG slice: 2048/256, where vLLM cannot read the physical card", b("h200-141", "4g.71gb") === "2048/256");
   // The guide's lgip values for the A100 40GB, to the hundredth.
@@ -150,7 +158,7 @@ console.log("--- 3. Batch defaults and MIG slices ---");
     a("1g.5gb") === 4.75 && a("2g.10gb") === 9.62 && a("3g.20gb") === 19.5 && a("7g.40gb") === 39.25,
     `${a("1g.5gb")}, ${a("2g.10gb")}, ${a("3g.20gb")}, ${a("7g.40gb")}`);
   // 139.76 × 19.5 / 39.38 = 69.21: not its name read as GiB.
-  check("H200 4g.71gb: 69.21 GiB, usable 63.67", migMem("h200-141", "4g.71gb") === 69.21 && near(usableGiB(gpu("h200-141"), "4g.71gb"), 63.67, 0.005),
+  check("H200 4g.71gb: 69.21 GiB, all of it vLLM's to fill", migMem("h200-141", "4g.71gb") === 69.21 && near(usableGiB(gpu("h200-141"), "4g.71gb"), 69.21, 0.005),
     `${migMem("h200-141", "4g.71gb")}`);
   check("a slice's bandwidth is its share of the memory slices: 4/8, 1/8, 8/8",
     migBandwidthShare("h200-141", "4g.71gb") === 0.5 && migBandwidthShare("h200-141", "1g.18gb") === 0.125 &&
@@ -167,22 +175,23 @@ console.log("--- 4. The audit's page: H200 4g.71gb, 128 users at 262,144 tokens 
   const base = { arch: q38, weightDtype: "fp8" as Dtype, kvDtype: "fp8" as Dtype, batch };
   // Overhead at 2048/256 (overhead.ts's fitted coefficients): runtime 0.15 + 4 × 256 ×
   // 248,320 B; forward 8 × 2048 × 17,408 B; vision 24 × 65,536 × 1152 B; graphs 0.07 +
-  // 0.18 + 2048 × 64 × 5120 B. 3.2149 GiB.
-  check("overhead 3.215 GiB at the slice's 2048/256", near(overheadPerGpu(q38, batch, 1).totalGiB, 3.2149, 0.0005),
+  // 0.18 + 2048 × 64 × 5120 B. 3.2149 GiB. On top, what the extensible cache leaves
+  // free: 0.5 of context and 0.75 × the 1.9531 GiB peak (forward + vision). 5.1798 GiB.
+  check("overhead 5.180 GiB at the slice's 2048/256", near(overheadPerGpu(q38, batch, 1).totalGiB, 5.1798, 0.0005),
     overheadPerGpu(q38, batch, 1).totalGiB.toFixed(4));
   const r = calculate({ ...base, contextLength: 262_144, concurrency: 128 });
-  check("KV/token 32 KiB, KV/request 8.33 GiB", r.kvPerTokenBytes === 32 * 1024 && near(r.kvPerSeqGiB, 8.326, 0.001));
-  // Room: 63.6732 − 3.2149 − 28.3026 = 32.156 GiB.
-  check("3 users fit at 262,144 tokens", maxConcurrency({ ...base, contextLength: 262_144 }, usable) === 3);
+  check("KV/token 32 KiB, KV/request 8.45 GiB", r.kvPerTokenBytes === 32 * 1024 && near(r.kvPerSeqGiB, 8.447, 0.001));
+  // Room: 69.21 − 5.1798 − 28.3026 = 35.728 GiB.
+  check("4 users fit at 262,144 tokens", maxConcurrency({ ...base, contextLength: 262_144 }, usable) === 4);
   check("no context holds 128 users", maxContextLength({ ...base, concurrency: 128 }, usable) === 0);
-  // 32.156 / 0.33496 (one token's 7 blocks) = 95.998.
+  // 35.728 / 0.48828 (one token's 10 blocks) = 73.17.
   const short = contextShortfall({ ...base, concurrency: 128 }, usable);
-  check("the reason is the requests, not the weights: 95 of 128 at the shortest context",
-    short?.reason === "requests" && short.users === 95, JSON.stringify(short));
-  check("…95 users hold some context, 96 none", maxContextLength({ ...base, concurrency: 95 }, usable) > 0 && maxContextLength({ ...base, concurrency: 96 }, usable) === 0);
+  check("the reason is the requests, not the weights: 73 of 128 at the shortest context",
+    short?.reason === "requests" && short.users === 73, JSON.stringify(short));
+  check("…73 users hold some context, 74 none", maxContextLength({ ...base, concurrency: 73 }, usable) > 0 && maxContextLength({ ...base, concurrency: 74 }, usable) === 0);
   const fit = layoutsOn({ ...base, contextLength: 262_144, concurrency: 128 }, usable, 1)[0];
-  check("the layout table agrees: room left, 3 users, no context, 95 at the shortest",
-    fit.room && fit.maxUsers === 3 && fit.maxContext === 0 && fit.shortUsers === 95 && !fit.fits, JSON.stringify({ ...fit, layout: undefined }));
+  check("the layout table agrees: room left, 4 users, no context, 73 at the shortest",
+    fit.room && fit.maxUsers === 4 && fit.maxContext === 0 && fit.shortUsers === 73 && !fit.fits, JSON.stringify({ ...fit, layout: undefined }));
   check("the full H200 holds 128 users at some context", contextShortfall({ ...base, batch: batchFor(g), concurrency: 128 }, usableGiB(g)) === null);
   const tooBig = contextShortfall({ ...base, concurrency: 1 }, 20);
   check("on 20 GiB it is the weights", tooBig?.reason === "weights" && tooBig.users === 0);

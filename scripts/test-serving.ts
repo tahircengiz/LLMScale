@@ -43,12 +43,12 @@ const fill = (lang: Lang, p: Part) => {
   return s;
 };
 
-// vLLM 0.31.0: vllm/tool_parsers/__init__.py and vllm/reasoning/__init__.py.
+// vLLM 0.36.0: vllm/tool_parsers/__init__.py and vllm/reasoning/__init__.py.
 const VLLM_TOOL = new Set(
-  "dots deepseek_v3 deepseek_v31 deepseek_v32 deepseek_v4 deepseek_v41 cohere_command3 cohere_command4 ernie45 glm45 glm47 ling3 granite granite4 hermes poolside_v1 hunyuan_a13b hy_v3 hy_v4 internlm jamba lfm2 kimi_k2 kimi_k3 k2_horizon llama3_json llama4_json llama4_pythonic longcat mimo minimax_m2 minimax_m3 minicpm5 mistral olmo3 muse_glimmer openai phi4_mini_json pythonic qwen3_coder qwen3_xml seed_oss step3 step3p5 inkling xlam gigachat3 functiongemma gemma4 apertus".split(" "),
+  "dots deepseek_v3 deepseek_v31 deepseek_v32 deepseek_v4 deepseek_v41 cohere_command3 cohere_command4 ergo ernie45 glm45 glm47 ling3 granite granite4 granite_toolcall_parser hermes hf beam poolside_v1 hunyuan_a13b hy_v3 hy_v4 internlm lfm2 kimi_k2 kimi_k3 k2_horizon llama3_json llama4_json llama4_pythonic longcat mimo minimax_m2 minimax_m3 minicpm5 mistral olmo3 plamo3 muse muse_glimmer musespark openai phi4_mini_json pythonic qwen3_coder qwen3_json qwen3_xml qwen4 ripple seed_oss step3 step3p5 step5 inkling xlam gigachat3 functiongemma gemma4 apertus zaya zaya_xml".split(" "),
 );
 const VLLM_REASONING = new Set(
-  "deepseek_r1 deepseek_v3 deepseek_v4 deepseek_v41 poolside_v1 cohere_command3 cohere_command4 ernie45 gemma4 glm45 glm47 ling3 openai_gptoss granite granite_thinking_parser holo2 hunyuan_a13b hy_v3 hy_v4 kimi_k2 kimi_k3 k2_horizon mimo minimax_m2 minimax_m2_append_think minimax_m3 mistral nemotron_v3 olmo3 muse_glimmer qwen3 seed_oss step3 step3p5 inkling".split(" "),
+  "deepseek_r1 deepseek_v3 deepseek_v4 deepseek_v41 ergo poolside_v1 cohere_command3 cohere_command4 ernie45 gemma4 glm45 glm47 ling3 openai_gptoss granite granite_thinking_parser hf beam holo2 hunyuan_a13b hy_v3 hy_v4 kimi_k2 kimi_k3 k2_horizon mimo minicpmv minimax_m2 minimax_m2_append_think minimax_m3 mistral nemotron_v3 olmo3 plamo3 muse muse_glimmer musespark qwen3 qwen4 ripple seed_oss step3 step3p5 step5 inkling zaya".split(" "),
 );
 // SGLang 0.5.21: function_call_parser.py (ToolCallParserEnum) and reasoning_parser.py.
 const SGLANG_TOOL = new Set(

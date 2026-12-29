@@ -46,7 +46,7 @@ export function layoutLabel(l: LayoutShape): string {
 }
 
 /** The `vllm serve` flags that set a layout up, in the order the vLLM page lists
- *  them (vllm/engine/arg_utils.py, v0.31.0). One GPU takes none. */
+ *  them (vllm/engine/arg_utils.py, v0.36.0). One GPU takes none. */
 export function layoutArgs(l: LayoutShape): { flag: string; value?: string }[] {
   const out: { flag: string; value?: string }[] = [];
   if (l.tp > 1) out.push({ flag: "--tensor-parallel-size", value: String(l.tp) });

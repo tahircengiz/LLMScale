@@ -14,7 +14,7 @@ import { BYTES_PER_GIB, mxfp4Pad, weightsBytes, weightsOnGpu, type Dtype, type M
 import { decodeStep, prefillTime, REQUEST_MS, stepFloorMs, weightBytesRead } from "../src/lib/perf.ts";
 import { mxfp4Kernel, overheadPerGpu, vllmBatch } from "../src/lib/overhead.ts";
 import { KNOWN_MODELS } from "../src/lib/models.ts";
-import { computeEfficiency, GPUS } from "../src/lib/gpus.ts";
+import { batchFor, computeEfficiency, GPUS } from "../src/lib/gpus.ts";
 import { overheadFromLog, parseVllmLog } from "../src/lib/vllmLog.ts";
 import { decodeState, encodeState } from "../src/lib/urlState.ts";
 
@@ -231,7 +231,7 @@ console.log("\n--- Strix Halo (GTR9): vLLM ROCm, eager, measured 2026-10-17 ---"
   const awq = (sx.models as Run[]).find((x) => x.kind === "moe")!;
   const perUser = decodeStep({ arch: archOf(awq), weightDtype: "int4", kvDtype: "bf16", contextLength: 512 }, 1, d)!.perUser;
   check("Qwen3-30B-A3B AWQ: no longer three times vLLM-ROCm's speed", perUser < 40, `${perUser.toFixed(1)} tok/s`);
-  const overhead = overheadPerGpu(archOf(awq), vllmBatch(96, strix.name)).totalGiB;
+  const overhead = overheadPerGpu(archOf(awq), batchFor(strix)).totalGiB;
   const st = awq.startup;
   const spent = st.requestedGiB - st.weightsGiB - st.kvGiB;
   check("Qwen3-30B-A3B AWQ startup: overhead within 0.5 GiB (eager mode; the estimate still counts graphs)", Math.abs(overhead - spent) <= 0.5, `${overhead.toFixed(2)} vs ${spent.toFixed(2)} GiB`);

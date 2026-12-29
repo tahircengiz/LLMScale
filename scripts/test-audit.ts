@@ -51,11 +51,11 @@ console.log("\n--- A2, A5: one way of counting cards ---");
 console.log("\n--- E2, E3, F1–F3: the cards ---");
 {
   const near = (a: number, b: number) => Math.abs(a - b) < 0.02;
-  check("Strix Halo: vLLM's 0.92 of the 96 GiB its GPU reports", near(usableGiB(gpu("amd-strixhalo-128")), 88.32), usableGiB(gpu("amd-strixhalo-128")).toFixed(2));
+  check("Strix Halo: 0.92 of the 96 GiB its GPU reports", near(usableGiB(gpu("amd-strixhalo-128")), 88.32), usableGiB(gpu("amd-strixhalo-128")).toFixed(2));
   check("DGX Spark: 0.92 of 121.63 GiB", near(usableGiB(gpu("nv-dgxspark-128")), 111.9), usableGiB(gpu("nv-dgxspark-128")).toFixed(2));
   check("a Mac keeps Metal's share", usableGiB(gpu("apple-m4max-128")) === 96);
-  check("L40S: ECC leaves 44.36 GiB, 40.81 for vLLM", near(usableGiB(gpu("l40s-48")), 40.81), usableGiB(gpu("l40s-48")).toFixed(2));
-  check("H100 SXM: 0.92 of 79.15 GiB", near(usableGiB(gpu("h100-80")), 72.82));
+  check("L40S: ECC leaves 44.36 GiB, all of it vLLM's to fill", near(usableGiB(gpu("l40s-48")), 44.36), usableGiB(gpu("l40s-48")).toFixed(2));
+  check("H100 SXM: 79.15 GiB, or 72.82 when 0.92 is asked for", near(usableGiB(gpu("h100-80")), 79.15) && near(usableGiB(gpu("h100-80"), "", 0.92), 72.82));
   check("H100 PCIe is its own card at 2,000 GB/s", gpu("h100pcie-80")?.bandwidthGBs === 2000 && gpu("h100-80").bandwidthGBs === 3350);
   check("RTX PRO 6000 Server is its own card at 1,597 GB/s", gpu("rtxpro6000s-96")?.bandwidthGBs === 1597);
   check("V100 is not offered for vLLM 0.31", !runsVllm(gpu("v100-32")) && runsVllm(gpu("h100-80")));

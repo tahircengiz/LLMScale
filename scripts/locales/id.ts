@@ -45,11 +45,11 @@ const id: PageText = {
     h2Holds: "GPU tunggal mana yang dapat menampungnya",
     noSingleGpu: "tidak ada GPU tunggal yang dapat menampungnya; jumlah yang dibutuhkan ada di tabel di bawah.",
     fitNote: (ctx) =>
-      `Pada konteks ${ctx} untuk satu pengguna, kartu terkecil lebih dulu. Kartu diskrit dianggarkan pada 92% memorinya (default vLLM), perangkat memori terpadu pada porsi yang dapat dialamatkan GPU-nya, dan masing-masing membawa overhead vLLM dengan nilai default-nya sendiri.`,
+      `Pada konteks ${ctx} untuk satu pengguna, kartu terkecil lebih dulu. Kartu diskrit dianggarkan pada seluruh memorinya (default vLLM), perangkat memori terpadu pada porsi yang dapat dialamatkan GPU-nya, dan masing-masing membawa overhead vLLM dengan nilai default-nya sendiri.`,
     h2Count: (name) => `Berapa GPU yang dibutuhkan ${name}?`,
     count: {
-      assume: ({ ctx, util }) =>
-        `Jumlah GPU paling sedikit untuk menyajikannya pada konteks ${ctx}, satu pengguna, dan cache KV FP16. Di bawah setiap jumlah: cara model dibagi dan memori yang dibutuhkan GPU yang paling penuh. vLLM dapat memakai ${util}% memori tiap GPU (nilai default-nya), dan setiap GPU membawa overhead-nya sendiri.`,
+      assume: ({ ctx, util, shared }) =>
+        `Jumlah GPU paling sedikit untuk menyajikannya pada konteks ${ctx}, satu pengguna, dan cache KV FP16. Di bawah setiap jumlah: cara model dibagi dan memori yang dibutuhkan GPU yang paling penuh. vLLM dapat memakai ${util}% memori tiap GPU (nilai default-nya; ${shared}% pada memori terpadu), dan setiap GPU membawa overhead-nya sendiri.`,
       tp: ({ heads, kvHeads }) =>
         `TP n adalah paralelisme tensor pada n GPU: vLLM hanya menerima n yang membagi habis ${heads} head attention dan sesuai dengan ${kvHeads} head KV.`,
       pp: "PP n membagi lapisan menjadi n tahap pipeline, bila cara itu membutuhkan lebih sedikit GPU.",
@@ -97,9 +97,9 @@ const id: PageText = {
   gpu: {
     lede: {
       unified: ({ name, total, vram, usable, apple }) =>
-        `${name} berbagi ${total} GB memori antara CPU dan GPU; secara default GPU dapat mengalamatkan sekitar ${vram} GB darinya, dan LLMScale menganggarkan ${usable} untuk model${apple ? "" : ", yaitu 92% dari yang dilaporkan GPU (default vLLM)"}.`,
+        `${name} berbagi ${total} GB memori antara CPU dan GPU; secara default GPU dapat mengalamatkan sekitar ${vram} GB darinya, dan LLMScale menganggarkan ${usable} untuk model${apple ? "" : ", yaitu 92% dari yang dilaporkan GPU, agar tersisa untuk sistem operasi"}.`,
       discrete: ({ name, vram, usable }) =>
-        `${name} memiliki memori ${vram} GB. LLMScale menganggarkan ${usable} darinya untuk model: 92% dari yang dilaporkan kartu, nilai default vLLM untuk --gpu-memory-utilization (0.92); sisanya disisihkan untuk konteks CUDA.`,
+        `${name} memiliki memori ${vram} GB. LLMScale menganggarkan ${usable} darinya, yaitu semua yang dilaporkan kartu, sama seperti default vLLM (--gpu-memory-utilization 1.0). Yang dibiarkan kosong oleh vLLM, yaitu konteks CUDA atau ROCm dan cadangan pengaman, dihitung dalam overhead setiap model.`,
       bandwidth: (bw) => `Bandwidth memorinya, ${bw} GB/s, adalah yang membatasi kecepatan pembuatan teks setelah model muat.`,
       apple: "vLLM tidak memiliki backend Metal, sehingga model dijalankan di perangkat ini dengan llama.cpp atau MLX.",
       counts: ({ models, bf16, fp8, int4 }) =>
@@ -153,7 +153,7 @@ const id: PageText = {
       thBf16: "Model pada BF16",
       thInt4: "Model pada INT4",
       note: (models) =>
-        `Dari ${models} model, pada konteks 8k untuk satu pengguna. Kartu diskrit dianggarkan pada 92% memorinya (default vLLM), perangkat memori terpadu pada porsi yang dapat dialamatkan GPU-nya, masing-masing dengan overhead vLLM pada nilai default-nya sendiri.`,
+        `Dari ${models} model, pada konteks 8k untuk satu pengguna. Kartu diskrit dianggarkan pada seluruh memorinya (default vLLM), perangkat memori terpadu pada porsi yang dapat dialamatkan GPU-nya, masing-masing dengan overhead vLLM pada nilai default-nya sendiri.`,
       links: { size: "Hitung kebutuhan model di GPU apa pun", byModel: "Kebutuhan VRAM menurut model", memory: "Cara kerja memori LLM" },
     },
     concepts: {

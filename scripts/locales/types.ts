@@ -62,7 +62,7 @@ export interface ModelPageText {
   /** The notes under the table of GPU counts; tp, pp, ep, over and unified only
    *  where the table has such a cell. */
   count: {
-    assume(v: { ctx: string; util: number }): string;
+    assume(v: { ctx: string; util: number; shared: number }): string;
     tp(v: { heads: number; kvHeads: number }): string;
     pp: string;
     ep: string;

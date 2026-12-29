@@ -45,11 +45,11 @@ const zh: PageText = {
     h2Holds: "哪些单个 GPU 能容纳它",
     noSingleGpu: "没有单个 GPU 能容纳它；所需数量见下表。",
     fitNote: (ctx) =>
-      `按 ${ctx} 上下文、单用户计算，从最小的 GPU 开始排列。独立显卡按 vLLM 默认的 92% 显存计算，统一内存设备按其 GPU 可寻址的份额计算，且每种设备都按各自的默认设置计入 vLLM 开销。`,
+      `按 ${ctx} 上下文、单用户计算，从最小的 GPU 开始排列。独立显卡按 vLLM 默认的全部显存计算，统一内存设备按其 GPU 可寻址的份额计算，且每种设备都按各自的默认设置计入 vLLM 开销。`,
     h2Count: (name) => `${name} 需要多少个 GPU？`,
     count: {
-      assume: ({ ctx, util }) =>
-        `在 ${ctx} 上下文、单用户、FP16 KV 缓存下，服务该模型所需的最少 GPU 数量。数量下方是模型的切分方式，以及占用最多的 GPU 所需的显存。vLLM 默认最多使用每个 GPU ${util}% 的显存，且每个 GPU 都有自己的一份开销。`,
+      assume: ({ ctx, util, shared }) =>
+        `在 ${ctx} 上下文、单用户、FP16 KV 缓存下，服务该模型所需的最少 GPU 数量。数量下方是模型的切分方式，以及占用最多的 GPU 所需的显存。vLLM 默认最多使用每个 GPU ${util}% 的显存（统一内存设备为 ${shared}%），且每个 GPU 都有自己的一份开销。`,
       tp: ({ heads, kvHeads }) =>
         `TP n 表示用张量并行把模型切分到 n 个 GPU 上：vLLM 只接受能整除 ${heads} 个注意力头、并与 ${kvHeads} 个 KV 头相匹配的 n。`,
       pp: "PP n 表示把各层切分为 n 个流水线阶段，在这样所需 GPU 更少时采用。",
@@ -97,9 +97,9 @@ const zh: PageText = {
   gpu: {
     lede: {
       unified: ({ name, total, vram, usable, apple }) =>
-        `${name} 的 ${total} GB 内存由 CPU 和 GPU 共享；默认情况下 GPU 约可寻址其中 ${vram} GB，LLMScale 为模型分配 ${usable}${apple ? "" : "，即 GPU 报告容量的 92%（vLLM 默认值）"}。`,
+        `${name} 的 ${total} GB 内存由 CPU 和 GPU 共享；默认情况下 GPU 约可寻址其中 ${vram} GB，LLMScale 为模型分配 ${usable}${apple ? "" : "，即 GPU 报告容量的 92%，其余留给操作系统"}。`,
       discrete: ({ name, vram, usable }) =>
-        `${name} 有 ${vram} GB 显存。LLMScale 为模型分配其中的 ${usable}：即显卡报告容量的 0.92（vLLM 默认的 --gpu-memory-utilization），其余留给 CUDA 上下文。`,
+        `${name} 有 ${vram} GB 显存。LLMScale 按其中的 ${usable} 计算预算，即显卡报告的全部容量，与 vLLM 的默认设置一致（--gpu-memory-utilization 1.0）。vLLM 留空的部分（CUDA 或 ROCm 上下文以及安全余量）计入每个模型的开销。`,
       bandwidth: (bw) => `它的显存带宽为 ${bw} GB/s；模型放得下之后，限制生成速度的就是它。`,
       apple: "vLLM 没有 Metal 后端，因此在它上面要用 llama.cpp 或 MLX 运行模型。",
       counts: ({ models, bf16, fp8, int4 }) =>
@@ -153,7 +153,7 @@ const zh: PageText = {
       thBf16: "BF16 模型数",
       thInt4: "INT4 模型数",
       note: (models) =>
-        `共 ${models} 个模型，按 8k 上下文、单用户计算。独立显卡按 vLLM 默认的 92% 显存计算，统一内存设备按其 GPU 可寻址的份额计算，且都按各自的默认设置计入 vLLM 开销。`,
+        `共 ${models} 个模型，按 8k 上下文、单用户计算。独立显卡按 vLLM 默认的全部显存计算，统一内存设备按其 GPU 可寻址的份额计算，且都按各自的默认设置计入 vLLM 开销。`,
       links: { size: "在任意 GPU 上估算模型", byModel: "按模型查看显存需求", memory: "LLM 显存原理" },
     },
     concepts: {

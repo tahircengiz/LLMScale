@@ -8,7 +8,7 @@ import {
   PCIE_ALLREDUCE_MS,
   type Tflops,
 } from "./perf.ts";
-import { VLLM_UTIL, vllmBatch, type BatchShape } from "./overhead.ts";
+import { VLLM_UTIL, VLLM_UTIL_ESTIMATED, vllmBatch, withShare, type BatchShape } from "./overhead.ts";
 
 // Curated GPU database. `vramGiB` is the nominal on-board memory treated as GiB.
 // `tflops` is dense tensor throughput (no structured sparsity) from each vendor's
@@ -36,7 +36,7 @@ export interface Gpu {
    *  every card a little, and ECC on GDDR datacenter cards (L40S, L4, T4) reserves a
    *  sixteenth. Read from vLLM startup logs (docs/audit-2026-10-15/vllm-loglari.md). */
   visibleGiB?: number;
-  /** vLLM 0.31 does not run on it (compute capability below 7.5). */
+  /** vLLM 0.36 does not run on it (compute capability below 7.5). */
   noVllm?: boolean;
   /** Dense tensor throughput from the vendor's datasheet, TFLOPS (perf.ts). */
   tflops?: Tflops;
@@ -195,13 +195,21 @@ export const MIG_PROFILES: Record<string, MigProfile[]> = {
  *  CUDA context and the driver's reserve (the fine-tuning page). */
 export const DRIVER_RESERVE = 0.95;
 
+/** The share of a device to plan serving with when `util` is asked for: at most 0.92
+ *  where the GPU uses the system's memory, which the operating system needs part of
+ *  (overhead.ts, VLLM_UTIL_ESTIMATED). */
+export function servingShare(g: Pick<Gpu, "unified">, util: number = VLLM_UTIL): number {
+  return g.unified ? Math.min(util, VLLM_UTIL_ESTIMATED) : util;
+}
+
 /**
  * Memory budget (GiB) a model may actually occupy. A selected MIG slice wins; a
  * Mac keeps its Metal share in vramGiB; every other device gets `share` of the
- * memory its runtime reports: for serving, vLLM's --gpu-memory-utilization (0.92
- * by default, overhead.ts), whose remainder holds the CUDA context.
+ * memory its runtime reports: for serving, vLLM's --gpu-memory-utilization. At its
+ * default, 1.0, that is all of it, and what vLLM leaves free counts as overhead
+ * (overhead.ts, marginGiB): pass batchFor the same share.
  */
-export function usableGiB(g: Gpu, migId?: string, share: number = VLLM_UTIL): number {
+export function usableGiB(g: Gpu, migId?: string, share: number = servingShare(g)): number {
   const slice = migId ? migMem(g.id, migId) : null;
   if (slice) return slice * share;
   // A Mac's share is Metal's working set; vLLM does not run there.
@@ -263,9 +271,9 @@ export function stepDevice(g: Gpu, scale = 1) {
  *  it runs in the usual setup: an H200 4g.71gb profiles 2,048 tokens and 256
  *  sequences, where reading 71 against the 70 GiB line had given it an H200's
  *  8,192 and 1,024. Not measured on a MIG instance. */
-export function batchFor(g: Gpu, migId?: string): BatchShape {
+export function batchFor(g: Gpu, migId?: string, share: number = servingShare(g)): BatchShape {
   const slice = migId ? migMem(g.id, migId) : null;
-  return vllmBatch(slice ? 0 : g.totalGiB ?? g.vramGiB, g.name);
+  return withShare(vllmBatch(slice ? 0 : g.totalGiB ?? g.vramGiB, g.name), slice ?? g.visibleGiB ?? g.vramGiB, share);
 }
 
 /** The share of the card's memory system, and so of its bandwidth, a MIG slice
@@ -284,8 +292,8 @@ export function needOn(input: Omit<CalcInput, "batch" | "gpus">, g: Gpu): number
 /** The fewest of these devices that serve the deployment, laid out as the
  *  calculator lays it out (calc.ts, layoutFor: tensor parallel, pipeline stages,
  *  replicas, expert parallelism); null when no count does. */
-export function cardsFor(input: Omit<CalcInput, "batch" | "gpus">, g: Gpu, share: number = VLLM_UTIL): number | null {
-  return layoutFor({ ...input, batch: batchFor(g) }, usableGiB(g, undefined, share))?.gpus ?? null;
+export function cardsFor(input: Omit<CalcInput, "batch" | "gpus">, g: Gpu, share: number = servingShare(g)): number | null {
+  return layoutFor({ ...input, batch: batchFor(g, undefined, share) }, usableGiB(g, undefined, share))?.gpus ?? null;
 }
 
 export function migProfilesFor(gpuId: string): MigProfile[] {

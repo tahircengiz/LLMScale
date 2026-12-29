@@ -14,7 +14,7 @@
 
 import { readFileSync } from "node:fs";
 import { archFromConfig, weightFileBytes } from "../src/lib/hf.ts";
-import { BYTES_PER_GIB, kvReservedPerSeq, weightsBytes, type Dtype, type ModelArch } from "../src/lib/calc.ts";
+import { BYTES_PER_GIB, kvReservedPerSeq, kvRulesOf, weightsBytes, type Dtype, type ModelArch } from "../src/lib/calc.ts";
 import { overheadPerGpu, vllmBatch } from "../src/lib/overhead.ts";
 import { compareLog, overheadFromLog, parseVllmLog } from "../src/lib/vllmLog.ts";
 
@@ -99,7 +99,7 @@ console.log(`      worst miss ${worst.toFixed(2)} GiB`);
 }
 {
   // The serve defaults the runs were split by.
-  check("a 12 GB card: 2,048 tokens, 256 sequences", JSON.stringify(vllmBatch(11.99)) === JSON.stringify({ tokens: 2048, seqs: 256, graphCap: 512 }));
+  check("a 12 GB card: 2,048 tokens, 256 sequences", JSON.stringify(vllmBatch(11.99)) === JSON.stringify({ tokens: 2048, seqs: 256, graphCap: 512, extensible: { floorGiB: 1 } }));
   check("an H100: 8,192 and 1,024", vllmBatch(80, "H100 (SXM/PCIe) 80GB").tokens === 8192);
   check("an A100 80GB stays at the small defaults", vllmBatch(80, "A100 80GB").tokens === 2048);
   check("a B200: 16,384, graphs up to 1,024", vllmBatch(180, "B200 180GB").tokens === 16384 && vllmBatch(180, "B200 180GB").graphCap === 1024);
@@ -111,7 +111,7 @@ for (const r of RUNS) {
   const p = parseVllmLog(log(r.log));
   if (p.maxConcurrency === undefined) continue;
   const { arch } = model(r.repo);
-  const perSeq = kvReservedPerSeq(arch, "bf16", p.maxModelLen!, r.tokens);
+  const perSeq = kvReservedPerSeq(arch, "bf16", p.maxModelLen!, r.tokens, 1, undefined, kvRulesOf(p.version));
   const ours = (p.availableKvGiB! * BYTES_PER_GIB) / perSeq;
   // vLLM prints the KV memory to 0.01 GiB, so the comparison carries that much slack.
   const slack = 0.006 / p.availableKvGiB! + 0.002;
@@ -127,7 +127,7 @@ for (const r of RUNS) {
   check("…and never more than the context", kvReservedPerSeq(g, "bf16", 1024, 8192) === kvReservedPerSeq(g, "bf16", 1024, 2048));
   const plain = model("Qwen_Qwen3-4B").arch;
   check("a plain model reserves its context, rounded to a block",
-    kvReservedPerSeq(plain, "bf16", 8192) === 36 * 2 * 8 * 128 * 2 * 8192 && kvReservedPerSeq(plain, "bf16", 8193) === 36 * 2 * 8 * 128 * 2 * 8208);
+    kvReservedPerSeq(plain, "bf16", 8192) === 36 * 2 * 8 * 128 * 2 * 8192 && kvReservedPerSeq(plain, "bf16", 8193) === 36 * 2 * 8 * 128 * 2 * 8256);
 }
 
 console.log("--- weights ---");
@@ -164,6 +164,30 @@ console.log("--- the page's comparison ---");
   const big = compareLog(parseVllmLog(log("gemma-3-1b-big")), { arch: g.arch, weightDtype: g.dtype });
   check("the batch is the log's, not the card's", big.batch.tokens === 8192 && big.batch.seqs === 1024);
   check("Gemma at 8,192 batched tokens: concurrency within 1%", Math.abs(row(big, "concurrency")!.ours / 27.82 - 1) < 0.01, row(big, "concurrency")!.ours.toFixed(2));
+}
+
+console.log("--- a log since 0.34, where the cache is sized after warmup ---");
+{
+  // Not a real run: 0.36.0's lines (vllm/v1/worker/extensible_kv_cache.py and
+  // kv_cache_utils.py) with worked-out figures. Qwen3-4B on a 24 GiB card at 8,192
+  // tokens: 14.52 GiB of cache over 1.125 GiB a request is 12.91×.
+  const text = [
+    "INFO 12-29 10:00:00 [core.py:101] Initializing a V1 LLM engine (v0.36.0) with config: model='Qwen/Qwen3-4B', max_seq_len=8192, tensor_parallel_size=1",
+    "INFO 12-29 10:00:09 [model_runner.py:900] Model loading took 7.56 GiB memory and 3.100000 seconds",
+    "INFO 12-29 10:00:12 [gpu_worker.py:500] Available KV cache memory: 15.61 GiB",
+    "INFO 12-29 10:00:40 [extensible_kv_cache.py:734] Memory after warmup: 14.9 GiB free, 1.12 GiB committed to the KV cache, 0.31 GiB kept for transient activations (0.3 GiB allocated at peak, 0.31 GiB of torch reservation growth); 1652 KV cache blocks (14.52 GiB) fit within the requested 24.0 GiB. Torch may reserve up to 9.1 GiB.",
+    "INFO 12-29 10:00:40 [kv_cache_utils.py:1700] GPU KV cache size: 105,728 tokens, Maximum concurrency for 8,192 tokens per request: 12.91x",
+  ].join("\n");
+  const p = parseVllmLog(text);
+  check("the cache is what fits after warmup, not what was reserved for it", p.version === "0.36.0" && p.extensible === true && p.availableKvGiB === 14.52 && p.requestedGiB === 24, JSON.stringify(p));
+  check("a 0.31 log says nothing of it", parseVllmLog(log("qwen3-4b")).extensible === undefined);
+  const { arch, dtype } = model("Qwen_Qwen3-4B");
+  const c = compareLog(p, { arch, weightDtype: dtype });
+  const row = (k: string) => c.rows.find((r) => r.key === k)!;
+  check("the margin vLLM leaves free counts as overhead on both sides", c.batch.extensible?.floorGiB === 1 && Math.abs(row("overhead").vllm - (24 - 7.56 - 14.52)) < 1e-9 && row("overhead").ours > 1.5, `${row("overhead").ours.toFixed(2)} vs ${row("overhead").vllm.toFixed(2)} GiB`);
+  check("concurrency within 1%, by 64-token blocks", Math.abs(row("concurrency").ours / 12.91 - 1) < 0.01, row("concurrency").ours.toFixed(2));
+  const lean = compareLog({ ...p, gpuUtil: 0.8, requestedGiB: 19.2 }, { arch, weightDtype: dtype });
+  check("a share of 0.8 already leaves the margin free", Math.abs((lean.batch.extensible?.slackGiB ?? 0) - 4.8) < 1e-9 && overheadPerGpu(arch, lean.batch).marginGiB === 0, JSON.stringify(lean.batch));
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASS");
