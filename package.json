@@ -49,6 +49,7 @@
     "domain:verify": "node scripts/verify-domain.ts",
     "test:site": "node scripts/test-site.ts",
     "test:seo": "node scripts/test-seo.ts",
+    "test:tracker": "node scripts/test-tracker.ts",
     "test:model-answer": "node scripts/test-model-answer.ts",
     "test:page-dates": "node scripts/test-page-dates.ts",
     "newsroom": "node newsroom/cli.ts",

@@ -180,8 +180,12 @@ list is direct traffic, plus every app and site that withholds the referrer.
   back to a person, and nothing here tries.
 - **Whether a number was acted on.** The report shows what people configured,
   not what they bought or deployed.
-- **Bots.** Umami drops obvious bot user agents, but a headless browser that
-  does not announce itself lands in the data like anyone else. A sudden spike in
+- **Bots, before the counter waited for input.** Umami drops obvious bot user
+  agents, but a headless browser that does not announce itself landed in the data
+  like anyone else. Since the release of the tag that loads at the first pointer,
+  touch, wheel or key event (written 2026-12-29), a page nobody touches is not
+  counted. A person who leaves without touching anything is not counted either, and
+  a bot that sends real input still is: do not compare totals across that date. A sudden spike in
   single-event sessions from one country is usually that, not interest.
 - **Your own testing.** Driving the live site from a browser lands in the data
   like any other visitor. Filter by date when you have just spent a session on

@@ -24,11 +24,14 @@ export interface Site {
   tracker: string;
 }
 
+/** The visit counter's tag: it loads the counter at the visitor's first input. */
+export const TRACKER_TAG = /<script data-src="https:\/\/stats\.delix\.dev\/u\.js"[^>]*>[^<]*<\/script>/;
+
 export function readSite(outDir: string): Site {
   const index = readFileSync(join(outDir, "index.html"), "utf8");
   const home = index.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   const base = index.match(/src="([^"]*)assets\//)?.[1];
-  const tracker = index.match(/<script defer src="https:\/\/stats\.delix\.dev\/u\.js"[^>]*><\/script>/)?.[0];
+  const tracker = index.match(TRACKER_TAG)?.[0];
   if (!home || base === undefined || !tracker) throw new Error(`${outDir}/index.html: no canonical, base path or analytics tag to copy`);
   // An ungated tag reports from wherever the file loads (see test-invariants.ts).
   if (!tracker.includes("data-domains=")) throw new Error("the analytics tag is not gated to the live host");

@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from "react";
+import { track } from "../lib/analytics";
 import { useLang } from "../lib/i18n";
 import { langHome } from "../lib/langPath";
 import { formatBytes, formatGiB, formatInt, formatParams } from "../lib/format";
@@ -1169,13 +1170,7 @@ export function LearnPage() {
               <div className="flex flex-wrap gap-2 pt-1">
                 <a
                   href={calcUrl}
-                  onClick={() => {
-                    try {
-                      (window as unknown as { umami?: { track?: (e: string) => void } }).umami?.track?.("learn_cta");
-                    } catch {
-                      /* analytics unavailable */
-                    }
-                  }}
+                  onClick={() => track("learn_cta")}
                   className="inline-flex items-center rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-medium text-onbrand no-underline shadow-lg shadow-brand-600/30 transition hover:bg-brand-500"
                 >
                   {t("learn.m6.openCalc")} →
