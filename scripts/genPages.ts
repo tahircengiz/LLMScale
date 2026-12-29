@@ -23,18 +23,22 @@ import {
   calculate,
   kvBytesPerFullLayerToken,
   kvBytesPerToken,
+  layoutFor,
   maxConcurrency,
   maxContextLength,
   usesMla,
   type Dtype,
+  type Layout,
   type ModelArch,
 } from "../src/lib/calc.ts";
 import { KNOWN_MODELS, type KnownModel } from "../src/lib/models.ts";
-import { batchFor, cardsFor, DRIVER_RESERVE, GPUS, needOn, usableGiB, type Gpu } from "../src/lib/gpus.ts";
+import { batchFor, DRIVER_RESERVE, GPUS, needOn, stepDevice, usableGiB, type Gpu } from "../src/lib/gpus.ts";
+import { VLLM_UTIL } from "../src/lib/overhead.ts";
+import { layoutSpeed } from "../src/lib/perf.ts";
 import { estimateTraining, type TrainMode } from "../src/lib/train.ts";
 import { DICTS } from "../src/locales/index.ts";
-import { DEFAULT_LANG, ENABLED_LANGS, LANG_META, type Lang } from "../src/lib/langs.ts";
-import { CONCEPT_FILES, CONCEPTS_HUB, FEATURED_GPU_IDS, GPUS_HUB, MODELS_HUB, gpuPageFile, modelPageFile } from "../src/lib/staticPages.ts";
+import { DEFAULT_LANG, ENABLED_LANGS, feedLangFor, LANG_META, type Lang } from "../src/lib/langs.ts";
+import { CONCEPT_FILES, CONCEPTS_HUB, FEATURED_GPU_IDS, GPUS_HUB, METHODOLOGY_FILE, MODELS_HUB, gpuPageFile, modelPageFile } from "../src/lib/staticPages.ts";
 import { CONCEPTS, type Concept, type Fmt } from "./concepts.ts";
 import { createShell, ctxK, dec, esc, gib, int, params, ratio, readSite, words } from "./shell.ts";
 import { PAGE_TEXT } from "./locales/index.ts";
@@ -66,7 +70,12 @@ const bySize = (a: Gpu, b: Gpu) => usableGiB(a) - usableGiB(b);
 const ALL_BY_SIZE = [...GPUS].sort(bySize);
 const FEATURED = FEATURED_GPU_IDS.map(gpu).sort(bySize);
 const USER_CARDS = ["rtx4090-24", "rtx5090-32", "rtx6000ada-48", "h100-80", "rtxpro6000-96", "amd-strixhalo-128", "h200-141", "b200-192"].map(gpu).sort(bySize);
-const MULTI_CARDS = ["h100-80", "h200-141", "b200-192"].map(gpu);
+/** The rows of a model's "how many GPUs" table: common cards of each memory size vLLM runs on. */
+const COUNT_CARDS = ["rtx3060-12", "rtx4090-24", "rtx5090-32", "l40s-48", "a100-80", "h100-80", "rtxpro6000-96", "amd-strixhalo-128", "h200-141", "b200-192", "mi355x-288"].map(gpu).sort(bySize);
+/** The card the answer counts in when no single one of those holds the model. */
+const COUNT_EXAMPLE = gpu("b200-192");
+/** Counts past this read ">64": the capacity planner's own limit (planner.ts). */
+const COUNT_LIMIT = 64;
 const MODELS = [...KNOWN_MODELS].sort((a, b) => a.family.localeCompare(b.family) || a.numParams - b.numParams);
 
 function contextsFor(m: KnownModel): number[] {
@@ -93,6 +102,56 @@ function attentionSentence(lang: Lang, m: KnownModel): string {
   if (k === 1) return T.mqa({ heads: a });
   if (k < a) return T.gqa({ heads: a, kvHeads: k, ratio: ratio(lang, a / k) });
   return T.mha({ heads: a });
+}
+
+/** The fewest of a card that serve a model for one user, laid out as the calculator
+ *  lays them out (GpuFit.tsx): a unified-memory machine takes no second unit. null
+ *  when it does not fit, or not on `limit` cards. */
+function countOn(m: KnownModel, d: Dtype, g: Gpu, limit?: number): Layout | null {
+  const input = { arch: m, weightDtype: d, contextLength: refCtx(m), concurrency: 1, ...WORK };
+  return layoutFor({ ...input, batch: batchFor(g) }, usableGiB(g), g.unified ? 1 : limit, layoutSpeed(input, stepDevice(g)));
+}
+/** "2× H100 SXM 80GB": the smallest card of the table that holds a model alone, or how many of the example card do. */
+function answerGpu(m: KnownModel, d: Dtype): string {
+  const alone = COUNT_CARDS.find((g) => !g.unified && countOn(m, d, g, 1));
+  return `${alone ? 1 : countOn(m, d, COUNT_EXAMPLE)!.gpus}× ${(alone ?? COUNT_EXAMPLE).name}`;
+}
+const layoutLabel = (l: Layout) =>
+  [l.tp > 1 && `TP ${l.tp}`, l.pp > 1 && `PP ${l.pp}`, l.dp > 1 && `DP ${l.dp}${l.ep ? " + EP" : ""}`].filter(Boolean).join(" · ");
+
+/** Long card names wrap, so a phone shows all three precisions. */
+const COUNT_CSS = ".guide .counts tbody th{white-space:normal}";
+
+/** The "how many GPUs" table and its notes, which explain only what the table shows. */
+function countTable(lang: Lang, m: KnownModel): string {
+  const P = PAGE_TEXT[lang];
+  const T = P.model;
+  const rows = COUNT_CARDS.map((g) => ({ g, cells: PRECISIONS.map((d) => countOn(m, d, g, COUNT_LIMIT)) }));
+  const laid = rows.flatMap((r) => r.cells).filter((l) => l !== null);
+  const unfit = (unified: boolean) => rows.some((r) => !!r.g.unified === unified && r.cells.includes(null));
+  // Spaces between the parts: without its tags "1" and "11.2 GiB" would read 111.2.
+  const cell = (g: Gpu, l: Layout | null) =>
+    l
+      ? `<td>${[String(l.gpus), l.gpus > 1 ? `<small>${layoutLabel(l)}</small>` : "", `<small>${gib(lang, l.perGpuGiB)}</small>`].filter(Boolean).join(" ")}</td>`
+      : g.unified
+        ? `<td><span class="no" aria-hidden="true">✗</span><span class="sr">${T.doesNotFit}</span></td>`
+        : `<td>&gt;${COUNT_LIMIT}</td>`;
+  const notes = [
+    T.count.assume({ ctx: ctxK(refCtx(m)), util: Math.round(VLLM_UTIL * 100) }),
+    laid.some((l) => l.tp > 1) ? T.count.tp({ heads: m.numAttentionHeads, kvHeads: m.numKeyValueHeads }) : "",
+    laid.some((l) => l.pp > 1) ? T.count.pp : "",
+    laid.some((l) => l.ep) ? T.count.ep : "",
+    unfit(false) ? esc(T.count.over(COUNT_LIMIT)) : "",
+    unfit(true) ? T.count.unified : "",
+    T.count.apple,
+  ].filter(Boolean).join(P.join.sentence);
+  const to = feedLangFor(lang);
+  return `<div class="scroll"><table class="counts">
+<thead><tr><th scope="col">GPU</th>${PRECISIONS.map((d) => `<th scope="col">${LABEL[d]}</th>`).join("")}</tr></thead>
+<tbody>${rows.map((r) => `<tr><th scope="row">${gpuLink(lang, r.g)}</th>${r.cells.map((l) => cell(r.g, l)).join("")}</tr>`).join("")}</tbody>
+</table></div>
+<p class="note">${notes}</p>
+<p class="note">${T.count.estimate}${P.join.sentence}<a href="${href(to, METHODOLOGY_FILE)}"${to !== lang ? ` hreflang="${LANG_META[to].hreflang}"` : ""}>${T.count.method}</a></p>`;
 }
 
 function modelPage(lang: Lang, m: KnownModel): string {
@@ -133,8 +192,7 @@ function modelPage(lang: Lang, m: KnownModel): string {
     const holding = ALL_BY_SIZE.filter((g) => !g.noVllm && needOn(input, g) <= usableGiB(g)).slice(0, 4);
     const label = `<strong>${LABEL[d]}</strong> (${gib(lang, need)})`;
     if (holding.length) return `<li>${label}${P.join.colon}${holding.map((g) => gpuLink(lang, g)).join(P.join.list)}</li>`;
-    const counts = MULTI_CARDS.map((g) => `${cardsFor(input, g) ?? "—"}× ${gpuLink(lang, g)}`).join(P.join.list);
-    return `<li>${label}${P.join.colon}${T.noSingleGpu(counts)}</li>`;
+    return `<li>${label}${P.join.colon}${T.noSingleGpu}</li>`;
   }).join("");
 
   const users = USER_CARDS.map((g) => ({
@@ -170,7 +228,17 @@ function modelPage(lang: Lang, m: KnownModel): string {
   const q = `?m=${encodeURIComponent(m.hfId)}`;
   const family = MODELS.filter((x) => x.family === m.family && x.id !== m.id);
 
-  const body = `<p class="lede">${lede}</p>
+  const direct = T.direct({
+    name: esc(name),
+    ctx: ctxK(ctx),
+    bf16: gib(lang, bf16.totalGiB),
+    int4: gib(lang, int4.totalGiB),
+    bf16Gpu: esc(answerGpu(m, "bf16")),
+    int4Gpu: esc(answerGpu(m, "int4")),
+  });
+
+  const body = `<p>${direct}</p>
+<p class="lede">${lede}</p>
 <div class="answer">
   <div class="cap">BF16 · ${T.ctx(ctxK(ctx))} · ${T.oneUser}</div>
   <div class="big">${gib(lang, bf16.totalGiB)}</div>
@@ -187,6 +255,8 @@ ${table}
 <h2>${T.h2Holds}</h2>
 <ul class="plain">${fitItems}</ul>
 <p class="note">${T.fitNote(ctxK(ctx))}</p>
+<h2>${T.h2Count(name)}</h2>
+${countTable(lang, m)}
 <h2>${T.h2Users}</h2>
 ${usersBlock}
 <h2>${T.h2FineTune(name)}</h2>
@@ -229,6 +299,7 @@ ${family.length ? `<h2>${T.h2Family(m.family)}</h2>
       { name },
     ],
     body,
+    css: COUNT_CSS,
     ld: {
       "@context": "https://schema.org",
       "@type": "TechArticle",

@@ -21,6 +21,9 @@ export interface SectionText {
 }
 
 export interface ModelPageText {
+  /** The page's first sentence, its answer: the memory at BF16 and INT4, and GPUs
+   *  that hold it ("2× H100 SXM 80GB"), the same ones for both on a small model. */
+  direct(v: { name: string; ctx: string; bf16: string; int4: string; bf16Gpu: string; int4Gpu: string }): string;
   attention: {
     mla(v: { dims: number; ratio: string }): string;
     mqa(v: { heads: number }): string;
@@ -52,8 +55,25 @@ export interface ModelPageText {
   kvCache: string;
   tableNote: string;
   h2Holds: string;
-  noSingleGpu(counts: string): string;
+  /** Follows a colon; the table of counts comes after it. */
+  noSingleGpu: string;
   fitNote(ctx: string): string;
+  h2Count(name: string): string;
+  /** The notes under the table of GPU counts; tp, pp, ep, over and unified only
+   *  where the table has such a cell. */
+  count: {
+    assume(v: { ctx: string; util: number }): string;
+    tp(v: { heads: number; kvHeads: number }): string;
+    pp: string;
+    ep: string;
+    /** ">64" in a cell. */
+    over(limit: number): string;
+    unified: string;
+    apple: string;
+    estimate: string;
+    /** The methodology page's link; it is in English and Turkish only. */
+    method: string;
+  };
   h2Users: string;
   doesNotFit: string;
   usersNote(ctx: string): string;

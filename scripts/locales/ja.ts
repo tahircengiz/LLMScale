@@ -7,6 +7,8 @@ const ja: PageText = {
   join: { sentence: "", list: "、", colon: "：" },
 
   model: {
+    direct: ({ name, ctx, bf16, int4, bf16Gpu, int4Gpu }) =>
+      `${name} に必要な GPU メモリは、${ctx} コンテキスト・1 ユーザーの場合、BF16 で約 ${bf16}（${bf16Gpu} で足りる）、INT4 で約 ${int4}（${int4Gpu} で足りる）です。`,
     attention: {
       mla: ({ dims, ratio }) =>
         `Multi-head Latent Attention（MLA）を採用しています。各層はヘッドごとにキーと値を保持する代わりに、トークンごとに圧縮した ${dims} 次元の潜在ベクトルを 1 つだけキャッシュするため、KV キャッシュは通常の式で求めた値より ${ratio} 小さくなります。`,
@@ -41,9 +43,23 @@ const ja: PageText = {
     tableNote:
       "1 ユーザー・FP16 の KV キャッシュで、GPU 1 基での vLLM のオーバーヘッド（70 GB 未満の GPU 向けのデフォルト設定）を含めた値です。量子化で小さくなるのは重みだけで KV キャッシュは変わらないため、コンテキストが長くなるほど削減効果は小さくなります。",
     h2Holds: "1 基で収まる GPU",
-    noSingleGpu: (counts) => `1 基で収まる GPU はありません。計算ツールが示す、提供に必要な最小構成：${counts}。`,
+    noSingleGpu: "1 基で収まる GPU はありません。必要な数は下の表のとおりです。",
     fitNote: (ctx) =>
       `${ctx} コンテキスト・1 ユーザーの場合で、メモリの小さい GPU から順に並べています。ディスクリート GPU はメモリの 92%（vLLM のデフォルト）、統合メモリのデバイスは GPU が利用できる分を使用可能とし、それぞれのデフォルト設定での vLLM のオーバーヘッドを加えています。`,
+    h2Count: (name) => `${name} に必要な GPU は何基？`,
+    count: {
+      assume: ({ ctx, util }) =>
+        `${ctx} コンテキスト・1 ユーザー・FP16 の KV キャッシュで提供するのに必要な最小の GPU 数です。数の下は、モデルの分割方法と、最も使用量の多い GPU に必要なメモリです。vLLM は各 GPU のメモリの ${util}%（デフォルト）まで使用でき、オーバーヘッドは GPU ごとにかかります。`,
+      tp: ({ heads, kvHeads }) =>
+        `TP n は n 基の GPU によるテンソル並列です。vLLM が受け付けるのは、${heads} 個のアテンション ヘッドを割り切れ、${kvHeads} 個の KV ヘッドにも合う n だけです。`,
+      pp: "PP n は層を n 段のパイプライン ステージに分割する方法で、必要な GPU が少なくなる場合に使います。",
+      ep: "DP n + EP は、エキスパートを分担する n 個のデータ並列グループで動かす方法です。",
+      over: (limit) => `>${limit}：${limit} 基を超える GPU が必要です。`,
+      unified: "✗：収まりません。統合メモリのマシンは 1 台のデバイスとして数えます。",
+      apple: "Apple Silicon は vLLM が動作しないため、表に含めていません。",
+      estimate: "これらの数は推定値です。LLMScale は複数 GPU の構成を実測していないため、余裕を持たせてください。",
+      method: "数値の計算方法と検証方法（英語）",
+    },
     h2Users: "収まるユーザー数",
     doesNotFit: "収まらない",
     usersNote: (ctx) => `GPU 1 基で、各ユーザー ${ctx} コンテキストの場合のユーザー数です。✗：重みだけで埋まり、1 ユーザー分の余地もありません。`,

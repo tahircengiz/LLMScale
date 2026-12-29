@@ -7,6 +7,8 @@ const tr: PageText = {
   join: { sentence: " ", list: ", ", colon: ": " },
 
   model: {
+    direct: ({ name, ctx, bf16, int4, bf16Gpu, int4Gpu }) =>
+      `${name}, ${ctx} context ve tek kullanıcı için BF16'da yaklaşık ${bf16}, INT4'te yaklaşık ${int4} GPU belleği ister; ${bf16Gpu === int4Gpu ? `ikisi için de ${bf16Gpu} yeterlidir` : `BF16 için ${bf16Gpu}, INT4 için ${int4Gpu} yeterlidir`}.`,
     attention: {
       mla: ({ dims, ratio }) =>
         `Multi-head latent attention (MLA) kullanır: her katman, her head için key ve value yerine token başına ${dims} boyutlu tek bir sıkıştırılmış latent saklar; bu da KV cache'ini alışılmış formülün vereceğinden ${ratio} küçük yapar.`,
@@ -40,9 +42,23 @@ const tr: PageText = {
     tableNote:
       "Tek kullanıcı, FP16 KV cache ve 70 GB altı bir kartın varsayılanlarıyla tek GPU'da vLLM'in ek yükü. Quantization ağırlıkları küçültür, KV cache'i değil; bu yüzden context büyüdükçe kazanç daralır.",
     h2Holds: "Onu tek başına taşıyan GPU'lar",
-    noSingleGpu: (counts) => `tek bir GPU'ya sığmaz — hesaplayıcının yerleşimiyle en az: ${counts}.`,
+    noSingleGpu: "tek bir GPU'ya sığmaz; kaç GPU gerektiği aşağıdaki tabloda.",
     fitNote: (ctx) =>
       `${ctx} context ve tek kullanıcı için, en küçük kartlar önce. Ayrık kartlarda vLLM'in varsayılanı olan bellek payı %92, unified bellekli cihazlarda GPU'nun kullanabildiği pay hesaba katılır; her cihaz kendi varsayılanlarıyla vLLM'in ek yükünü taşır.`,
+    h2Count: (name) => `${name} için kaç GPU gerekir?`,
+    count: {
+      assume: ({ ctx, util }) =>
+        `${ctx} context, tek kullanıcı ve FP16 KV cache ile modeli servis eden en az GPU sayısı. Sayının altında modelin nasıl bölündüğü ve en dolu GPU'nun bellek ihtiyacı yazar. vLLM her GPU'nun belleğinden en fazla %${util} kullanır (varsayılanı) ve her GPU kendi ek yükünü taşır.`,
+      tp: ({ heads, kvHeads }) =>
+        `TP n, modeli tensor parallel ile n GPU'ya böler: vLLM yalnız attention head sayısını (${heads}) tam bölen ve key-value head sayısıyla (${kvHeads}) uyumlu bir n kabul eder.`,
+      pp: "PP n, katmanları n pipeline aşamasına böler; daha az GPU yettiğinde kullanılır.",
+      ep: "DP n + EP, expert'leri paylaşan n data-parallel grup çalıştırır.",
+      over: (limit) => `>${limit}: gereken GPU sayısı ${limit} üstünde.`,
+      unified: "✗: sığmaz; unified bellekli makine tek cihaz sayılır.",
+      apple: "Apple Silicon listede yok, çünkü vLLM onda çalışmaz.",
+      estimate: "Bu sayılar tahmindir: LLMScale birden çok GPU'lu bir kurulumu ölçmedi; pay bırakın.",
+      method: "Sayılar nasıl hesaplanıyor ve kontrol ediliyor",
+    },
     h2Users: "Kaç kullanıcı sığar",
     doesNotFit: "sığmaz",
     usersNote: (ctx) => `Kullanıcı başına ${ctx} context ile, tek kartta. ✗: ağırlıklar tek bir kullanıcıya bile yer bırakmıyor.`,

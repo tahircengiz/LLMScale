@@ -7,6 +7,8 @@ const id: PageText = {
   join: { sentence: " ", list: ", ", colon: ": " },
 
   model: {
+    direct: ({ name, ctx, bf16, int4, bf16Gpu, int4Gpu }) =>
+      `${name} membutuhkan sekitar ${bf16} memori GPU pada BF16 dan ${int4} pada INT4 (konteks ${ctx}, satu pengguna); ${bf16Gpu === int4Gpu ? `${bf16Gpu} cukup untuk keduanya` : `${bf16Gpu} cukup pada BF16 dan ${int4Gpu} pada INT4`}.`,
     attention: {
       mla: ({ dims, ratio }) =>
         `Model ini menggunakan multi-head latent attention (MLA): setiap lapisan meng-cache satu vektor laten terkompresi berdimensi ${dims} per token, bukan kunci dan nilai untuk setiap head, sehingga cache KV-nya ${ratio} lebih kecil daripada hasil rumus biasa.`,
@@ -41,9 +43,23 @@ const id: PageText = {
     tableNote:
       "Satu pengguna, cache KV FP16, dan overhead vLLM pada satu GPU dengan nilai default-nya untuk kartu di bawah 70 GB. Kuantisasi memperkecil bobot, bukan cache KV, sehingga penghematannya menyusut seiring bertambahnya konteks.",
     h2Holds: "GPU tunggal mana yang dapat menampungnya",
-    noSingleGpu: (counts) => `tidak ada GPU tunggal yang dapat menampungnya — jumlah GPU paling sedikit untuk menyajikannya, sebagaimana disusun oleh kalkulator: ${counts}.`,
+    noSingleGpu: "tidak ada GPU tunggal yang dapat menampungnya; jumlah yang dibutuhkan ada di tabel di bawah.",
     fitNote: (ctx) =>
       `Pada konteks ${ctx} untuk satu pengguna, kartu terkecil lebih dulu. Kartu diskrit dianggarkan pada 92% memorinya (default vLLM), perangkat memori terpadu pada porsi yang dapat dialamatkan GPU-nya, dan masing-masing membawa overhead vLLM dengan nilai default-nya sendiri.`,
+    h2Count: (name) => `Berapa GPU yang dibutuhkan ${name}?`,
+    count: {
+      assume: ({ ctx, util }) =>
+        `Jumlah GPU paling sedikit untuk menyajikannya pada konteks ${ctx}, satu pengguna, dan cache KV FP16. Di bawah setiap jumlah: cara model dibagi dan memori yang dibutuhkan GPU yang paling penuh. vLLM dapat memakai ${util}% memori tiap GPU (nilai default-nya), dan setiap GPU membawa overhead-nya sendiri.`,
+      tp: ({ heads, kvHeads }) =>
+        `TP n adalah paralelisme tensor pada n GPU: vLLM hanya menerima n yang membagi habis ${heads} head attention dan sesuai dengan ${kvHeads} head KV.`,
+      pp: "PP n membagi lapisan menjadi n tahap pipeline, bila cara itu membutuhkan lebih sedikit GPU.",
+      ep: "DP n + EP menjalankan n grup paralelisme data yang berbagi para ahli (expert).",
+      over: (limit) => `>${limit}: lebih dari ${limit} GPU.`,
+      unified: "✗: tidak muat; mesin memori terpadu dihitung sebagai satu perangkat.",
+      apple: "Apple Silicon tidak tercantum karena vLLM tidak berjalan di sana.",
+      estimate: "Jumlah ini adalah perkiraan: LLMScale belum pernah mengukur konfigurasi multi-GPU, jadi sisakan ruang.",
+      method: "Cara angka-angka ini dihitung dan diperiksa (dalam bahasa Inggris)",
+    },
     h2Users: "Berapa pengguna yang muat",
     doesNotFit: "tidak muat",
     usersNote: (ctx) => `Pengguna dengan konteks ${ctx} masing-masing, pada satu kartu. ✗: bobot tidak menyisakan ruang bahkan untuk satu pengguna.`,

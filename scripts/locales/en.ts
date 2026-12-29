@@ -7,6 +7,8 @@ const en: PageText = {
   join: { sentence: " ", list: ", ", colon: ": " },
 
   model: {
+    direct: ({ name, ctx, bf16, int4, bf16Gpu, int4Gpu }) =>
+      `${name} needs about ${bf16} of GPU memory at BF16 and ${int4} at INT4 (${ctx} context, one user); ${bf16Gpu === int4Gpu ? `${bf16Gpu} is enough for either` : `${bf16Gpu} is enough at BF16 and ${int4Gpu} at INT4`}.`,
     attention: {
       mla: ({ dims, ratio }) =>
         `It uses multi-head latent attention (MLA): each layer caches one compressed ${dims}-dimensional latent per token instead of keys and values for every head, which makes its KV cache ${ratio} smaller than the usual formula would give.`,
@@ -41,9 +43,23 @@ const en: PageText = {
     tableNote:
       "One user, FP16 KV cache and vLLM's overhead on one GPU at its defaults for a card under 70 GB. Quantizing shrinks the weights, not the KV cache, so the saving narrows as the context grows.",
     h2Holds: "Which single GPUs hold it",
-    noSingleGpu: (counts) => `no single GPU holds it — the fewest that serve it, as the calculator lays them out: ${counts}.`,
+    noSingleGpu: "no single GPU holds it; the counts are in the table below.",
     fitNote: (ctx) =>
       `At ${ctx} context for one user, the smallest cards first. A discrete card is budgeted at vLLM's default 92% of its memory, a unified-memory device at the share its GPU can address, and each carries vLLM's overhead at its own defaults.`,
+    h2Count: (name) => `How many GPUs does ${name} need?`,
+    count: {
+      assume: ({ ctx, util }) =>
+        `The fewest GPUs that serve it at ${ctx} context for one user, with an FP16 KV cache. Under each count: how the model is split, and the memory the fullest GPU needs. vLLM may use ${util}% of each GPU's memory (its default), and every GPU carries its own overhead.`,
+      tp: ({ heads, kvHeads }) =>
+        `TP n is tensor parallelism over n GPUs: vLLM only accepts an n that divides the ${heads} attention heads evenly and fits the ${kvHeads} key-value heads.`,
+      pp: "PP n splits the layers into n pipeline stages, where that takes fewer GPUs.",
+      ep: "DP n + EP runs n data-parallel groups that share out the experts.",
+      over: (limit) => `>${limit}: more than ${limit} GPUs.`,
+      unified: "✗: does not fit; a unified-memory machine counts as a single device.",
+      apple: "Apple Silicon is not listed, because vLLM does not run on it.",
+      estimate: "These counts are estimates: LLMScale has not measured a multi-GPU setup, so leave headroom.",
+      method: "How the numbers are calculated and checked",
+    },
     h2Users: "How many users fit",
     doesNotFit: "does not fit",
     usersNote: (ctx) => `Users at ${ctx} context each, on one card. ✗: the weights leave no room for even one.`,

@@ -7,6 +7,8 @@ const zh: PageText = {
   join: { sentence: "", list: "、", colon: "：" },
 
   model: {
+    direct: ({ name, ctx, bf16, int4, bf16Gpu, int4Gpu }) =>
+      `${name} 在 ${ctx} 上下文、单用户的情况下，BF16 约需 ${bf16} 显存，INT4 约需 ${int4}；${bf16Gpu === int4Gpu ? `两种精度都只需 ${bf16Gpu}` : `BF16 用 ${bf16Gpu} 即可，INT4 用 ${int4Gpu} 即可`}。`,
     attention: {
       mla: ({ dims, ratio }) =>
         `它使用多头潜在注意力（MLA）：每一层为每个 token 缓存一个 ${dims} 维的压缩潜在向量，而不是为每个头分别缓存键和值，因此它的 KV 缓存比常规公式算出的小 ${ratio}。`,
@@ -41,9 +43,23 @@ const zh: PageText = {
     tableNote:
       "单用户、FP16 KV 缓存，加上 vLLM 在单个 GPU 上的开销（按 vLLM 对 70 GB 以下显卡的默认设置）。量化缩小的是权重而不是 KV 缓存，因此上下文越长，节省的比例越小。",
     h2Holds: "哪些单个 GPU 能容纳它",
-    noSingleGpu: (counts) => `没有单个 GPU 能容纳它——按计算器的排布，服务它所需的最少数量：${counts}。`,
+    noSingleGpu: "没有单个 GPU 能容纳它；所需数量见下表。",
     fitNote: (ctx) =>
       `按 ${ctx} 上下文、单用户计算，从最小的 GPU 开始排列。独立显卡按 vLLM 默认的 92% 显存计算，统一内存设备按其 GPU 可寻址的份额计算，且每种设备都按各自的默认设置计入 vLLM 开销。`,
+    h2Count: (name) => `${name} 需要多少个 GPU？`,
+    count: {
+      assume: ({ ctx, util }) =>
+        `在 ${ctx} 上下文、单用户、FP16 KV 缓存下，服务该模型所需的最少 GPU 数量。数量下方是模型的切分方式，以及占用最多的 GPU 所需的显存。vLLM 默认最多使用每个 GPU ${util}% 的显存，且每个 GPU 都有自己的一份开销。`,
+      tp: ({ heads, kvHeads }) =>
+        `TP n 表示用张量并行把模型切分到 n 个 GPU 上：vLLM 只接受能整除 ${heads} 个注意力头、并与 ${kvHeads} 个 KV 头相匹配的 n。`,
+      pp: "PP n 表示把各层切分为 n 个流水线阶段，在这样所需 GPU 更少时采用。",
+      ep: "DP n + EP 表示运行 n 个数据并行组，由它们分担各个专家。",
+      over: (limit) => `>${limit}：需要 ${limit} 个以上的 GPU。`,
+      unified: "✗：放不下；统一内存设备按单个设备计算。",
+      apple: "未列出 Apple Silicon，因为 vLLM 不能在其上运行。",
+      estimate: "这些数量是估算值：LLMScale 没有实测过多 GPU 配置，请预留余量。",
+      method: "这些数字如何计算和核对（英文）",
+    },
     h2Users: "能容纳多少用户",
     doesNotFit: "放不下",
     usersNote: (ctx) => `每个用户 ${ctx} 上下文，单个 GPU。✗：除去权重后，连一个用户的空间都不够。`,

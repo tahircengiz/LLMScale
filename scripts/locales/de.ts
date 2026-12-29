@@ -7,6 +7,8 @@ const de: PageText = {
   join: { sentence: " ", list: ", ", colon: ": " },
 
   model: {
+    direct: ({ name, ctx, bf16, int4, bf16Gpu, int4Gpu }) =>
+      `${name} benötigt etwa ${bf16} GPU-Speicher in BF16 und ${int4} in INT4 (${ctx} Kontext, ein Benutzer); ${bf16Gpu === int4Gpu ? `für beide Genauigkeiten genügt ${bf16Gpu}` : `ausreichend sind ${bf16Gpu} in BF16 und ${int4Gpu} in INT4`}.`,
     attention: {
       mla: ({ dims, ratio }) =>
         `Es nutzt Multi-Head Latent Attention (MLA): Jede Schicht legt pro Token nur einen komprimierten, ${dims}-dimensionalen latenten Vektor im Cache ab statt Schlüssel und Werte für jeden Kopf; dadurch ist sein KV-Cache ${ratio} kleiner, als die übliche Formel ergäbe.`,
@@ -41,9 +43,23 @@ const de: PageText = {
     tableNote:
       "Ein Benutzer, KV-Cache in FP16 und vLLM-Overhead auf einer GPU, mit den vLLM-Standardwerten für eine Karte unter 70 GB. Quantisierung verkleinert die Gewichte, nicht den KV-Cache, daher schrumpft die Ersparnis mit wachsendem Kontext.",
     h2Holds: "Welche GPUs es allein fassen",
-    noSingleGpu: (counts) => `keine einzelne GPU fasst es – die Mindestzahl an GPUs für die Bereitstellung, so wie der Rechner sie aufteilt: ${counts}.`,
+    noSingleGpu: "keine einzelne GPU fasst es; wie viele nötig sind, steht in der Tabelle unten.",
     fitNote: (ctx) =>
       `Bei ${ctx} Kontext für einen Benutzer, die kleinsten Karten zuerst. Eine dedizierte Grafikkarte wird mit 92 % ihres Speichers angesetzt (dem vLLM-Standardwert), ein Gerät mit gemeinsamem Arbeitsspeicher mit dem Anteil, den seine GPU adressieren kann; für jedes kommt der vLLM-Overhead mit seinen eigenen Standardwerten hinzu.`,
+    h2Count: (name) => `Wie viele GPUs braucht ${name}?`,
+    count: {
+      assume: ({ ctx, util }) =>
+        `Die Mindestzahl an GPUs für die Bereitstellung bei ${ctx} Kontext, einem Benutzer und KV-Cache in FP16. Unter jeder Zahl: wie das Modell aufgeteilt wird und wie viel Speicher die vollste GPU braucht. vLLM darf ${util} % des Speichers jeder GPU nutzen (sein Standardwert), und jede GPU trägt ihren eigenen Overhead.`,
+      tp: ({ heads, kvHeads }) =>
+        `TP n ist Tensor-Parallelität über n GPUs: vLLM akzeptiert nur ein n, durch das die Zahl der Aufmerksamkeitsköpfe (${heads}) teilbar ist und das zur Zahl der KV-Köpfe (${kvHeads}) passt.`,
+      pp: "PP n teilt die Schichten in n Pipeline-Stufen auf, wo das weniger GPUs erfordert.",
+      ep: "DP n + EP führt n datenparallele Gruppen aus, die sich die Experten teilen.",
+      over: (limit) => `>${limit}: mehr als ${limit} GPUs.`,
+      unified: "✗: passt nicht; ein Gerät mit gemeinsamem Arbeitsspeicher zählt als ein einziges Gerät.",
+      apple: "Apple Silicon ist nicht aufgeführt, weil vLLM darauf nicht läuft.",
+      estimate: "Diese Zahlen sind Schätzungen: LLMScale hat keine Konfiguration mit mehreren GPUs gemessen, also Reserve einplanen.",
+      method: "Wie die Zahlen berechnet und geprüft werden (auf Englisch)",
+    },
     h2Users: "Wie viele Benutzer passen",
     doesNotFit: "passt nicht",
     usersNote: (ctx) => `Benutzer mit je ${ctx} Kontext, auf einer Karte. ✗: Die Gewichte lassen nicht einmal für einen Platz.`,
