@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Methodology &amp; Benchmarks: How LLMScale Sizes VRAM | LLMScale</title>
-<meta name="description" content="How LLMScale calculates LLM VRAM, KV cache and vLLM overhead — validated against 11 real vLLM startups, ZeRO, QLoRA, DeepSeek MLA and 83 Hugging Face repos.">
+<title>How LLMScale calculates VRAM and speed | LLMScale</title>
+<meta name="description" content="The formulas behind LLMScale, compared with 19 vLLM startups, 42 measured decode speeds and published GPU figures, with the misses and the untested parts.">
 <link rel="canonical" href="https://llmscale.app/methodology.html">
 <link rel="alternate" hreflang="en" href="https://llmscale.app/methodology.html">
 <link rel="alternate" hreflang="tr" href="https://llmscale.app/tr/methodology.html">
@@ -16,21 +16,20 @@
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Methodology &amp; Verification: How LLMScale Sizes LLM VRAM">
-<meta property="og:description" content="How LLMScale calculates LLM VRAM, KV cache and vLLM overhead — validated against 11 real vLLM startups, ZeRO, QLoRA, DeepSeek MLA and 83 Hugging Face repos.">
+<meta property="og:title" content="How LLMScale calculates, and how far off it is">
+<meta property="og:description" content="The formulas behind LLMScale, compared with 19 vLLM startups, 42 measured decode speeds and published GPU figures, with the misses and the untested parts.">
 <meta property="og:site_name" content="LLMScale">
 <meta property="og:image" content="https://llmscale.app/og.png">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="tr_TR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Methodology &amp; Verification: How LLMScale Sizes LLM VRAM">
-<meta name="twitter:description" content="How LLMScale calculates LLM VRAM, KV cache and vLLM overhead — validated against 11 real vLLM startups, ZeRO, QLoRA, DeepSeek MLA and 83 Hugging Face repos.">
+<meta name="twitter:title" content="How LLMScale calculates, and how far off it is">
+<meta name="twitter:description" content="The formulas behind LLMScale, compared with 19 vLLM startups, 42 measured decode speeds and published GPU figures, with the misses and the untested parts.">
 <meta name="twitter:image" content="https://llmscale.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="LLMScale: how much VRAM does your LLM actually need? Weights, KV cache and context, measured against the GPU you have.">
 <meta name="twitter:image:alt" content="LLMScale: how much VRAM does your LLM actually need? Weights, KV cache and context, measured against the GPU you have.">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"en","mainEntity":[{"@type":"Question","name":"How accurate is LLMScale compared to real vLLM memory usage?","acceptedAnswer":{"@type":"Answer","text":"Across 11 pinned vLLM 0.31.0 startup logs covering dense, MoE, AWQ, FP8, sliding-window and hybrid Mamba models, LLMScale predicts non-weight/non-KV runtime overhead within 0.13 GiB of vLLM's logged budget, and matches RTX 4070 Ti decode step times within ~8%."}},{"@type":"Question","name":"Why does LLMScale give a much smaller KV cache for DeepSeek-V3 than other VRAM calculators?","acceptedAnswer":{"@type":"Answer","text":"DeepSeek-V3 uses Multi-Head Latent Attention (MLA), caching one compressed latent per layer instead of full K and V heads. At 8k context (FP16), LLMScale computes 0.54 GiB where the standard GQA/MHA formula gives 38.13 GiB — about 71× smaller."}},{"@type":"Question","name":"Where do LLMScale's model architectures and GPU specifications come from?","acceptedAnswer":{"@type":"Answer","text":"Model layouts are read live from each Hugging Face repository's config.json and safetensors metadata (or a bundled database for gated repos), pinned by undefined regression fixtures. GPU memory, bandwidth and dense TFLOPS figures come from vendor datasheets sourced in docs/gpu-specs.md."}},{"@type":"Question","name":"Is LLMScale open source and free to inspect?","acceptedAnswer":{"@type":"Answer","text":"Yes. LLMScale is licensed under GNU AGPL-3.0-only, runs entirely in the browser with no account or backend calculation server, and every formula and verification suite is public on GitHub."}}]}</script>
 <script>try{var m=localStorage.getItem("theme");if(m!=="dark"&&m!=="light"&&m!=="glass")m=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"glass";if(m!=="dark")document.documentElement.classList.add(m)}catch(e){}try{if(localStorage.getItem("ainote")==="off")document.documentElement.classList.add("ainote-off")}catch(e){}</script>
 <script defer src="https://stats.delix.dev/u.js" data-website-id="22ee565e-f235-43fe-bd5e-3b693cbf86ca" data-domains="llmscale.app"></script>
 <style>:root{color-scheme:dark;--ink-950:#0e1013;--ink-900:#16181d;--ink-850:#1d2026;--ink-800:#262a31;--ink-700:#353a44;--c-white:#fff;--fg:#e4e7ec;--slate-300:#c1c6cf;--slate-400:#a1a7b2;--slate-500:#8a919d;--brand-400:#7eaaff;--brand-500:#4d8bff;--brand-600:#1f63e6;--accent-400:#29c48a;--accent-500:#3dc28c;--bad-c:#f26b6b;--onbrand:#fff;--bg:var(--ink-950);--card:var(--ink-900);--inset:var(--ink-850);--line:color-mix(in oklab,var(--c-white) 10%,transparent);--text:var(--fg);--muted:var(--slate-300);--faint:var(--slate-400);--brand:var(--brand-400);--button:var(--brand-600);--good:var(--accent-400);--bad:var(--bad-c)}
@@ -178,9 +177,17 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 pre{background:var(--inset);border:1px solid var(--line);border-radius:.6rem;padding:.75rem 1rem;overflow-x:auto;margin:0 0 .9rem;line-height:1.55}
 pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
-@media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
+@media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}
+.guide h3{font-size:1rem;margin:1.5rem 0 .5rem}
+.guide .answer ul.plain{margin:.5rem 0 0;color:var(--muted);font-size:.9375rem}
+.guide .answer ul.plain strong{color:var(--fg)}
+.guide td>code{display:block;min-width:17rem;white-space:normal;background:none;padding:0;line-height:1.6}
+.guide th small{display:block;color:var(--faint);font-size:.75rem;font-weight:400}
+.guide tbody th{white-space:normal;overflow-wrap:anywhere;min-width:8.5rem}
+.guide .note{margin-top:.6rem}
+.guide .scroll+ul.plain{margin-top:1rem}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://llmscale.app/"},{"@type":"ListItem","position":2,"name":"Methodology","item":"https://llmscale.app/methodology.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Methodology & Verification: How LLMScale Sizes LLM VRAM","description":"How LLMScale calculates LLM VRAM, KV cache and vLLM overhead — validated against 11 real vLLM startups, ZeRO, QLoRA, DeepSeek MLA and 83 Hugging Face repos.","inLanguage":"en","url":"https://llmscale.app/methodology.html","mainEntityOfPage":"https://llmscale.app/methodology.html","image":{"@type":"ImageObject","url":"https://llmscale.app/og.png","width":1200,"height":630},"citation":["https://arxiv.org/abs/1910.02054","https://arxiv.org/abs/2305.14314","https://arxiv.org/abs/2405.04434","https://github.com/tahircengiz/LLMScale/blob/main/docs/gpu-specs.md","https://github.com/tahircengiz/LLMScale/blob/main/scripts/test-vllmlog.ts"],"isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://llmscale.app/"},"publisher":{"@type":"Organization","name":"LLMScale","url":"https://llmscale.app/","sameAs":["https://github.com/tahircengiz/LLMScale","https://huggingface.co/spaces/tacengiz/llmscale-vram-calculator"],"logo":{"@type":"ImageObject","url":"https://llmscale.app/apple-touch-icon.png","width":180,"height":180}},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz","sameAs":["https://github.com/tahircengiz","https://tr.linkedin.com/in/tahircengiz"]},"dateModified":"2026-12-28T22:58:07+03:00"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How LLMScale calculates, and how far off it is","description":"The formulas behind LLMScale, compared with 19 vLLM startups, 42 measured decode speeds and published GPU figures, with the misses and the untested parts.","inLanguage":"en","url":"https://llmscale.app/methodology.html","mainEntityOfPage":"https://llmscale.app/methodology.html","image":{"@type":"ImageObject","url":"https://llmscale.app/og.png","width":1200,"height":630},"isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://llmscale.app/"},"publisher":{"@type":"Organization","name":"LLMScale","url":"https://llmscale.app/","sameAs":["https://github.com/tahircengiz/LLMScale","https://huggingface.co/spaces/tacengiz/LLMScale-VRAM-Calculator"],"logo":{"@type":"ImageObject","url":"https://llmscale.app/apple-touch-icon.png","width":180,"height":180}},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz","sameAs":["https://github.com/tahircengiz","https://tr.linkedin.com/in/tahircengiz"]},"dateModified":"2026-12-29T00:02:24+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="AI notice"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>Data, calculations and translations on this site are AI-assisted and may contain errors. Please check a second source before important decisions. <a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(en)%3A%20%2Fmethodology.html" rel="noreferrer">Suggest a correction</a></p><button type="button" aria-label="Dismiss notice"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>
@@ -188,7 +195,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="hrow"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28"><b>LLMScale</b><span class="badge">live Hugging Face data</span></a>
 <div class="ctrls"><div class="seg" role="group" aria-label="Theme"><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="glass" aria-pressed="false">Glass</button></div><div class="lmenu"><div class="seg"><button type="button" class="ltrig" aria-expanded="false" aria-controls="lang-menu" aria-label="Language: English"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.25"/><path d="M1.75 8h12.5M8 1.75c1.7 1.75 2.55 3.83 2.55 6.25S9.7 12.5 8 14.25M8 1.75C6.3 3.5 5.45 5.58 5.45 8S6.3 12.5 8 14.25"/></svg><span>English</span><svg class="chev" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button></div><div class="lpanel" id="lang-menu"><ul><li><a href="/methodology.html" hreflang="en" lang="en" dir="ltr" data-lang="en" aria-current="page"><span>English</span><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></a></li><li><a href="/tr/methodology.html" hreflang="tr" lang="tr" dir="ltr" data-lang="tr"><span>Türkçe</span></a></li></ul></div></div></div></div>
 <nav class="pnav" aria-label="LLMScale"><div class="navpill">
-<div class="mbar"><span class="tab on">Methodology &amp; Verification: How LLMScale Sizes LLM VRAM</span><button type="button" class="tab" aria-controls="site-nav" aria-expanded="false">Menu<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button></div>
+<div class="mbar"><span class="tab on">Methodology</span><button type="button" class="tab" aria-controls="site-nav" aria-expanded="false">Menu<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button></div>
 <div class="menus"><a class="tab" href="/">VRAM Sizing</a><span class="sep" aria-hidden="true"></span><div class="menu"><button type="button" class="tab trig" aria-expanded="false" aria-controls="nm-model">Model<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button><div class="panel" id="nm-model"><div class="pin"><div><div class="sec"><a href="/fit.html" data-more="Pick a model and a task — chat, code, RAG, agents, reasoning, vision or embeddings — and see, criterion by criterion, how well the model's declared capabilities match the task. It evaluates tuning, modality, size and context, not answer quality."><b>Task Fit</b><span>Is this model right for the job?</span></a><a href="/compare.html" data-more="Two to four models in columns: parameters, experts, context, licence and base model, the precision the weights ship in, KV cache per token, memory for 8k tokens and one user, and fit per task."><b>Model Compare</b><span>Two to four models side by side</span></a><a href="/anatomy.html" data-more="A visual X-ray of one model: how its parameters split between embeddings, attention and the feed-forward or experts, what it weighs at each precision, how its attention heads share memory and how the KV cache grows."><b>Model Anatomy</b><span>Where its parameters and memory go</span></a><a href="/config.html" data-more="Every field in a model's config.json explained in plain language, including what it determines — size, context, KV cache per token, attention layout, experts and precision. Each answer points to the lines it came from."><b>Config Decoder</b><span>Its config.json in plain language</span></a><a href="/decode.html" data-more="Type a model name and see what each part means — size, active parameters, tuning, quantization, packaging — colour-coded and explained."><b>Name Decoder</b><span>What 70B, A3B, AWQ or FP8 mean in a model name</span></a></div><div class="sec"><a href="/train.html" data-more="GPU memory for LoRA, QLoRA or a full fine-tune: weights, gradients, optimizer state and activations, with the cards that fit. Checked against the ZeRO and QLoRA papers."><b>Fine-tune</b><span>Memory for LoRA, QLoRA and full fine-tuning</span></a></div></div><div class="peek"><p class="cap">What you'll find</p><strong>Task Fit</strong><p class="t">Pick a model and a task — chat, code, RAG, agents, reasoning, vision or embeddings — and see, criterion by criterion, how well the model's declared capabilities match the task. It evaluates tuning, modality, size and context, not answer quality.</p></div></div></div></div><div class="menu"><button type="button" class="tab trig" aria-expanded="false" aria-controls="nm-serve">Serve<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button><div class="panel" id="nm-serve"><div class="pin"><div><div class="sec"><a href="/serving.html" data-more="What a repository's files say about serving it: the chat template and its parsers, sampling defaults and stop tokens, quantization read from the tensor names, MTP layers, and the vLLM and SGLang flags they call for."><b>Serving Brief</b><span>What its files say about serving it</span></a><a href="/vllm.html" data-more="Pick a model, GPUs, context, a priority and a task, and get a vllm serve command with a reason for every flag, plus the same flags as Kubernetes args."><b>vLLM Params</b><span>A tuned vllm serve command</span></a><a href="/plan.html" data-more="From requests per second, prompt and reply lengths and latency targets: the replica count, tensor-parallel size and total GPUs, and what limits each replica."><b>Capacity Plan</b><span>How many GPUs your load takes</span></a><a href="/gpu-compare.html" data-more="Two to four GPUs in columns, as their datasheets have them: architecture, cores, memory with its type and bandwidth, dense BF16, FP8 and FP4 throughput, power, form factor, the link between two of them, MIG and the engine that serves models on it."><b>GPU Compare</b><span>Two to four GPUs' datasheets side by side</span></a></div></div><div class="peek"><p class="cap">What you'll find</p><strong>Serving Brief</strong><p class="t">What a repository's files say about serving it: the chat template and its parsers, sampling defaults and stop tokens, quantization read from the tensor names, MTP layers, and the vLLM and SGLang flags they call for.</p></div></div></div></div><div class="menu"><button type="button" class="tab trig" aria-expanded="false" aria-controls="nm-learn">Learn<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button><div class="panel" id="nm-learn"><div class="pin"><div><div class="sec"><a href="/learn.html" data-more="Six interactive labs powered by LLMScale's sizing and speed engine: tokens and embeddings, causal attention and GQA/MLA KV cache, MoE batch routing, prefill vs decode roofline, softmax sampling, and quantization fit."><b>LLM 101</b><span>Interactive LLM inference lab with real numbers</span></a><a href="/feed/" data-more="Short, sourced posts on new models, serving engines and hardware; a post about a model shows what it takes to run it. Drafted with AI and published after review."><b>Feed</b><span>New models, engines and hardware</span></a></div><div class="sec"><p class="cap">Guides</p><a href="/models/" data-more="A page per popular model: its memory by precision and context, the single GPUs that hold it, how many users fit, and what fine-tuning it takes."><b>VRAM requirements by model</b></a><a href="/gpus/" data-more="A page per commonly searched GPU, from consumer cards to data-center and unified-memory devices: which LLMs fit on it, at what precision and context."><b>Which LLMs fit on which GPU</b></a><a href="/concepts/" data-more="Six short guides — KV cache, attention (GQA, MQA, MLA), quantization, prefill vs decode, MoE, and LoRA/QLoRA — with the formulas the engine uses."><b>How LLM memory works</b></a></div></div><div class="peek"><p class="cap">What you'll find</p><strong>LLM 101</strong><p class="t">Six interactive labs powered by LLMScale's sizing and speed engine: tokens and embeddings, causal attention and GQA/MLA KV cache, MoE batch routing, prefill vs decode roofline, softmax sampling, and quantization fit.</p></div></div></div></div></div>
 <div id="site-nav"><div class="grp"><div class="row"><a class="tab" href="/">VRAM Sizing</a></div></div><div class="grp"><p class="cap">Model</p><div class="row"><a class="tab" href="/fit.html">Task Fit</a><a class="tab" href="/compare.html">Model Compare</a><a class="tab" href="/anatomy.html">Model Anatomy</a><a class="tab" href="/config.html">Config Decoder</a><a class="tab" href="/decode.html">Name Decoder</a><a class="tab" href="/train.html">Fine-tune</a></div></div><div class="grp"><p class="cap">Serve</p><div class="row"><a class="tab" href="/serving.html">Serving Brief</a><a class="tab" href="/vllm.html">vLLM Params</a><a class="tab" href="/plan.html">Capacity Plan</a><a class="tab" href="/gpu-compare.html">GPU Compare</a></div></div><div class="grp"><p class="cap">Learn</p><div class="row"><a class="tab" href="/learn.html">LLM 101</a><a class="tab" href="/feed/">Feed</a><a class="tab" href="/models/">VRAM requirements by model</a><a class="tab" href="/gpus/">Which LLMs fit on which GPU</a><a class="tab" href="/concepts/">How LLM memory works</a></div></div></div>
 </div></nav>
@@ -196,59 +203,157 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <main class="fmain">
 <div class="guide card">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">LLMScale</a> › Methodology</nav>
-<h1>Methodology &amp; Verification: How LLMScale Sizes LLM VRAM</h1>
-<p class="lede">LLMScale computes GPU memory directly from each model's real architecture (config.json and tensor metadata) rather than the naive params × 2 rule. Every core formula is pinned by automated tests against published papers, undefined real Hugging Face repositories, and 11 measured vLLM 0.31.0 startups.</p>
+<h1>How LLMScale calculates, and how far off it is</h1>
+<p class="lede">LLMScale estimates how much GPU memory a language model needs and how fast it will answer. This page gives the formulas, compares them with real vLLM runs and published figures, and lists what has not been tested. The misses are shown with the hits.</p>
 <div class="answer">
-  <div class="cap">Verified against real vLLM 0.31.0 startups</div>
-  <div class="big">≤ 0.13 GiB max overhead error</div>
-  <p>Across 11 real vLLM 0.31.0 runs on an RTX 4070 Ti (dense, MoE, AWQ, FP8, sliding-window and hybrid Mamba models), LLMScale's runtime overhead model lands within 0.13 GiB of vLLM's logged memory budget.</p>
-  <ul class="links">
-    <li><a class="primary" href="/">Open the VRAM calculator</a></li>
-    <li><a href="/models/">All model guides</a></li>
-    <li><a href="/gpus/">All GPU guides</a></li>
-    <li><a href="https://github.com/tahircengiz/LLMScale" rel="noreferrer">Source code & tests (GitHub)</a></li>
-  </ul>
-</div>
-<h2>Why params × 2 fails on modern LLMs</h2>
-<p>Simple calculators multiply parameter count by precision bytes and add a textbook MHA/GQA KV cache. On current open-weight architectures, that misses reality by 2× to 25×:</p>
-<div class="scroll"><table>
-<thead><tr><th scope="col">Architecture</th><th scope="col">Example model</th><th scope="col">Naive formula</th><th scope="col">LLMScale (actual)</th><th scope="col">Why it differs</th></tr></thead>
-<tbody><tr><th scope="row">MLA (Multi-Head Latent Attention)</th><td><a href="/models/deepseek-v3.html">DeepSeek V3</a></td><td>38.13 GiB (8k KV)</td><td><strong>549 MiB</strong> (71.1×↓)</td><td>Caches one compressed latent per layer instead of full K/V heads.</td></tr><tr><th scope="row">Hybrid linear attention</th><td><a href="/models/qwen3.8-27b.html">Qwen3.8 27B</a></td><td>8.00 GiB (32k KV)</td><td><strong>2.14 GiB</strong></td><td>Only full-attention layers grow KV; linear layers hold fixed per-seq state.</td></tr><tr><th scope="row">Sliding-window attention</th><td><a href="/models/gemma-4-31b.html">Gemma 4 31B IT</a></td><td>15.00 GiB (32k KV)</td><td><strong>3.28 GiB</strong></td><td>Sliding layers cap KV cache at the window length past long contexts.</td></tr><tr><th scope="row">MoE (Mixture of Experts)</th><td><a href="/models/qwen3-30b-a3b.html">Qwen3 30B A3B</a></td><td>Mistaken for 3.3B active</td><td><strong>56.87 GiB</strong> (BF16)</td><td>All 30.53B params stay in VRAM; decode reads 3.30B active.</td></tr></tbody>
-</table></div>
-<h2>11 real vLLM 0.31.0 startups (measured vs predicted)</h2>
-<p>Every row below is parsed directly from pinned vLLM 0.31.0 startup logs (RTX 4070 Ti, 11.99 GiB, --gpu-memory-utilization 0.85) in <a href="https://github.com/tahircengiz/LLMScale/blob/main/scripts/test-vllmlog.ts" rel="noreferrer">scripts/test-vllmlog.ts</a> and compared against <code>overheadPerGpu()</code> at build time.</p>
-<div class="scroll"><table>
-<thead><tr><th scope="col">Model & serve batch</th><th scope="col">Batch / seqs</th><th scope="col">vLLM measured</th><th scope="col">LLMScale predicted</th><th scope="col">Delta</th></tr></thead>
-<tbody><tr><th scope="row">Qwen3-0.6B (BF16)</th><td>2,048 / 256</td><td>922 MiB</td><td>911 MiB</td><td>−0.01 GiB</td></tr><tr><th scope="row">Qwen3-4B (BF16)</th><td>2,048 / 256</td><td>1.39 GiB</td><td>1.45 GiB</td><td>+0.06 GiB</td></tr><tr><th scope="row">Qwen3-4B (BF16, 16k batch)</th><td>16,384 / 256</td><td>1.83 GiB</td><td>1.91 GiB</td><td>+0.08 GiB</td></tr><tr><th scope="row">Qwen2.5-7B-Instruct-AWQ</th><td>2,048 / 256</td><td>1.75 GiB</td><td>1.75 GiB</td><td>+0.00 GiB</td></tr><tr><th scope="row">Qwen3-8B-FP8-dynamic</th><td>2,048 / 256</td><td>1.94 GiB</td><td>1.99 GiB</td><td>+0.05 GiB</td></tr><tr><th scope="row">Gemma 3 1B IT (sliding)</th><td>2,048 / 256</td><td>1.24 GiB</td><td>1.27 GiB</td><td>+0.03 GiB</td></tr><tr><th scope="row">Granite 4.0-H Micro (Mamba)</th><td>2,048 / 256</td><td>1.04 GiB</td><td>1.03 GiB</td><td>−0.01 GiB</td></tr><tr><th scope="row">Qwen3-0.6B (8k / 1024 seqs)</th><td>8,192 / 1,024</td><td>1.45 GiB</td><td>1.32 GiB</td><td>−0.13 GiB</td></tr><tr><th scope="row">Qwen3-4B (8k / 1024 seqs)</th><td>8,192 / 1,024</td><td>2.01 GiB</td><td>1.88 GiB</td><td>−0.13 GiB</td></tr><tr><th scope="row">Gemma 3 1B IT (8k / 1024 seqs)</th><td>8,192 / 1,024</td><td>2.13 GiB</td><td>2.02 GiB</td><td>−0.11 GiB</td></tr><tr><th scope="row">Qwen3-4B (8k / 16 seqs)</th><td>8,192 / 16</td><td>993 MiB</td><td>999 MiB</td><td>+0.01 GiB</td></tr></tbody>
-</table></div>
-<h2>Published papers & model-card anchors</h2>
-<p>Every number in the table below is recomputed by the engine during this build and guarded by permanent CI tests:</p>
-<div class="scroll"><table>
-<thead><tr><th scope="col">Verification target</th><th scope="col">Published reference</th><th scope="col">LLMScale output</th><th scope="col">Source & test</th></tr></thead>
-<tbody><tr><th scope="row">Mixed-precision Adam (ZeRO)</th><td>16 bytes / param (2Ψ+2Ψ+12Ψ)</td><td><strong>16.0 B/param</strong></td><td><a href="https://arxiv.org/abs/1910.02054" rel="noreferrer">arXiv:1910.02054</a> · <a href="https://github.com/tahircengiz/LLMScale/blob/main/scripts/test-train.ts" rel="noreferrer">test-train.ts</a></td></tr><tr><th scope="row">QLoRA 65B on one 48 GB GPU</th><td>< 45.2 GiB (single RTX A6000)</td><td><strong>44.78 GiB</strong></td><td><a href="https://arxiv.org/abs/2305.14314" rel="noreferrer">arXiv:2305.14314</a> · <a href="https://github.com/tahircengiz/LLMScale/blob/main/scripts/test-train.ts" rel="noreferrer">test-train.ts</a></td></tr><tr><th scope="row">DeepSeek-V2 / V3 MLA KV cache</th><td>(d_c + d_h^R)·l per token (~25× smaller)</td><td><strong>68.6 KiB/tok (549 MiB @ 8k)</strong></td><td><a href="https://arxiv.org/abs/2405.04434" rel="noreferrer">arXiv:2405.04434</a> · <a href="https://github.com/tahircengiz/LLMScale/blob/main/scripts/test-mla.ts" rel="noreferrer">test-mla.ts</a></td></tr><tr><th scope="row">gpt-oss-120b on one 80 GB GPU</th><td>≤ 72.82 GiB (H100 80GB @ 92%)</td><td><strong>64.48 GiB (INT4 · 8k)</strong></td><td><a href="https://huggingface.co/openai/gpt-oss-120b" rel="noreferrer">Model card</a> · <a href="https://github.com/tahircengiz/LLMScale/blob/main/scripts/test-invariants.ts" rel="noreferrer">test-invariants.ts</a></td></tr><tr><th scope="row">Real Hugging Face repo regression</th><td>undefined pinned repos (arch, KV, weights)</td><td><strong>undefined/undefined pass</strong></td><td><a href="https://github.com/tahircengiz/LLMScale/blob/main/scripts/test-regression.ts" rel="noreferrer">test-regression.ts</a></td></tr></tbody>
-</table></div>
-<h2>Core formulas in one place</h2>
-<ul class="plain"><li><strong>Weights:</strong> shipped file size when published quantized; otherwise <code>params × bytes/param</code> (BF16 2, FP8/INT8 1, INT4 ~4.25 bits with embedding &amp; lm_head in 16-bit).</li><li><strong>KV cache (GQA/MHA):</strong> <code>2 × layers × kv_heads × head_dim × bytes × context × concurrency</code>.</li><li><strong>KV cache (DeepSeek MLA):</strong> <code>layers × (kv_lora_rank + qk_rope_head_dim) × bytes × context × concurrency</code>.</li><li><strong>Sliding-window &amp; Hybrid:</strong> sliding layers reserve <code>min(window − 1 + 2 × batched_tokens, context)</code>; Mamba/linear layers reserve two fixed state blocks per sequence.</li><li><strong>vLLM overhead per GPU:</strong> <code>0.15 GiB + 4 B × max_num_seqs × vocab + max(8 B × batched_tokens × ffn, 2 B × vocab × hidden) ÷ TP + CUDA graphs</code>.</li></ul>
-<h2>Explicit scope and limitations</h2>
-<ul class="plain"><li>Serving engine model: overhead, CUDA graph budgets and default 92% memory utilization follow vLLM 0.31.0. llama.cpp, SGLang, TensorRT-LLM and TGI have different buffer and KV-block policies.</li><li>Single-request latency: time-to-first-token (TTFT) and decode curves model compute and memory bandwidth (RTX 4070 Ti decode within ~8% of vLLM 0.31.0; GeForce efficiency 0.9, other cards estimated at 0.6) without modelling bursty queueing.</li><li>Unified memory: Apple Silicon (75%, or two-thirds under 36 GB), AMD Strix Halo (96/128 GB) and NVIDIA DGX Spark (120/128 GB) are budgeted at default GPU-addressable shares rather than total system RAM.</li><li>Planning figures, not guarantees: kernel versions, paged-attention fragmentation, speculative decoding draft models and multimodal vision buffers still move real-world memory.</li></ul>
-<h2>Frequently asked questions</h2>
-<h3>How accurate is LLMScale compared to real vLLM memory usage?</h3>
-<p>Across 11 pinned vLLM 0.31.0 startup logs covering dense, MoE, AWQ, FP8, sliding-window and hybrid Mamba models, LLMScale predicts non-weight/non-KV runtime overhead within 0.13 GiB of vLLM's logged budget, and matches RTX 4070 Ti decode step times within ~8%.</p>
-<h3>Why does LLMScale give a much smaller KV cache for DeepSeek-V3 than other VRAM calculators?</h3>
-<p>DeepSeek-V3 uses Multi-Head Latent Attention (MLA), caching one compressed latent per layer instead of full K and V heads. At 8k context (FP16), LLMScale computes 0.54 GiB where the standard GQA/MHA formula gives 38.13 GiB — about 71× smaller.</p>
-<h3>Where do LLMScale's model architectures and GPU specifications come from?</h3>
-<p>Model layouts are read live from each Hugging Face repository's config.json and safetensors metadata (or a bundled database for gated repos), pinned by undefined regression fixtures. GPU memory, bandwidth and dense TFLOPS figures come from vendor datasheets sourced in docs/gpu-specs.md.</p>
-<h3>Is LLMScale open source and free to inspect?</h3>
-<p>Yes. LLMScale is licensed under GNU AGPL-3.0-only, runs entirely in the browser with no account or backend calculation server, and every formula and verification suite is public on GitHub.</p>
-<h2>Explore the tools & source</h2>
-<ul class="links">
-  <li><a class="primary" href="/">Open the VRAM calculator</a></li>
-  <li><a href="/concepts/kv-cache.html">KV cache</a></li>
-  <li><a href="/concepts/gqa-mqa-mla.html">GQA, MQA &amp; MLA</a></li>
-  <li><a href="/concepts/quantization.html">Quantization</a></li>
-  <li><a href="https://github.com/tahircengiz/LLMScale/blob/main/docs/gpu-specs.md" rel="noreferrer">Sourced GPU datasheets</a></li>
-  <li><a href="https://github.com/tahircengiz/LLMScale" rel="noreferrer">Source code & tests (GitHub)</a></li>
+<p class="cap">In short</p>
+<ul class="plain">
+<li><strong>Memory:</strong> in 19 vLLM startups on one RTX 4070 Ti 12 GB, the overhead estimate landed within 0.24 GiB of what vLLM used, and the weights within 7%.</li>
+<li><strong>Speed on that card:</strong> 39 of 42 decode measurements were within 10%. The furthest, a Mixture-of-Experts model, was 21% off.</li>
+<li><strong>Speed elsewhere:</strong> of 12 published figures the engine was not fitted to, 7 are within 15% and the worst is 44% off.</li>
+<li><strong>Not tested by us:</strong> datacenter GPUs, several GPUs at once, and engines other than vLLM.</li>
 </ul>
+</div>
+
+<h2>The formulas</h2>
+<p>Everything is computed from the model's own <code>config.json</code> and the GPU's published memory, bandwidth and tensor throughput.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Part</th><th scope="col">Formula</th></tr></thead>
+<tbody><tr><th scope="row">Weights</th><td><code>params × bytes</code></td></tr>
+<tr><th scope="row">KV cache</th><td><code>2 × layers × kv_heads × head_dim × bytes × context × requests</code></td></tr>
+<tr><th scope="row">KV cache, MLA models</th><td><code>layers × (kv_lora_rank + qk_rope_head_dim) × bytes × context × requests</code></td></tr>
+<tr><th scope="row">One decode step</th><td><code>max(weights ÷ (bandwidth × 0.92) + kv ÷ (bandwidth × 0.75), FLOPs ÷ (TFLOPS × e)) + layers × 0.065 ms</code></td></tr>
+<tr><th scope="row">Time to first token</th><td><code>max(prompt FLOPs ÷ (TFLOPS × e), weights ÷ (bandwidth × 0.92)) + layers × 0.065 ms + 6 ms</code></td></tr></tbody>
+</table></div>
+<ul class="plain">
+<li><strong>Weights.</strong> A checkpoint that ships quantized is sized by its own files. Otherwise BF16 is 2 bytes a parameter, FP8 is 1, and INT4 is 4.25 bits with its scales, with the embedding and output layer kept at 16 bits. See <a href="/concepts/quantization.html">quantization</a>.</li>
+<li><strong>KV cache.</strong> It is counted layer by layer: sliding-window layers stop at their window, and Mamba or linear-attention layers hold a fixed state. vLLM's own padding is included. See <a href="/concepts/kv-cache.html">the KV cache</a> and <a href="/concepts/gqa-mqa-mla.html">GQA, MQA and MLA</a>.</li>
+<li><strong>Overhead.</strong> Each GPU pays for three things: a runtime part (0.15 GiB plus 4 bytes per sequence per vocabulary entry), the peak of vLLM's profiling pass (for many models 8 bytes per batched token per unit of feed-forward width) and the CUDA graphs. A vision encoder adds 24 bytes per patch per unit of its width. Splitting a model across GPUs adds 0.5 GiB on each.</li>
+<li><strong>Memory budget.</strong> A graphics card is filled to 92%, vLLM's default. A machine with unified memory is limited to the share its GPU can address.</li>
+<li><strong>Decode.</strong> Each step reads the active weights and the KV cache from memory, so bandwidth usually sets the pace. Across GPUs, every layer adds two all-reduces of 0.014 ms on NVLink, and more over PCIe. See <a href="/concepts/prefill-vs-decode.html">prefill and decode</a>.</li>
+<li><strong>The share <code>e</code>.</strong> This is how much of the rated tensor throughput is reached: 90% on GeForce cards, measured, and 60% on most others, an estimate.</li>
+</ul>
+
+<h2>Memory: estimate against vLLM</h2>
+<p>We started vLLM (version 0.31.0) 19 times on an RTX 4070 Ti 12 GB in October 2026 and read the startup logs. Each cell shows the estimate first, then vLLM's figure, in GiB.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Model</th><th scope="col">Weights</th><th scope="col">Overhead</th><th scope="col">Overhead difference</th><th scope="col">Batch tokens / sequences</th></tr></thead>
+<tbody><tr><th scope="row">Qwen3-0.6B<small>BF16</small></th><td>1.11 / 1.12</td><td>0.89 / 0.90</td><td>−0.01</td><td>2,048 / 256</td></tr>
+<tr><th scope="row">Qwen3-0.6B<small>BF16</small></th><td>1.11 / 1.12</td><td>1.32 / 1.45</td><td>−0.13</td><td>8,192 / 1,024</td></tr>
+<tr><th scope="row">Qwen3-4B<small>BF16</small></th><td>7.49 / 7.56</td><td>1.45 / 1.39</td><td>+0.06</td><td>2,048 / 256</td></tr>
+<tr><th scope="row">Qwen3-4B<small>BF16</small></th><td>7.49 / 7.56</td><td>1.91 / 1.83</td><td>+0.08</td><td>16,384 / 256</td></tr>
+<tr><th scope="row">Qwen3-4B<small>BF16</small></th><td>7.49 / 7.56</td><td>1.88 / 2.01</td><td>−0.13</td><td>8,192 / 1,024</td></tr>
+<tr><th scope="row">Qwen3-4B<small>BF16</small></th><td>7.49 / 7.56</td><td>0.98 / 0.97</td><td>+0.01</td><td>8,192 / 16</td></tr>
+<tr><th scope="row">Qwen2.5-7B-Instruct-AWQ<small>INT4</small></th><td>5.19 / 5.29</td><td>1.75 / 1.75</td><td>0.00</td><td>2,048 / 256</td></tr>
+<tr><th scope="row">Qwen3-8B-FP8-dynamic<small>FP8</small></th><td>8.79 / 8.80</td><td>1.99 / 1.94</td><td>+0.05</td><td>2,048 / 256</td></tr>
+<tr><th scope="row">gemma-3-1b-it<small>BF16</small></th><td>1.86 / 1.96</td><td>1.27 / 1.24</td><td>+0.03</td><td>2,048 / 256</td></tr>
+<tr><th scope="row">gemma-3-1b-it<small>BF16</small></th><td>1.86 / 1.96</td><td>2.02 / 2.13</td><td>−0.11</td><td>8,192 / 1,024</td></tr>
+<tr><th scope="row">granite-4.0-h-micro<small>BF16</small></th><td>5.94 / 5.97</td><td>1.03 / 1.04</td><td>−0.01</td><td>2,048 / 256</td></tr>
+<tr><th scope="row">Qwen3-1.7B<small>BF16</small></th><td>3.20 / 3.22</td><td>1.23 / 1.22</td><td>+0.01</td><td>2,048 / 256</td></tr>
+<tr><th scope="row">granite-3.1-1b-a400m-instruct<small>BF16</small></th><td>2.49 / 2.50</td><td>0.67 / 0.55</td><td>+0.12</td><td>2,048 / 256</td></tr>
+<tr><th scope="row">granite-3.1-3b-a800m-instruct<small>BF16</small></th><td>6.14 / 6.17</td><td>0.78 / 0.74</td><td>+0.04</td><td>2,048 / 256</td></tr>
+<tr><th scope="row">Qwen1.5-MoE-A2.7B-Chat-GPTQ-Int4<small>INT4</small></th><td>7.84 / 7.91</td><td>1.31 / 1.44</td><td>−0.13</td><td>2,048 / 256</td></tr>
+<tr><th scope="row">Qwen2.5-VL-3B-Instruct<small>BF16</small></th><td>6.99 / 7.16</td><td>2.73 / 2.97</td><td>−0.24</td><td>2,048 / 256</td></tr>
+<tr><th scope="row">Qwen2.5-VL-3B-Instruct<small>BF16 · vision profiling off</small></th><td>6.99 / 7.16</td><td>0.85 / 1.00</td><td>−0.15</td><td>2,048 / 256</td></tr>
+<tr><th scope="row">gemma-3-4b-it<small>BF16</small></th><td>8.01 / 8.61</td><td>1.82 / 1.67</td><td>+0.15</td><td>2,048 / 256</td></tr>
+<tr><th scope="row">gemma-3-4b-it<small>BF16 · vision profiling off</small></th><td>8.01 / 8.61</td><td>0.97 / 0.97</td><td>0.00</td><td>2,048 / 256</td></tr></tbody>
+</table></div>
+<p class="note">Estimate / vLLM. Batch tokens and sequences are <code>max_num_batched_tokens</code> and <code>max_num_seqs</code>.</p>
+<p>The largest miss on weights is Gemma 3 4B, where vLLM loaded more than we count. In the 15 startups whose log states how many full-length requests fit, dividing vLLM's own cache space by our KV size gave the same number to within 0.4%.</p>
+
+<h2>Speed: estimate against vLLM</h2>
+<p>On the same card we timed 7 models through <code>vllm serve</code>. Decode is the time between tokens in milliseconds, with 128-token prompts and 129 generated tokens, for one request and for the most we ran at once. The last two columns give the largest miss over every load we measured. A plus sign means the estimate was too slow, a minus sign too fast.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Model</th><th scope="col">1 request, ms</th><th scope="col">Most requests, ms</th><th scope="col">Decode miss</th><th scope="col">First-token miss</th></tr></thead>
+<tbody><tr><th scope="row">Qwen3-0.6B<small>BF16</small></th><td>4.4 / 4.3</td><td>8.1 / 8.2 <small>× 64</small></td><td>+4%</td><td>−19%</td></tr>
+<tr><th scope="row">Qwen3-1.7B<small>BF16</small></th><td>9.3 / 9.0</td><td>13.0 / 13.4 <small>× 64</small></td><td>−4%</td><td>−12%</td></tr>
+<tr><th scope="row">Qwen3-4B<small>BF16</small></th><td>19.8 / 18.9</td><td>20.9 / 20.7 <small>× 16</small></td><td>+5%</td><td>−5%</td></tr>
+<tr><th scope="row">Qwen2.5-7B-Instruct-AWQ<small>INT4</small></th><td>11.5 / 11.5</td><td>12.4 / 13.3 <small>× 32</small></td><td>−7%</td><td>−12%</td></tr>
+<tr><th scope="row">granite-3.1-1b-a400m-instruct<small>BF16 · MoE</small></th><td>3.4 / 3.7</td><td>8.9 / 9.2 <small>× 64</small></td><td>+11%</td><td>−39%</td></tr>
+<tr><th scope="row">granite-3.1-3b-a800m-instruct<small>BF16 · MoE</small></th><td>5.9 / 6.0</td><td>18.4 / 17.6 <small>× 64</small></td><td>+21%</td><td>−30%</td></tr>
+<tr><th scope="row">Qwen1.5-MoE-A2.7B-Chat-GPTQ-Int4<small>INT4 · MoE</small></th><td>5.3 / 5.7</td><td>15.3 / 14.5 <small>× 16</small></td><td>−7%</td><td>−28%</td></tr></tbody>
+</table></div>
+<p class="note">Estimate / measured. First-token times are for one request alone, with prompts of 64 to 4,096 tokens.</p>
+<p>Dense models stay within 7% on decode and 19% on the first token. MoE models are harder: up to 21% on decode and 39% on the first token, where the estimate is usually too optimistic.</p>
+
+<h3>Strix Halo</h3>
+<p>We also timed two models on a Ryzen AI Max+ 395 with vLLM's ROCm build. That machine has constants of its own, set from these runs. A single request is close; with more requests at once, or a short prompt, the real speed can be less than half the estimate. Read its figures as an upper bound.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Model</th><th scope="col">1 request, ms</th><th scope="col">Most requests, ms</th><th scope="col">Decode miss</th><th scope="col">First-token miss</th></tr></thead>
+<tbody><tr><th scope="row">Qwen3-30B-A3B-Instruct-2507-AWQ-4bit<small>INT4 · MoE</small></th><td>26.6 / 30.6</td><td>85.8 / 158 <small>× 32</small></td><td>−46%</td><td>−67%</td></tr>
+<tr><th scope="row">Qwen3-8B<small>BF16</small></th><td>77.4 / 77.6</td><td>81.9 / 186 <small>× 32</small></td><td>−56%</td><td>−57%</td></tr></tbody>
+</table></div>
+<p class="note">Estimate / measured.</p>
+
+<h2>Published figures from others</h2>
+<p>For hardware we do not own, we compare with figures vendors and the llama.cpp project published for one request. Rows marked “fitted” set the cost of splitting a model across GPUs, so agreement there is expected. Rows marked “check” played no part in the constants.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Model</th><th scope="col">GPU and source</th><th scope="col">ms per token</th><th scope="col">Difference</th><th scope="col">Role</th></tr></thead>
+<tbody><tr><th scope="row">Llama 3.1 8B<small>FP8</small></th><td>1× H100 SXM 80GB<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>4.8 / 4.5</td><td>+5%</td><td>check</td></tr>
+<tr><th scope="row">Llama 3.1 8B<small>BF16</small></th><td>1× H100 SXM 80GB<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>7.0 / 6.5</td><td>+8%</td><td>check</td></tr>
+<tr><th scope="row">Llama 3.1 8B<small>FP8</small></th><td>1× NVIDIA L40S<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>12.5 / 14.0</td><td>−11%</td><td>check</td></tr>
+<tr><th scope="row">Llama 3.1 8B<small>BF16</small></th><td>1× NVIDIA L40S<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>21.3 / 22.1</td><td>−4%</td><td>check</td></tr>
+<tr><th scope="row">Llama 3.1 8B<small>FP8</small></th><td>1× H200 141GB<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>4.0 / 4.2</td><td>−7%</td><td>check</td></tr>
+<tr><th scope="row">Llama 3.1 8B<small>BF16</small></th><td>1× H200 141GB<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>5.5 / 7.1</td><td>−22%</td><td>check</td></tr>
+<tr><th scope="row">gpt-oss-20b<small>INT4</small></th><td>1× RTX 5090<small><a href="https://github.com/ggml-org/llama.cpp/discussions/15396" rel="noreferrer">llama.cpp</a></small></td><td>3.6 / 3.5</td><td>+2%</td><td>check</td></tr>
+<tr><th scope="row">gpt-oss-20b<small>INT4</small></th><td>1× RTX 4090<small><a href="https://github.com/ggml-org/llama.cpp/discussions/15396" rel="noreferrer">llama.cpp</a></small></td><td>5.2 / 4.5</td><td>+16%</td><td>check</td></tr>
+<tr><th scope="row">gpt-oss-120b<small>INT4</small></th><td>1× RTX PRO 6000 Blackwell<small><a href="https://github.com/ggml-org/llama.cpp/discussions/15396" rel="noreferrer">llama.cpp</a></small></td><td>5.2 / 5.1</td><td>+2%</td><td>check</td></tr>
+<tr><th scope="row">gpt-oss-20b<small>INT4</small></th><td>1× NVIDIA DGX Spark (GB10)<small><a href="https://github.com/ggml-org/llama.cpp/blob/master/benches/dgx-spark/dgx-spark.md" rel="noreferrer">llama.cpp</a></small></td><td>15.1 / 12.0</td><td>+26%</td><td>check</td></tr>
+<tr><th scope="row">gpt-oss-120b<small>INT4</small></th><td>1× NVIDIA DGX Spark (GB10)<small><a href="https://github.com/ggml-org/llama.cpp/blob/master/benches/dgx-spark/dgx-spark.md" rel="noreferrer">llama.cpp</a></small></td><td>21.2 / 17.0</td><td>+24%</td><td>check</td></tr>
+<tr><th scope="row">gpt-oss-120b<small>INT4</small></th><td>8× B200 180GB<small><a href="https://nvidia.github.io/TensorRT-LLM/1.1.0rc2/blogs/tech_blog/blog9_Deploying_GPT_OSS_on_TRTLLM.html" rel="noreferrer">TensorRT-LLM</a></small></td><td>3.4 / 2.4</td><td>+44%</td><td>check</td></tr>
+<tr><th scope="row">Llama 3.3 70B<small>FP8</small></th><td>2× H100 SXM 80GB<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>19.0 / 18.7</td><td>+2%</td><td>fitted</td></tr>
+<tr><th scope="row">Llama 3.1 70B<small>FP8</small></th><td>4× H100 SXM 80GB<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>13.2 / 14.2</td><td>−7%</td><td>fitted</td></tr>
+<tr><th scope="row">Llama 3.1 70B<small>FP8</small></th><td>8× H100 SXM 80GB<small><a href="https://rocm.blogs.amd.com/artificial-intelligence/LLM_Inference/README.html" rel="noreferrer">TensorRT-LLM</a></small></td><td>10.3 / 10.2</td><td>+1%</td><td>fitted</td></tr>
+<tr><th scope="row">Llama 3.1 70B<small>FP8</small></th><td>8× AMD MI300X<small><a href="https://rocm.blogs.amd.com/artificial-intelligence/LLM_Inference/README.html" rel="noreferrer">vLLM</a></small></td><td>9.3 / 9.3</td><td>−1%</td><td>fitted</td></tr>
+<tr><th scope="row">Llama 3.1 405B<small>FP8</small></th><td>8× H100 SXM 80GB<small><a href="https://rocm.blogs.amd.com/artificial-intelligence/LLM_Inference/README.html" rel="noreferrer">TensorRT-LLM</a></small></td><td>28.2 / 28.8</td><td>−2%</td><td>fitted</td></tr>
+<tr><th scope="row">Llama 3.1 405B<small>FP8</small></th><td>8× AMD MI300X<small><a href="https://rocm.blogs.amd.com/artificial-intelligence/LLM_Inference/README.html" rel="noreferrer">vLLM</a></small></td><td>22.1 / 25.3</td><td>−12%</td><td>fitted</td></tr></tbody>
+</table></div>
+<p class="note">Estimate / published. More figures, with links and caveats, are in the <a href="https://github.com/tahircengiz/LLMScale/blob/main/docs/audit-2026-10-15/hiz-kaynaklari.md" rel="noreferrer">collected sources</a>.</p>
+<p>Two rows need a comment. NVIDIA's BF16 figure for the H200 is slower than its own figure for the H100, although the H200 has more bandwidth, so the setups probably differ. gpt-oss-120b on eight B200s runs well ahead of our estimate, so treat that kind of setup as underestimated here.</p>
+<p>The time to first token, for Llama 3.1 8B in <a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NVIDIA's NIM benchmarks</a>, is at most 32% off:</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">GPU</th><th scope="col">Prompt tokens</th><th scope="col">First token, ms</th><th scope="col">Difference</th><th scope="col">Role</th></tr></thead>
+<tbody><tr><th scope="row">H100 SXM 80GB<small>FP8</small></th><td>1,000</td><td>20.1 / 19.0</td><td>+5%</td><td>check</td></tr>
+<tr><th scope="row">H100 SXM 80GB<small>FP8</small></th><td>5,000</td><td>72.4 / 77.5</td><td>−7%</td><td>check</td></tr>
+<tr><th scope="row">H100 SXM 80GB<small>FP8</small></th><td>20,000</td><td>332 / 403</td><td>−18%</td><td>check</td></tr>
+<tr><th scope="row">H100 SXM 80GB<small>BF16</small></th><td>200</td><td>12.9 / 12.0</td><td>+8%</td><td>fitted</td></tr>
+<tr><th scope="row">H100 SXM 80GB<small>BF16</small></th><td>1,000</td><td>32.0 / 27.4</td><td>+17%</td><td>check</td></tr>
+<tr><th scope="row">H100 SXM 80GB<small>BF16</small></th><td>5,000</td><td>137 / 128</td><td>+7%</td><td>check</td></tr>
+<tr><th scope="row">H100 SXM 80GB<small>BF16</small></th><td>20,000</td><td>655 / 638</td><td>+3%</td><td>check</td></tr>
+<tr><th scope="row">NVIDIA L40S<small>FP8</small></th><td>1,000</td><td>40.4 / 44.6</td><td>−9%</td><td>check</td></tr>
+<tr><th scope="row">NVIDIA L40S<small>BF16</small></th><td>1,000</td><td>73.5 / 80.8</td><td>−9%</td><td>check</td></tr>
+<tr><th scope="row">NVIDIA L40S<small>FP8</small></th><td>5,000</td><td>182 / 244</td><td>−26%</td><td>check</td></tr>
+<tr><th scope="row">NVIDIA L40S<small>FP8</small></th><td>20,000</td><td>881 / 1299</td><td>−32%</td><td>check</td></tr>
+<tr><th scope="row">H200 141GB<small>BF16</small></th><td>1,000</td><td>32.0 / 28.8</td><td>+11%</td><td>check</td></tr></tbody>
+</table></div>
+
+<h2>What this does and does not prove</h2>
+<p>The overhead and speed constants were fitted to the same RTX 4070 Ti 12 GB runs shown above. Those tables show that the formulas describe that card well. They are not independent proof for another one. The independent evidence is the “check” rows and these published results, which the automated tests also hold the engine to:</p>
+<ul class="plain">
+<li><a href="https://arxiv.org/abs/1910.02054" rel="noreferrer">ZeRO</a>: 16 bytes per parameter for mixed-precision training with Adam.</li>
+<li><a href="https://arxiv.org/abs/2305.14314" rel="noreferrer">QLoRA</a>: a 65B model fine-tuned on one 48 GB GPU.</li>
+<li><a href="https://arxiv.org/abs/2405.04434" rel="noreferrer">DeepSeek-V2</a>: the size of the MLA cache.</li>
+<li><a href="https://arxiv.org/abs/2508.10925" rel="noreferrer">gpt-oss</a>: the 120B model running on one 80 GB GPU.</li>
+</ul>
+
+<h2>Known limits</h2>
+<ul class="plain">
+<li><strong>Datacenter GPUs were not measured by us.</strong> Their 60% tensor efficiency is an estimate, supported only by the published first-token figures above.</li>
+<li><strong>Several GPUs were not measured by us.</strong> The 0.5 GiB of communication buffers is an estimate. For large MoE models split across many GPUs, published logs show vLLM using more than we count, so leave extra room.</li>
+<li><strong>Queueing is not in the first-token time.</strong> It is the time for one request on an idle server.</li>
+<li><strong>Only vLLM's memory use is modelled.</strong> llama.cpp, TGI, SGLang and others reserve memory differently.</li>
+<li><strong>Versions change.</strong> The constants describe vLLM 0.31.0. A newer release can use more or less.</li>
+</ul>
+<p>Use the results to choose hardware and to plan a test. Before you buy or go live, run your own model on the real machine.</p>
+
+<h2>Check it yourself</h2>
+<p>The engine, the startup logs, the timings and the tests are public. The tables on this page are recomputed from them on every build.</p>
+<ul class="links"><li><a href="https://github.com/tahircengiz/LLMScale/tree/main/scripts/fixtures/vllm" rel="noreferrer">vLLM logs and timings</a></li><li><a href="https://github.com/tahircengiz/LLMScale/blob/main/docs/audit-2026-10-15/olcum-kampanyasi-2026-10-16.md" rel="noreferrer">How we measured</a></li><li><a href="https://github.com/tahircengiz/LLMScale/tree/main/src/lib" rel="noreferrer">Engine source</a></li><li><a href="https://github.com/tahircengiz/LLMScale/issues" rel="noreferrer">Report a wrong number</a></li></ul>
+<p class="note">If your vLLM startup log disagrees with the calculator, please open an issue with the log. It can become another test.</p>
+
+<h2>Who makes it</h2>
+<p>LLMScale is built and maintained by Tahir Ali Cengiz (<a href="https://github.com/tahircengiz" rel="noreferrer">GitHub</a>, <a href="https://tr.linkedin.com/in/tahircengiz" rel="noreferrer">LinkedIn</a>). The code is open source under AGPL-3.0. Data, calculations and translations are AI-assisted and may contain errors, which is why the measurements and tests are published next to the results.</p>
+<ul class="links"><li><a class="primary" href="/">Open the calculator</a></li></ul>
 </div>
 </main>
 <footer class="ffoot">

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Yöntem ve Doğrulama: LLMScale VRAM'i Nasıl Hesaplar?</title>
-<meta name="description" content="LLMScale'in LLM VRAM, KV cache ve vLLM ek yükü hesaplama yöntemi — 11 gerçek vLLM başlangıcı, ZeRO, QLoRA, DeepSeek MLA ve 83 HF reposuyla doğrulandı.">
+<title>LLMScale VRAM ve hızı nasıl hesaplıyor | LLMScale</title>
+<meta name="description" content="LLMScale'in formülleri; 19 vLLM açılışı, 42 hız ölçümü ve yayınlanmış GPU rakamlarıyla karşılaştırma. Sapmalar ve sınanmamış kısımlar da burada.">
 <link rel="canonical" href="https://llmscale.app/tr/methodology.html">
 <link rel="alternate" hreflang="en" href="https://llmscale.app/methodology.html">
 <link rel="alternate" hreflang="tr" href="https://llmscale.app/tr/methodology.html">
@@ -16,21 +16,20 @@
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Yöntem ve Doğrulama: LLMScale VRAM'i Nasıl Hesaplar?">
-<meta property="og:description" content="LLMScale'in LLM VRAM, KV cache ve vLLM ek yükü hesaplama yöntemi — 11 gerçek vLLM başlangıcı, ZeRO, QLoRA, DeepSeek MLA ve 83 HF reposuyla doğrulandı.">
+<meta property="og:title" content="LLMScale nasıl hesaplıyor ve ne kadar sapıyor">
+<meta property="og:description" content="LLMScale'in formülleri; 19 vLLM açılışı, 42 hız ölçümü ve yayınlanmış GPU rakamlarıyla karşılaştırma. Sapmalar ve sınanmamış kısımlar da burada.">
 <meta property="og:site_name" content="LLMScale">
 <meta property="og:image" content="https://llmscale.app/og.png">
 <meta property="og:locale" content="tr_TR">
 <meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Yöntem ve Doğrulama: LLMScale VRAM'i Nasıl Hesaplar?">
-<meta name="twitter:description" content="LLMScale'in LLM VRAM, KV cache ve vLLM ek yükü hesaplama yöntemi — 11 gerçek vLLM başlangıcı, ZeRO, QLoRA, DeepSeek MLA ve 83 HF reposuyla doğrulandı.">
+<meta name="twitter:title" content="LLMScale nasıl hesaplıyor ve ne kadar sapıyor">
+<meta name="twitter:description" content="LLMScale'in formülleri; 19 vLLM açılışı, 42 hız ölçümü ve yayınlanmış GPU rakamlarıyla karşılaştırma. Sapmalar ve sınanmamış kısımlar da burada.">
 <meta name="twitter:image" content="https://llmscale.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="LLMScale: LLM'iniz gerçekte ne kadar VRAM ister? Ağırlıklar, KV cache ve context, elinizdeki GPU'ya karşı hesaplanır.">
 <meta name="twitter:image:alt" content="LLMScale: LLM'iniz gerçekte ne kadar VRAM ister? Ağırlıklar, KV cache ve context, elinizdeki GPU'ya karşı hesaplanır.">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"tr","mainEntity":[{"@type":"Question","name":"LLMScale gerçek vLLM bellek kullanımına göre ne kadar doğrudur?","acceptedAnswer":{"@type":"Answer","text":"Dense, MoE, AWQ, FP8, sliding-window ve hibrit Mamba modellerini kapsayan 11 gerçek vLLM 0.31.0 başlangıç logunda LLMScale'in ağırlık/KV dışı çalışma zamanı ek yükü tahmini, vLLM bütçesine en fazla 0,13 GiB sapmayla oturur; RTX 4070 Ti decode adım süresinde sapma ~%8 içindedir."}},{"@type":"Question","name":"LLMScale DeepSeek-V3 için diğer VRAM hesaplayıcılarından neden çok daha küçük KV cache verir?","acceptedAnswer":{"@type":"Answer","text":"DeepSeek-V3, tam K ve V başlıkları yerine katman başına tek sıkıştırılmış latent önbellekleyen Multi-Head Latent Attention (MLA) kullanır. 8k context'te (FP16) LLMScale 0,54 GiB hesaplarken klasik GQA/MHA formülü 38,13 GiB verir (~71× fark)."}},{"@type":"Question","name":"LLMScale'in model mimarileri ve GPU teknik verileri nereden gelir?","acceptedAnswer":{"@type":"Answer","text":"Model mimarileri her Hugging Face reposunun config.json ve safetensors üst verisinden canlı okunur (kapalı repolar yerleşik veritabanından) ve undefined regresyon testiyle sabitlenir. GPU bellek, bant genişliği ve TFLOPS verileri üretici veri sayfalarından derlenip docs/gpu-specs.md'de kaynaklanır."}},{"@type":"Question","name":"LLMScale açık kaynaklı ve denetlenebilir mi?","acceptedAnswer":{"@type":"Answer","text":"Evet. LLMScale GNU AGPL-3.0-only lisanslıdır, hesaplama tamamen tarayıcıda (hesapsız ve sunucusuz) çalışır ve tüm formüller ile doğrulama testleri GitHub'da herkese açıktır."}}]}</script>
 <script>try{var m=localStorage.getItem("theme");if(m!=="dark"&&m!=="light"&&m!=="glass")m=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"glass";if(m!=="dark")document.documentElement.classList.add(m)}catch(e){}try{if(localStorage.getItem("ainote")==="off")document.documentElement.classList.add("ainote-off")}catch(e){}</script>
 <script defer src="https://stats.delix.dev/u.js" data-website-id="22ee565e-f235-43fe-bd5e-3b693cbf86ca" data-domains="llmscale.app"></script>
 <style>:root{color-scheme:dark;--ink-950:#0e1013;--ink-900:#16181d;--ink-850:#1d2026;--ink-800:#262a31;--ink-700:#353a44;--c-white:#fff;--fg:#e4e7ec;--slate-300:#c1c6cf;--slate-400:#a1a7b2;--slate-500:#8a919d;--brand-400:#7eaaff;--brand-500:#4d8bff;--brand-600:#1f63e6;--accent-400:#29c48a;--accent-500:#3dc28c;--bad-c:#f26b6b;--onbrand:#fff;--bg:var(--ink-950);--card:var(--ink-900);--inset:var(--ink-850);--line:color-mix(in oklab,var(--c-white) 10%,transparent);--text:var(--fg);--muted:var(--slate-300);--faint:var(--slate-400);--brand:var(--brand-400);--button:var(--brand-600);--good:var(--accent-400);--bad:var(--bad-c)}
@@ -178,9 +177,17 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 pre{background:var(--inset);border:1px solid var(--line);border-radius:.6rem;padding:.75rem 1rem;overflow-x:auto;margin:0 0 .9rem;line-height:1.55}
 pre code{background:none;padding:0;font-size:.82rem;white-space:pre}
 code,pre{direction:ltr;unicode-bidi:isolate}
-@media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}</style>
+@media (max-width:40rem){.guide{padding:1rem;margin-inline:-.25rem}}
+.guide h3{font-size:1rem;margin:1.5rem 0 .5rem}
+.guide .answer ul.plain{margin:.5rem 0 0;color:var(--muted);font-size:.9375rem}
+.guide .answer ul.plain strong{color:var(--fg)}
+.guide td>code{display:block;min-width:17rem;white-space:normal;background:none;padding:0;line-height:1.6}
+.guide th small{display:block;color:var(--faint);font-size:.75rem;font-weight:400}
+.guide tbody th{white-space:normal;overflow-wrap:anywhere;min-width:8.5rem}
+.guide .note{margin-top:.6rem}
+.guide .scroll+ul.plain{margin-top:1rem}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://llmscale.app/tr/"},{"@type":"ListItem","position":2,"name":"Yöntem","item":"https://llmscale.app/tr/methodology.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Yöntem ve Doğrulama: LLMScale VRAM'i Nasıl Hesaplar?","description":"LLMScale'in LLM VRAM, KV cache ve vLLM ek yükü hesaplama yöntemi — 11 gerçek vLLM başlangıcı, ZeRO, QLoRA, DeepSeek MLA ve 83 HF reposuyla doğrulandı.","inLanguage":"tr","url":"https://llmscale.app/tr/methodology.html","mainEntityOfPage":"https://llmscale.app/tr/methodology.html","image":{"@type":"ImageObject","url":"https://llmscale.app/og.png","width":1200,"height":630},"citation":["https://arxiv.org/abs/1910.02054","https://arxiv.org/abs/2305.14314","https://arxiv.org/abs/2405.04434","https://github.com/tahircengiz/LLMScale/blob/main/docs/gpu-specs.md","https://github.com/tahircengiz/LLMScale/blob/main/scripts/test-vllmlog.ts"],"isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://llmscale.app/"},"publisher":{"@type":"Organization","name":"LLMScale","url":"https://llmscale.app/","sameAs":["https://github.com/tahircengiz/LLMScale","https://huggingface.co/spaces/tacengiz/llmscale-vram-calculator"],"logo":{"@type":"ImageObject","url":"https://llmscale.app/apple-touch-icon.png","width":180,"height":180}},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz","sameAs":["https://github.com/tahircengiz","https://tr.linkedin.com/in/tahircengiz"]},"dateModified":"2026-12-28T22:58:07+03:00"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LLMScale nasıl hesaplıyor ve ne kadar sapıyor","description":"LLMScale'in formülleri; 19 vLLM açılışı, 42 hız ölçümü ve yayınlanmış GPU rakamlarıyla karşılaştırma. Sapmalar ve sınanmamış kısımlar da burada.","inLanguage":"tr","url":"https://llmscale.app/tr/methodology.html","mainEntityOfPage":"https://llmscale.app/tr/methodology.html","image":{"@type":"ImageObject","url":"https://llmscale.app/og.png","width":1200,"height":630},"isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://llmscale.app/"},"publisher":{"@type":"Organization","name":"LLMScale","url":"https://llmscale.app/","sameAs":["https://github.com/tahircengiz/LLMScale","https://huggingface.co/spaces/tacengiz/LLMScale-VRAM-Calculator"],"logo":{"@type":"ImageObject","url":"https://llmscale.app/apple-touch-icon.png","width":180,"height":180}},"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz","sameAs":["https://github.com/tahircengiz","https://tr.linkedin.com/in/tahircengiz"]},"dateModified":"2026-12-29T00:02:24+03:00"}</script>
 </head>
 <body>
 <aside class="ainote" aria-label="Yapay zekâ uyarısı"><div class="hin"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.01"/></svg><p>Sitedeki veriler, hesaplamalar ve çeviriler yapay zekâ yardımıyla hazırlandı; hata içerebilir. Önemli bir karardan önce ikinci bir kaynakla kontrol ediniz. <a href="https://github.com/tahircengiz/LLMScale/issues/new?title=Correction%20(tr)%3A%20%2Ftr%2Fmethodology.html" rel="noreferrer">Düzeltme öner</a></p><button type="button" aria-label="Uyarıyı kapat"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></aside>
@@ -188,7 +195,7 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <div class="hrow"><a class="brand" href="/tr/"><img src="/favicon.svg" alt="" width="28" height="28"><b>LLMScale</b><span class="badge">canlı Hugging Face verisi</span></a>
 <div class="ctrls"><div class="seg" role="group" aria-label="Tema"><button type="button" data-theme-set="dark" aria-pressed="false">Koyu</button><button type="button" data-theme-set="light" aria-pressed="false">Açık</button><button type="button" data-theme-set="glass" aria-pressed="false">Cam</button></div><div class="lmenu"><div class="seg"><button type="button" class="ltrig" aria-expanded="false" aria-controls="lang-menu" aria-label="Dil: Türkçe"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.25"/><path d="M1.75 8h12.5M8 1.75c1.7 1.75 2.55 3.83 2.55 6.25S9.7 12.5 8 14.25M8 1.75C6.3 3.5 5.45 5.58 5.45 8S6.3 12.5 8 14.25"/></svg><span>Türkçe</span><svg class="chev" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button></div><div class="lpanel" id="lang-menu"><ul><li><a href="/methodology.html" hreflang="en" lang="en" dir="ltr" data-lang="en"><span>English</span></a></li><li><a href="/tr/methodology.html" hreflang="tr" lang="tr" dir="ltr" data-lang="tr" aria-current="page"><span>Türkçe</span><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></a></li></ul></div></div></div></div>
 <nav class="pnav" aria-label="LLMScale"><div class="navpill">
-<div class="mbar"><span class="tab on">Yöntem ve Doğrulama: LLMScale VRAM'i Nasıl Hesaplar?</span><button type="button" class="tab" aria-controls="site-nav" aria-expanded="false">Menü<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button></div>
+<div class="mbar"><span class="tab on">Yöntem</span><button type="button" class="tab" aria-controls="site-nav" aria-expanded="false">Menü<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button></div>
 <div class="menus"><a class="tab" href="/tr/">VRAM Hesabı</a><span class="sep" aria-hidden="true"></span><div class="menu"><button type="button" class="tab trig" aria-expanded="false" aria-controls="nm-model">Model<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button><div class="panel" id="nm-model"><div class="pin"><div><div class="sec"><a href="/tr/fit.html" data-more="Bir model ve bir görev seç — sohbet, kod, RAG, ajanlar, akıl yürütme, görsel ya da embedding — modelin beyan ettiği yeteneklerin görevle ne kadar örtüştüğünü kriter kriter gör. Yanıt kalitesine değil; ince ayarına, modalitesine, boyutuna ve context'ine bakar."><b>Görev Uygunluğu</b><span>Bu model bu iş için doğru mu?</span></a><a href="/tr/compare.html" data-more="İki ila dört model sütun sütun: parametreler, uzmanlar, context, lisans ve temel model, ağırlıkların geldiği hassasiyet, token başına KV cache, 8k token ve tek kullanıcı için bellek ve görev bazında uyum."><b>Model Karşılaştırma</b><span>İki ila dört model yan yana</span></a><a href="/tr/anatomy.html" data-more="Tek bir modelin görsel röntgeni: parametrelerinin embedding, attention ve feed-forward ya da uzmanlar arasında nasıl bölündüğü, her hassasiyette ne kadar yer tuttuğu, attention head'lerinin belleği nasıl paylaştığı ve KV cache'in nasıl büyüdüğü."><b>Model Anatomisi</b><span>Parametreleri ve belleği nereye gidiyor</span></a><a href="/tr/config.html" data-more="Bir modelin config.json'undaki her alan sade dille açıklanır; boyut, context, token başına KV cache, attention düzeni, uzmanlar ve hassasiyet gibi neleri belirlediği gösterilir. Her cevap, dayandığı satırlara işaret eder."><b>Config Çözücü</b><span>config.json'u sade dille</span></a><a href="/tr/decode.html" data-more="Bir model adı yaz, her parçasının ne anlama geldiğini gör — boyut, aktif parametreler, ince ayar türü, quantization, paketleme — renk kodlu ve açıklamalı."><b>İsim Çözücü</b><span>Model adında 70B, A3B, AWQ ya da FP8 ne demek</span></a></div><div class="sec"><a href="/tr/train.html" data-more="LoRA, QLoRA ya da tam ince ayar için GPU belleği: ağırlıklar, gradyanlar, optimizer durumu ve aktivasyonlar, bunların sığdığı kartlarla birlikte. ZeRO ve QLoRA makaleleriyle karşılaştırılarak doğrulandı."><b>İnce ayar</b><span>LoRA, QLoRA ve tam ince ayar belleği</span></a></div></div><div class="peek"><p class="cap">Burada ne bulursun</p><strong>Görev Uygunluğu</strong><p class="t">Bir model ve bir görev seç — sohbet, kod, RAG, ajanlar, akıl yürütme, görsel ya da embedding — modelin beyan ettiği yeteneklerin görevle ne kadar örtüştüğünü kriter kriter gör. Yanıt kalitesine değil; ince ayarına, modalitesine, boyutuna ve context'ine bakar.</p></div></div></div></div><div class="menu"><button type="button" class="tab trig" aria-expanded="false" aria-controls="nm-serve">Servis<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button><div class="panel" id="nm-serve"><div class="pin"><div><div class="sec"><a href="/tr/serving.html" data-more="Bir reponun dosyaları servis hakkında ne diyor: sohbet şablonu ve parser'ları, örnekleme varsayılanları ve durma token'ları, tensör adlarından okunan quantization, MTP katmanları ve gereken vLLM ve SGLang bayrakları."><b>Servis Özeti</b><span>Dosyaları servis hakkında ne diyor</span></a><a href="/tr/vllm.html" data-more="Bir model, GPU'lar, context, bir öncelik ve bir görev seç; her bayrağın gerekçesiyle bir vllm serve komutu ve aynı bayrakları Kubernetes argümanları olarak al."><b>vLLM Parametreleri</b><span>Ayarlı bir vllm serve komutu</span></a><a href="/tr/plan.html" data-more="Saniyedeki istek, prompt ve cevap uzunlukları ve gecikme hedeflerinden kopya sayısı, tensor-parallel boyutu ve toplam GPU sayısı, ayrıca her kopyayı neyin sınırladığı."><b>Kapasite Planı</b><span>Yükün için gereken GPU sayısı</span></a><a href="/tr/gpu-compare.html" data-more="İki ila dört GPU sütun sütun, veri sayfalarındaki haliyle: mimari, çekirdekler, tipi ve bant genişliğiyle bellek, yoğun BF16, FP8 ve FP4 işlem gücü, güç, form faktörü, iki cihaz arasındaki bağlantı, MIG ve modelleri servis eden motor."><b>GPU Karşılaştırma</b><span>İki ila dört GPU'nun veri sayfası yan yana</span></a></div></div><div class="peek"><p class="cap">Burada ne bulursun</p><strong>Servis Özeti</strong><p class="t">Bir reponun dosyaları servis hakkında ne diyor: sohbet şablonu ve parser'ları, örnekleme varsayılanları ve durma token'ları, tensör adlarından okunan quantization, MTP katmanları ve gereken vLLM ve SGLang bayrakları.</p></div></div></div></div><div class="menu"><button type="button" class="tab trig" aria-expanded="false" aria-controls="nm-learn">Öğren<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button><div class="panel" id="nm-learn"><div class="pin"><div><div class="sec"><a href="/tr/learn.html" data-more="LLMScale'in bellek ve hız motoruyla çalışan altı interaktif laboratuvar: token ve embedding, causal attention ve GQA/MLA KV cache, MoE batch yönlendirme, prefill vs decode roofline, softmax örnekleme ve quantization uyumu."><b>LLM 101</b><span>Gerçek sayılarla interaktif LLM çıkarım laboratuvarı</span></a><a href="/tr/feed/" data-more="Yeni modeller, servis motorları ve donanım üzerine kaynaklara dayalı kısa postlar; bir model hakkındaki post, onu çalıştırmak için gerekenleri gösterir. Yapay zekâyla taslak olarak hazırlanır ve incelemeden sonra yayınlanır."><b>Akış</b><span>Yeni modeller, motorlar ve donanım</span></a></div><div class="sec"><p class="cap">Rehberler</p><a href="/tr/models/" data-more="Popüler her model için bir sayfa: hassasiyet ve context'e göre belleği, onu tek başına taşıyan GPU'lar, kaç kullanıcının sığdığı ve ince ayarın ne gerektirdiği."><b>Modele göre VRAM gereksinimleri</b></a><a href="/tr/gpus/" data-more="Tüketici kartlarından veri merkezi ve birleşik bellekli cihazlara kadar sık aranan her GPU için bir sayfa: hangi LLM'lerin bu GPU'ya hangi hassasiyet ve context'le sığdığı."><b>Hangi GPU'ya hangi LLM sığar</b></a><a href="/tr/concepts/" data-more="Altı kısa rehber — KV cache, attention türleri (GQA, MQA, MLA), quantization, prefill vs decode, MoE ve LoRA/QLoRA — motorun kullandığı formüllerle."><b>LLM belleği nasıl çalışır</b></a></div></div><div class="peek"><p class="cap">Burada ne bulursun</p><strong>LLM 101</strong><p class="t">LLMScale'in bellek ve hız motoruyla çalışan altı interaktif laboratuvar: token ve embedding, causal attention ve GQA/MLA KV cache, MoE batch yönlendirme, prefill vs decode roofline, softmax örnekleme ve quantization uyumu.</p></div></div></div></div></div>
 <div id="site-nav"><div class="grp"><div class="row"><a class="tab" href="/tr/">VRAM Hesabı</a></div></div><div class="grp"><p class="cap">Model</p><div class="row"><a class="tab" href="/tr/fit.html">Görev Uygunluğu</a><a class="tab" href="/tr/compare.html">Model Karşılaştırma</a><a class="tab" href="/tr/anatomy.html">Model Anatomisi</a><a class="tab" href="/tr/config.html">Config Çözücü</a><a class="tab" href="/tr/decode.html">İsim Çözücü</a><a class="tab" href="/tr/train.html">İnce ayar</a></div></div><div class="grp"><p class="cap">Servis</p><div class="row"><a class="tab" href="/tr/serving.html">Servis Özeti</a><a class="tab" href="/tr/vllm.html">vLLM Parametreleri</a><a class="tab" href="/tr/plan.html">Kapasite Planı</a><a class="tab" href="/tr/gpu-compare.html">GPU Karşılaştırma</a></div></div><div class="grp"><p class="cap">Öğren</p><div class="row"><a class="tab" href="/tr/learn.html">LLM 101</a><a class="tab" href="/tr/feed/">Akış</a><a class="tab" href="/tr/models/">Modele göre VRAM gereksinimleri</a><a class="tab" href="/tr/gpus/">Hangi GPU'ya hangi LLM sığar</a><a class="tab" href="/tr/concepts/">LLM belleği nasıl çalışır</a></div></div></div>
 </div></nav>
@@ -196,59 +203,157 @@ code,pre{direction:ltr;unicode-bidi:isolate}
 <main class="fmain">
 <div class="guide card">
 <nav class="crumbs" aria-label="Konum"><a href="/tr/">LLMScale</a> › Yöntem</nav>
-<h1>Yöntem ve Doğrulama: LLMScale VRAM'i Nasıl Hesaplar?</h1>
-<p class="lede">LLMScale, kaba parametre × 2 kuralı yerine her modelin gerçek mimarisinden (config.json ve tensör üst verisi) GPU belleğini hesaplar. Her temel formül; yayımlanmış makaleler, undefined gerçek Hugging Face reposu ve 11 ölçülmüş vLLM 0.31.0 başlangıcına karşı kalıcı testlerle sabitlenmiştir.</p>
+<h1>LLMScale nasıl hesaplıyor ve ne kadar sapıyor</h1>
+<p class="lede">LLMScale bir dil modelinin ne kadar GPU belleği istediğini ve ne hızda cevap vereceğini tahmin eder. Bu sayfada formüller, gerçek vLLM çalıştırmaları ve yayınlanmış rakamlarla karşılaştırma ve henüz sınanmamış kısımlar var. Tutan sonuçlar kadar sapanlar da gösteriliyor.</p>
 <div class="answer">
-  <div class="cap">Gerçek vLLM 0.31.0 başlangıçlarıyla doğrulandı</div>
-  <div class="big">≤ 0,13 GiB maks ek yük sapması</div>
-  <p>RTX 4070 Ti üzerinde (dense, MoE, AWQ, FP8, sliding-window ve hibrit Mamba modelleri) alınan 11 gerçek vLLM 0.31.0 başlangıcında LLMScale'in çalışma zamanı ek yükü modeli, vLLM'in logladığı bütçeye en fazla 0,13 GiB sapmayla oturur.</p>
-  <ul class="links">
-    <li><a class="primary" href="/tr/">VRAM hesaplayıcıyı aç</a></li>
-    <li><a href="/tr/models/">Tüm model rehberleri</a></li>
-    <li><a href="/tr/gpus/">Tüm GPU rehberleri</a></li>
-    <li><a href="https://github.com/tahircengiz/LLMScale" rel="noreferrer">Kaynak kod ve testler (GitHub)</a></li>
-  </ul>
-</div>
-<h2>Parametre × 2 modern LLM'lerde neden yanılır?</h2>
-<p>Basit hesaplayıcılar parametre sayısını byte ile çarpıp ders kitabı MHA/GQA KV cache formülü ekler. Güncel açık ağırlıklı mimarilerde bu yaklaşım gerçeği 2× ile 25× arasında ıskalar:</p>
-<div class="scroll"><table>
-<thead><tr><th scope="col">Mimari</th><th scope="col">Örnek model</th><th scope="col">Kaba formül</th><th scope="col">LLMScale (gerçek)</th><th scope="col">Farkın nedeni</th></tr></thead>
-<tbody><tr><th scope="row">MLA (Multi-Head Latent Attention)</th><td><a href="/tr/models/deepseek-v3.html">DeepSeek V3</a></td><td>38,13 GiB (8k KV)</td><td><strong>549 MiB</strong> (71,1×↓)</td><td>Tam K/V yerine katman başına tek sıkıştırılmış latent önbellekler.</td></tr><tr><th scope="row">Hibrit lineer dikkat</th><td><a href="/tr/models/qwen3.8-27b.html">Qwen3.8 27B</a></td><td>8,00 GiB (32k KV)</td><td><strong>2,14 GiB</strong></td><td>Yalnız tam dikkat katmanları KV büyütür; lineer katmanlar sabit durum tutar.</td></tr><tr><th scope="row">Sliding-window attention</th><td><a href="/tr/models/gemma-4-31b.html">Gemma 4 31B IT</a></td><td>15,00 GiB (32k KV)</td><td><strong>3,28 GiB</strong></td><td>Kayan pencere katmanlarında KV pencere genişliğinde sabitlenir.</td></tr><tr><th scope="row">MoE (Mixture of Experts)</th><td><a href="/tr/models/qwen3-30b-a3b.html">Qwen3 30B A3B</a></td><td>Aktif 3,3B sanılır</td><td><strong>56,87 GiB</strong> (BF16)</td><td>Tüm 30,53B uzman VRAM'de durur; decode yalnız 3,30B aktif okur.</td></tr></tbody>
-</table></div>
-<h2>11 gerçek vLLM 0.31.0 başlangıcı (ölçülen vs tahmin)</h2>
-<p>Aşağıdaki her satır, <a href="https://github.com/tahircengiz/LLMScale/blob/main/scripts/test-vllmlog.ts" rel="noreferrer">scripts/test-vllmlog.ts</a> içindeki gerçek vLLM 0.31.0 loglarından (RTX 4070 Ti, 11,99 GiB, --gpu-memory-utilization 0.85) derleme sırasında okunur ve <code>overheadPerGpu()</code> tahminiyle karşılaştırılır.</p>
-<div class="scroll"><table>
-<thead><tr><th scope="col">Model ve servis ayarı</th><th scope="col">Batch / seq</th><th scope="col">vLLM ölçümü</th><th scope="col">LLMScale tahmini</th><th scope="col">Fark</th></tr></thead>
-<tbody><tr><th scope="row">Qwen3-0.6B (BF16)</th><td>2.048 / 256</td><td>922 MiB</td><td>911 MiB</td><td>−0,01 GiB</td></tr><tr><th scope="row">Qwen3-4B (BF16)</th><td>2.048 / 256</td><td>1,39 GiB</td><td>1,45 GiB</td><td>+0,06 GiB</td></tr><tr><th scope="row">Qwen3-4B (BF16, 16k batch)</th><td>16.384 / 256</td><td>1,83 GiB</td><td>1,91 GiB</td><td>+0,08 GiB</td></tr><tr><th scope="row">Qwen2.5-7B-Instruct-AWQ</th><td>2.048 / 256</td><td>1,75 GiB</td><td>1,75 GiB</td><td>+0,00 GiB</td></tr><tr><th scope="row">Qwen3-8B-FP8-dynamic</th><td>2.048 / 256</td><td>1,94 GiB</td><td>1,99 GiB</td><td>+0,05 GiB</td></tr><tr><th scope="row">Gemma 3 1B IT (sliding)</th><td>2.048 / 256</td><td>1,24 GiB</td><td>1,27 GiB</td><td>+0,03 GiB</td></tr><tr><th scope="row">Granite 4.0-H Micro (Mamba)</th><td>2.048 / 256</td><td>1,04 GiB</td><td>1,03 GiB</td><td>−0,01 GiB</td></tr><tr><th scope="row">Qwen3-0.6B (8k / 1024 seqs)</th><td>8.192 / 1.024</td><td>1,45 GiB</td><td>1,32 GiB</td><td>−0,13 GiB</td></tr><tr><th scope="row">Qwen3-4B (8k / 1024 seqs)</th><td>8.192 / 1.024</td><td>2,01 GiB</td><td>1,88 GiB</td><td>−0,13 GiB</td></tr><tr><th scope="row">Gemma 3 1B IT (8k / 1024 seqs)</th><td>8.192 / 1.024</td><td>2,13 GiB</td><td>2,02 GiB</td><td>−0,11 GiB</td></tr><tr><th scope="row">Qwen3-4B (8k / 16 seqs)</th><td>8.192 / 16</td><td>993 MiB</td><td>999 MiB</td><td>+0,01 GiB</td></tr></tbody>
-</table></div>
-<h2>Yayımlanmış makale ve model kartı çıpaları</h2>
-<p>Aşağıdaki her değer bu derleme sırasında motor tarafından yeniden hesaplanır ve sürekli testlerle korunur:</p>
-<div class="scroll"><table>
-<thead><tr><th scope="col">Doğrulama hedefi</th><th scope="col">Yayımlanmış kaynak</th><th scope="col">LLMScale çıktısı</th><th scope="col">Kaynak ve test</th></tr></thead>
-<tbody><tr><th scope="row">Karma hassasiyetli Adam (ZeRO)</th><td>Parametre başına 16 byte (2Ψ+2Ψ+12Ψ)</td><td><strong>16,0 B/param</strong></td><td><a href="https://arxiv.org/abs/1910.02054" rel="noreferrer">arXiv:1910.02054</a> · <a href="https://github.com/tahircengiz/LLMScale/blob/main/scripts/test-train.ts" rel="noreferrer">test-train.ts</a></td></tr><tr><th scope="row">Tek 48 GB GPU'da QLoRA 65B</th><td>< 45,2 GiB (tek RTX A6000)</td><td><strong>44,78 GiB</strong></td><td><a href="https://arxiv.org/abs/2305.14314" rel="noreferrer">arXiv:2305.14314</a> · <a href="https://github.com/tahircengiz/LLMScale/blob/main/scripts/test-train.ts" rel="noreferrer">test-train.ts</a></td></tr><tr><th scope="row">DeepSeek-V2 / V3 MLA KV cache</th><td>(d_c + d_h^R)·l / token (~25× küçük)</td><td><strong>68,6 KiB/tok (549 MiB @ 8k)</strong></td><td><a href="https://arxiv.org/abs/2405.04434" rel="noreferrer">arXiv:2405.04434</a> · <a href="https://github.com/tahircengiz/LLMScale/blob/main/scripts/test-mla.ts" rel="noreferrer">test-mla.ts</a></td></tr><tr><th scope="row">Tek 80 GB GPU'da gpt-oss-120b</th><td>≤ 72,82 GiB (H100 80GB %92)</td><td><strong>64,48 GiB (INT4 · 8k)</strong></td><td><a href="https://huggingface.co/openai/gpt-oss-120b" rel="noreferrer">Model card</a> · <a href="https://github.com/tahircengiz/LLMScale/blob/main/scripts/test-invariants.ts" rel="noreferrer">test-invariants.ts</a></td></tr><tr><th scope="row">Gerçek Hugging Face repo regresyonu</th><td>undefined sabitlenmiş repo (mimari, KV, ağırlık)</td><td><strong>undefined/undefined pass</strong></td><td><a href="https://github.com/tahircengiz/LLMScale/blob/main/scripts/test-regression.ts" rel="noreferrer">test-regression.ts</a></td></tr></tbody>
-</table></div>
-<h2>Tek yerde temel formüller</h2>
-<ul class="plain"><li><strong>Ağırlıklar:</strong> yayımlanmış dosya boyutu; aksi hâlde <code>parametre × byte/parametre</code> (BF16 2, FP8/INT8 1, INT4 ~4,25 bit + embedding/head 16-bit).</li><li><strong>KV cache (GQA/MHA):</strong> <code>2 × katman × kv_head × head_dim × byte × context × kullanıcı</code>.</li><li><strong>KV cache (DeepSeek MLA):</strong> <code>katman × (kv_lora_rank + qk_rope_head_dim) × byte × context × kullanıcı</code>.</li><li><strong>Sliding-window &amp; Hibrit:</strong> kayan katmanlar <code>min(window − 1 + 2 × batched_tokens, context)</code>, Mamba/lineer katmanlar iki sabit durum bloğu ayırır.</li><li><strong>GPU başına vLLM ek yükü:</strong> <code>0,15 GiB + 4 B × max_num_seqs × vocab + max(8 B × batched_tokens × ffn, 2 B × vocab × hidden) ÷ TP + CUDA graphs</code>.</li></ul>
-<h2>Açık kapsam ve sınırlar</h2>
-<ul class="plain"><li>Servis motoru modeli: ek yük, CUDA graph bütçesi ve varsayılan %92 bellek kullanımı vLLM 0.31.0'ı izler. llama.cpp, SGLang, TensorRT-LLM ve TGI farklı tampon ve KV blok kuralları uygular.</li><li>Tek istek gecikmesi: ilk token süresi (TTFT) ve decode eğrileri işlem gücü ile bellek bant genişliğini modeller (RTX 4070 Ti decode süresi vLLM 0.31.0 ölçümüne ~%8 içinde; GeForce verimliliği 0,9, diğer kartlar tahmini 0,6); ani trafik kuyruklanması modellenmez.</li><li>Birleşik bellek: Apple Silicon (%75; 36 GB altında 2/3), AMD Strix Halo (96/128 GB) ve NVIDIA DGX Spark (120/128 GB), toplam RAM yerine GPU'nun varsayılan olarak adresleyebildiği paydan bütçelenir.</li><li>Planlama rakamlarıdır, garanti değildir: çekirdek sürümleri, paged-attention parçalanması, spekülatif decode taslak modelleri ve çok kipli görsel tamponları gerçek kullanımı oynatabilir.</li></ul>
-<h2>Sık sorulan sorular</h2>
-<h3>LLMScale gerçek vLLM bellek kullanımına göre ne kadar doğrudur?</h3>
-<p>Dense, MoE, AWQ, FP8, sliding-window ve hibrit Mamba modellerini kapsayan 11 gerçek vLLM 0.31.0 başlangıç logunda LLMScale'in ağırlık/KV dışı çalışma zamanı ek yükü tahmini, vLLM bütçesine en fazla 0,13 GiB sapmayla oturur; RTX 4070 Ti decode adım süresinde sapma ~%8 içindedir.</p>
-<h3>LLMScale DeepSeek-V3 için diğer VRAM hesaplayıcılarından neden çok daha küçük KV cache verir?</h3>
-<p>DeepSeek-V3, tam K ve V başlıkları yerine katman başına tek sıkıştırılmış latent önbellekleyen Multi-Head Latent Attention (MLA) kullanır. 8k context'te (FP16) LLMScale 0,54 GiB hesaplarken klasik GQA/MHA formülü 38,13 GiB verir (~71× fark).</p>
-<h3>LLMScale'in model mimarileri ve GPU teknik verileri nereden gelir?</h3>
-<p>Model mimarileri her Hugging Face reposunun config.json ve safetensors üst verisinden canlı okunur (kapalı repolar yerleşik veritabanından) ve undefined regresyon testiyle sabitlenir. GPU bellek, bant genişliği ve TFLOPS verileri üretici veri sayfalarından derlenip docs/gpu-specs.md'de kaynaklanır.</p>
-<h3>LLMScale açık kaynaklı ve denetlenebilir mi?</h3>
-<p>Evet. LLMScale GNU AGPL-3.0-only lisanslıdır, hesaplama tamamen tarayıcıda (hesapsız ve sunucusuz) çalışır ve tüm formüller ile doğrulama testleri GitHub'da herkese açıktır.</p>
-<h2>Araçları ve kaynak kodu incele</h2>
-<ul class="links">
-  <li><a class="primary" href="/tr/">VRAM hesaplayıcıyı aç</a></li>
-  <li><a href="/tr/concepts/kv-cache.html">KV cache</a></li>
-  <li><a href="/tr/concepts/gqa-mqa-mla.html">GQA, MQA &amp; MLA</a></li>
-  <li><a href="/tr/concepts/quantization.html">Quantization</a></li>
-  <li><a href="https://github.com/tahircengiz/LLMScale/blob/main/docs/gpu-specs.md" rel="noreferrer">Kaynaklı GPU veri sayfaları</a></li>
-  <li><a href="https://github.com/tahircengiz/LLMScale" rel="noreferrer">Kaynak kod ve testler (GitHub)</a></li>
+<p class="cap">Kısaca</p>
+<ul class="plain">
+<li><strong>Bellek:</strong> tek bir RTX 4070 Ti 12 GB üzerinde 19 vLLM açılışında ek yük tahmini, vLLM'in kullandığından en çok 0,24 GiB saptı; ağırlıklarda en büyük sapma %7.</li>
+<li><strong>O karttaki hız:</strong> 42 decode ölçümünün 39 tanesi %10 içinde. En uzağı bir Mixture-of-Experts modeli, sapması %21.</li>
+<li><strong>Başka donanımda hız:</strong> sabitlerin ayarlanmasında kullanılmayan 12 yayınlanmış rakamın 7 tanesi %15 içinde; en kötü sapma %44.</li>
+<li><strong>Bizim ölçmediklerimiz:</strong> veri merkezi GPU'ları, birden çok GPU ve vLLM dışındaki motorlar.</li>
 </ul>
+</div>
+
+<h2>Formüller</h2>
+<p>Her şey modelin kendi <code>config.json</code> dosyasından ve GPU'nun yayınlanmış bellek, bant genişliği ve tensor hızı değerlerinden hesaplanır.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Parça</th><th scope="col">Formül</th></tr></thead>
+<tbody><tr><th scope="row">Ağırlıklar</th><td><code>params × bytes</code></td></tr>
+<tr><th scope="row">KV cache</th><td><code>2 × layers × kv_heads × head_dim × bytes × context × requests</code></td></tr>
+<tr><th scope="row">KV cache, MLA modelleri</th><td><code>layers × (kv_lora_rank + qk_rope_head_dim) × bytes × context × requests</code></td></tr>
+<tr><th scope="row">Bir decode adımı</th><td><code>max(weights ÷ (bandwidth × 0,92) + kv ÷ (bandwidth × 0,75), FLOPs ÷ (TFLOPS × e)) + layers × 0,065 ms</code></td></tr>
+<tr><th scope="row">İlk token süresi</th><td><code>max(prompt FLOPs ÷ (TFLOPS × e), weights ÷ (bandwidth × 0,92)) + layers × 0,065 ms + 6 ms</code></td></tr></tbody>
+</table></div>
+<ul class="plain">
+<li><strong>Ağırlıklar.</strong> Quantize yayımlanan bir checkpoint kendi dosyalarının boyutuyla sayılır. Diğerlerinde parametre başına BF16 2 bayt, FP8 1 bayt, INT4 ise ölçek değerleriyle birlikte 4,25 bittir; embedding ve çıkış katmanı 16 bit kalır. Bkz. <a href="/tr/concepts/quantization.html">quantization</a>.</li>
+<li><strong>KV cache.</strong> Katman katman sayılır: sliding-window katmanları pencerelerinde durur, Mamba ve linear-attention katmanları sabit bir durum tutar. vLLM'in kendi dolgusu da dahildir. Bkz. <a href="/tr/concepts/kv-cache.html">KV cache</a> ve <a href="/tr/concepts/gqa-mqa-mla.html">GQA, MQA ve MLA</a>.</li>
+<li><strong>Ek yük.</strong> Her GPU üç şey için yer ayırır: çalışma zamanı (0,15 GiB, ayrıca her dizi için sözlük girdisi başına 4 bayt), vLLM'in profil geçişinin tepe noktası (birçok modelde batch'teki token başına, feed-forward genişliğinin her birimi için 8 bayt) ve CUDA graph'ları. Görüntü kodlayıcı, patch başına genişliğinin her birimi için 24 bayt ekler. Model GPU'lara bölününce her birine 0,5 GiB daha eklenir.</li>
+<li><strong>Bellek bütçesi.</strong> Ekran kartı, vLLM'in varsayılanı olan %92 oranında doldurulur. Birleşik bellekli makinelerde sınır, GPU'nun erişebildiği paydır.</li>
+<li><strong>Decode.</strong> Her adım aktif ağırlıkları ve KV cache'i bellekten okur; hızı çoğunlukla bant genişliği belirler. Birden çok GPU'da her katman, NVLink üzerinde 0,014 ms süren iki all-reduce ekler; PCIe'de bu süre daha uzundur. Bkz. <a href="/tr/concepts/prefill-vs-decode.html">prefill ve decode</a>.</li>
+<li><strong><code>e</code> payı.</strong> Kâğıt üzerindeki tensor hızının ne kadarına ulaşıldığıdır: GeForce kartlarda %90 (ölçüldü), diğerlerinin çoğunda %60 (tahmin).</li>
+</ul>
+
+<h2>Bellek: tahmin ve vLLM</h2>
+<p>Ekim 2026'da RTX 4070 Ti 12 GB üzerinde vLLM 0.31.0'ı 19 kez açıp açılış loglarını okuduk. Her hücrede önce tahmin, sonra vLLM'in değeri var; birim GiB.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Model</th><th scope="col">Ağırlıklar</th><th scope="col">Ek yük</th><th scope="col">Ek yük farkı</th><th scope="col">Batch token / dizi</th></tr></thead>
+<tbody><tr><th scope="row">Qwen3-0.6B<small>BF16</small></th><td>1,11 / 1,12</td><td>0,89 / 0,90</td><td>−0,01</td><td>2.048 / 256</td></tr>
+<tr><th scope="row">Qwen3-0.6B<small>BF16</small></th><td>1,11 / 1,12</td><td>1,32 / 1,45</td><td>−0,13</td><td>8.192 / 1.024</td></tr>
+<tr><th scope="row">Qwen3-4B<small>BF16</small></th><td>7,49 / 7,56</td><td>1,45 / 1,39</td><td>+0,06</td><td>2.048 / 256</td></tr>
+<tr><th scope="row">Qwen3-4B<small>BF16</small></th><td>7,49 / 7,56</td><td>1,91 / 1,83</td><td>+0,08</td><td>16.384 / 256</td></tr>
+<tr><th scope="row">Qwen3-4B<small>BF16</small></th><td>7,49 / 7,56</td><td>1,88 / 2,01</td><td>−0,13</td><td>8.192 / 1.024</td></tr>
+<tr><th scope="row">Qwen3-4B<small>BF16</small></th><td>7,49 / 7,56</td><td>0,98 / 0,97</td><td>+0,01</td><td>8.192 / 16</td></tr>
+<tr><th scope="row">Qwen2.5-7B-Instruct-AWQ<small>INT4</small></th><td>5,19 / 5,29</td><td>1,75 / 1,75</td><td>0,00</td><td>2.048 / 256</td></tr>
+<tr><th scope="row">Qwen3-8B-FP8-dynamic<small>FP8</small></th><td>8,79 / 8,80</td><td>1,99 / 1,94</td><td>+0,05</td><td>2.048 / 256</td></tr>
+<tr><th scope="row">gemma-3-1b-it<small>BF16</small></th><td>1,86 / 1,96</td><td>1,27 / 1,24</td><td>+0,03</td><td>2.048 / 256</td></tr>
+<tr><th scope="row">gemma-3-1b-it<small>BF16</small></th><td>1,86 / 1,96</td><td>2,02 / 2,13</td><td>−0,11</td><td>8.192 / 1.024</td></tr>
+<tr><th scope="row">granite-4.0-h-micro<small>BF16</small></th><td>5,94 / 5,97</td><td>1,03 / 1,04</td><td>−0,01</td><td>2.048 / 256</td></tr>
+<tr><th scope="row">Qwen3-1.7B<small>BF16</small></th><td>3,20 / 3,22</td><td>1,23 / 1,22</td><td>+0,01</td><td>2.048 / 256</td></tr>
+<tr><th scope="row">granite-3.1-1b-a400m-instruct<small>BF16</small></th><td>2,49 / 2,50</td><td>0,67 / 0,55</td><td>+0,12</td><td>2.048 / 256</td></tr>
+<tr><th scope="row">granite-3.1-3b-a800m-instruct<small>BF16</small></th><td>6,14 / 6,17</td><td>0,78 / 0,74</td><td>+0,04</td><td>2.048 / 256</td></tr>
+<tr><th scope="row">Qwen1.5-MoE-A2.7B-Chat-GPTQ-Int4<small>INT4</small></th><td>7,84 / 7,91</td><td>1,31 / 1,44</td><td>−0,13</td><td>2.048 / 256</td></tr>
+<tr><th scope="row">Qwen2.5-VL-3B-Instruct<small>BF16</small></th><td>6,99 / 7,16</td><td>2,73 / 2,97</td><td>−0,24</td><td>2.048 / 256</td></tr>
+<tr><th scope="row">Qwen2.5-VL-3B-Instruct<small>BF16 · görüntü profili kapalı</small></th><td>6,99 / 7,16</td><td>0,85 / 1,00</td><td>−0,15</td><td>2.048 / 256</td></tr>
+<tr><th scope="row">gemma-3-4b-it<small>BF16</small></th><td>8,01 / 8,61</td><td>1,82 / 1,67</td><td>+0,15</td><td>2.048 / 256</td></tr>
+<tr><th scope="row">gemma-3-4b-it<small>BF16 · görüntü profili kapalı</small></th><td>8,01 / 8,61</td><td>0,97 / 0,97</td><td>0,00</td><td>2.048 / 256</td></tr></tbody>
+</table></div>
+<p class="note">Tahmin / vLLM. Batch token ve dizi sayısı: <code>max_num_batched_tokens</code> ve <code>max_num_seqs</code>.</p>
+<p>Ağırlıklarda en büyük sapma Gemma 3 4B'de; vLLM bizim saydığımızdan fazlasını yükledi. Logunda kaç tam uzunlukta isteğin sığdığı yazan 15 açılışta, vLLM'in ayırdığı cache alanını bizim KV boyutumuza bölünce aynı sayı çıktı; en büyük fark %0,4.</p>
+
+<h2>Hız: tahmin ve vLLM</h2>
+<p>Aynı kartta 7 modelin hızını <code>vllm serve</code> ile ölçtük. Decode, iki token arasındaki milisaniyedir; istemler 128 token, üretim 129 token. Tabloda tek istek ve aynı anda çalıştırdığımız en çok istek var. Son iki sütun, ölçtüğümüz bütün yükler içindeki en büyük sapmadır. Artı işareti tahminin yavaş, eksi işareti hızlı kaldığını gösterir.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Model</th><th scope="col">1 istek, ms</th><th scope="col">En çok istek, ms</th><th scope="col">Decode sapması</th><th scope="col">İlk token sapması</th></tr></thead>
+<tbody><tr><th scope="row">Qwen3-0.6B<small>BF16</small></th><td>4,4 / 4,3</td><td>8,1 / 8,2 <small>× 64</small></td><td>+%4</td><td>−%19</td></tr>
+<tr><th scope="row">Qwen3-1.7B<small>BF16</small></th><td>9,3 / 9,0</td><td>13,0 / 13,4 <small>× 64</small></td><td>−%4</td><td>−%12</td></tr>
+<tr><th scope="row">Qwen3-4B<small>BF16</small></th><td>19,8 / 18,9</td><td>20,9 / 20,7 <small>× 16</small></td><td>+%5</td><td>−%5</td></tr>
+<tr><th scope="row">Qwen2.5-7B-Instruct-AWQ<small>INT4</small></th><td>11,5 / 11,5</td><td>12,4 / 13,3 <small>× 32</small></td><td>−%7</td><td>−%12</td></tr>
+<tr><th scope="row">granite-3.1-1b-a400m-instruct<small>BF16 · MoE</small></th><td>3,4 / 3,7</td><td>8,9 / 9,2 <small>× 64</small></td><td>+%11</td><td>−%39</td></tr>
+<tr><th scope="row">granite-3.1-3b-a800m-instruct<small>BF16 · MoE</small></th><td>5,9 / 6,0</td><td>18,4 / 17,6 <small>× 64</small></td><td>+%21</td><td>−%30</td></tr>
+<tr><th scope="row">Qwen1.5-MoE-A2.7B-Chat-GPTQ-Int4<small>INT4 · MoE</small></th><td>5,3 / 5,7</td><td>15,3 / 14,5 <small>× 16</small></td><td>−%7</td><td>−%28</td></tr></tbody>
+</table></div>
+<p class="note">Tahmin / ölçüm. İlk token süreleri tek istek içindir; istemler 64 ile 4.096 token arasında.</p>
+<p>Dense modellerde sapma decode'da en çok %7, ilk token'da %19. MoE modelleri daha zor: decode'da %21, ilk token'da %39 oranına kadar çıkıyor ve ilk token tahmini çoğunlukla iyimser kalıyor.</p>
+
+<h3>Strix Halo</h3>
+<p>Ryzen AI Max+ 395 üzerinde, vLLM'in ROCm sürümüyle iki modeli de ölçtük. Bu makinenin sabitleri kendine ait ve bu ölçümlerden geliyor. Tek istekte tahmin yakın; aynı anda daha çok istekte ya da kısa istemde gerçek hız tahminin yarısının altına inebiliyor. Bu makinenin rakamlarını üst sınır olarak okuyun.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Model</th><th scope="col">1 istek, ms</th><th scope="col">En çok istek, ms</th><th scope="col">Decode sapması</th><th scope="col">İlk token sapması</th></tr></thead>
+<tbody><tr><th scope="row">Qwen3-30B-A3B-Instruct-2507-AWQ-4bit<small>INT4 · MoE</small></th><td>26,6 / 30,6</td><td>85,8 / 158 <small>× 32</small></td><td>−%46</td><td>−%67</td></tr>
+<tr><th scope="row">Qwen3-8B<small>BF16</small></th><td>77,4 / 77,6</td><td>81,9 / 186 <small>× 32</small></td><td>−%56</td><td>−%57</td></tr></tbody>
+</table></div>
+<p class="note">Tahmin / ölçüm.</p>
+
+<h2>Başkalarının yayınladığı rakamlar</h2>
+<p>Elimizde olmayan donanım için üreticilerin ve llama.cpp projesinin tek istekte yayınladığı rakamlara bakıyoruz. “Ayar” yazan satırlar, modeli GPU'lara bölmenin maliyetini belirlemekte kullanıldı; tutmaları beklenir. “Kontrol” yazan satırların sabitlerde payı yok.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Model</th><th scope="col">GPU ve kaynak</th><th scope="col">Token başına ms</th><th scope="col">Fark</th><th scope="col">Rolü</th></tr></thead>
+<tbody><tr><th scope="row">Llama 3.1 8B<small>FP8</small></th><td>1× H100 SXM 80GB<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>4,8 / 4,5</td><td>+%5</td><td>kontrol</td></tr>
+<tr><th scope="row">Llama 3.1 8B<small>BF16</small></th><td>1× H100 SXM 80GB<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>7,0 / 6,5</td><td>+%8</td><td>kontrol</td></tr>
+<tr><th scope="row">Llama 3.1 8B<small>FP8</small></th><td>1× NVIDIA L40S<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>12,5 / 14,0</td><td>−%11</td><td>kontrol</td></tr>
+<tr><th scope="row">Llama 3.1 8B<small>BF16</small></th><td>1× NVIDIA L40S<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>21,3 / 22,1</td><td>−%4</td><td>kontrol</td></tr>
+<tr><th scope="row">Llama 3.1 8B<small>FP8</small></th><td>1× H200 141GB<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>4,0 / 4,2</td><td>−%7</td><td>kontrol</td></tr>
+<tr><th scope="row">Llama 3.1 8B<small>BF16</small></th><td>1× H200 141GB<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>5,5 / 7,1</td><td>−%22</td><td>kontrol</td></tr>
+<tr><th scope="row">gpt-oss-20b<small>INT4</small></th><td>1× RTX 5090<small><a href="https://github.com/ggml-org/llama.cpp/discussions/15396" rel="noreferrer">llama.cpp</a></small></td><td>3,6 / 3,5</td><td>+%2</td><td>kontrol</td></tr>
+<tr><th scope="row">gpt-oss-20b<small>INT4</small></th><td>1× RTX 4090<small><a href="https://github.com/ggml-org/llama.cpp/discussions/15396" rel="noreferrer">llama.cpp</a></small></td><td>5,2 / 4,5</td><td>+%16</td><td>kontrol</td></tr>
+<tr><th scope="row">gpt-oss-120b<small>INT4</small></th><td>1× RTX PRO 6000 Blackwell<small><a href="https://github.com/ggml-org/llama.cpp/discussions/15396" rel="noreferrer">llama.cpp</a></small></td><td>5,2 / 5,1</td><td>+%2</td><td>kontrol</td></tr>
+<tr><th scope="row">gpt-oss-20b<small>INT4</small></th><td>1× NVIDIA DGX Spark (GB10)<small><a href="https://github.com/ggml-org/llama.cpp/blob/master/benches/dgx-spark/dgx-spark.md" rel="noreferrer">llama.cpp</a></small></td><td>15,1 / 12,0</td><td>+%26</td><td>kontrol</td></tr>
+<tr><th scope="row">gpt-oss-120b<small>INT4</small></th><td>1× NVIDIA DGX Spark (GB10)<small><a href="https://github.com/ggml-org/llama.cpp/blob/master/benches/dgx-spark/dgx-spark.md" rel="noreferrer">llama.cpp</a></small></td><td>21,2 / 17,0</td><td>+%24</td><td>kontrol</td></tr>
+<tr><th scope="row">gpt-oss-120b<small>INT4</small></th><td>8× B200 180GB<small><a href="https://nvidia.github.io/TensorRT-LLM/1.1.0rc2/blogs/tech_blog/blog9_Deploying_GPT_OSS_on_TRTLLM.html" rel="noreferrer">TensorRT-LLM</a></small></td><td>3,4 / 2,4</td><td>+%44</td><td>kontrol</td></tr>
+<tr><th scope="row">Llama 3.3 70B<small>FP8</small></th><td>2× H100 SXM 80GB<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>19,0 / 18,7</td><td>+%2</td><td>ayar</td></tr>
+<tr><th scope="row">Llama 3.1 70B<small>FP8</small></th><td>4× H100 SXM 80GB<small><a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NIM</a></small></td><td>13,2 / 14,2</td><td>−%7</td><td>ayar</td></tr>
+<tr><th scope="row">Llama 3.1 70B<small>FP8</small></th><td>8× H100 SXM 80GB<small><a href="https://rocm.blogs.amd.com/artificial-intelligence/LLM_Inference/README.html" rel="noreferrer">TensorRT-LLM</a></small></td><td>10,3 / 10,2</td><td>+%1</td><td>ayar</td></tr>
+<tr><th scope="row">Llama 3.1 70B<small>FP8</small></th><td>8× AMD MI300X<small><a href="https://rocm.blogs.amd.com/artificial-intelligence/LLM_Inference/README.html" rel="noreferrer">vLLM</a></small></td><td>9,3 / 9,3</td><td>−%1</td><td>ayar</td></tr>
+<tr><th scope="row">Llama 3.1 405B<small>FP8</small></th><td>8× H100 SXM 80GB<small><a href="https://rocm.blogs.amd.com/artificial-intelligence/LLM_Inference/README.html" rel="noreferrer">TensorRT-LLM</a></small></td><td>28,2 / 28,8</td><td>−%2</td><td>ayar</td></tr>
+<tr><th scope="row">Llama 3.1 405B<small>FP8</small></th><td>8× AMD MI300X<small><a href="https://rocm.blogs.amd.com/artificial-intelligence/LLM_Inference/README.html" rel="noreferrer">vLLM</a></small></td><td>22,1 / 25,3</td><td>−%12</td><td>ayar</td></tr></tbody>
+</table></div>
+<p class="note">Tahmin / yayınlanan. Daha fazla rakam, linkleri ve çekinceleriyle <a href="https://github.com/tahircengiz/LLMScale/blob/main/docs/audit-2026-10-15/hiz-kaynaklari.md" rel="noreferrer">kaynak listesinde</a> (İngilizce).</p>
+<p>İki satır açıklama istiyor. NVIDIA'nın H200 için verdiği BF16 rakamı, H200'ün bant genişliği daha yüksek olduğu halde kendi H100 rakamından yavaş; büyük olasılıkla kurulumlar farklı. Sekiz B200 üzerindeki gpt-oss-120b ise tahminimizden epey hızlı; bu tür kurulumlarda tahmini düşük kabul edin.</p>
+<p>İlk token süresi, <a href="https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html" rel="noreferrer">NVIDIA'nın NIM ölçümlerindeki</a> Llama 3.1 8B için en çok %32 sapıyor:</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">GPU</th><th scope="col">İstem, token</th><th scope="col">İlk token, ms</th><th scope="col">Fark</th><th scope="col">Rolü</th></tr></thead>
+<tbody><tr><th scope="row">H100 SXM 80GB<small>FP8</small></th><td>1.000</td><td>20,1 / 19,0</td><td>+%5</td><td>kontrol</td></tr>
+<tr><th scope="row">H100 SXM 80GB<small>FP8</small></th><td>5.000</td><td>72,4 / 77,5</td><td>−%7</td><td>kontrol</td></tr>
+<tr><th scope="row">H100 SXM 80GB<small>FP8</small></th><td>20.000</td><td>332 / 403</td><td>−%18</td><td>kontrol</td></tr>
+<tr><th scope="row">H100 SXM 80GB<small>BF16</small></th><td>200</td><td>12,9 / 12,0</td><td>+%8</td><td>ayar</td></tr>
+<tr><th scope="row">H100 SXM 80GB<small>BF16</small></th><td>1.000</td><td>32,0 / 27,4</td><td>+%17</td><td>kontrol</td></tr>
+<tr><th scope="row">H100 SXM 80GB<small>BF16</small></th><td>5.000</td><td>137 / 128</td><td>+%7</td><td>kontrol</td></tr>
+<tr><th scope="row">H100 SXM 80GB<small>BF16</small></th><td>20.000</td><td>655 / 638</td><td>+%3</td><td>kontrol</td></tr>
+<tr><th scope="row">NVIDIA L40S<small>FP8</small></th><td>1.000</td><td>40,4 / 44,6</td><td>−%9</td><td>kontrol</td></tr>
+<tr><th scope="row">NVIDIA L40S<small>BF16</small></th><td>1.000</td><td>73,5 / 80,8</td><td>−%9</td><td>kontrol</td></tr>
+<tr><th scope="row">NVIDIA L40S<small>FP8</small></th><td>5.000</td><td>182 / 244</td><td>−%26</td><td>kontrol</td></tr>
+<tr><th scope="row">NVIDIA L40S<small>FP8</small></th><td>20.000</td><td>881 / 1299</td><td>−%32</td><td>kontrol</td></tr>
+<tr><th scope="row">H200 141GB<small>BF16</small></th><td>1.000</td><td>32,0 / 28,8</td><td>+%11</td><td>kontrol</td></tr></tbody>
+</table></div>
+
+<h2>Bu neyi kanıtlıyor, neyi kanıtlamıyor</h2>
+<p>Ek yük ve hız sabitleri, yukarıdaki RTX 4070 Ti 12 GB ölçümlerinin kendisine göre ayarlandı. O tablolar formüllerin bu kartı iyi anlattığını gösterir, başka bir kart için bağımsız kanıt sayılmaz. Bağımsız dayanak, “kontrol” satırları ve otomatik testlerin de aradığı şu yayınlanmış sonuçlardır:</p>
+<ul class="plain">
+<li><a href="https://arxiv.org/abs/1910.02054" rel="noreferrer">ZeRO</a>: Adam ile mixed-precision eğitimde parametre başına 16 bayt.</li>
+<li><a href="https://arxiv.org/abs/2305.14314" rel="noreferrer">QLoRA</a>: 48 GB'lık tek GPU'da fine-tune edilen 65B model.</li>
+<li><a href="https://arxiv.org/abs/2405.04434" rel="noreferrer">DeepSeek-V2</a>: MLA cache'inin boyutu.</li>
+<li><a href="https://arxiv.org/abs/2508.10925" rel="noreferrer">gpt-oss</a>: 80 GB'lık tek GPU'da çalışan 120B model.</li>
+</ul>
+
+<h2>Bilinen sınırlar</h2>
+<ul class="plain">
+<li><strong>Veri merkezi GPU'larını biz ölçmedik.</strong> Bunlardaki %60 tensor verimi bir tahmin; tek dayanağı yukarıdaki yayınlanmış ilk token rakamları.</li>
+<li><strong>Birden çok GPU'yu biz ölçmedik.</strong> İletişim tamponları için saydığımız 0,5 GiB tahmindir. Çok sayıda GPU'ya bölünen büyük MoE modellerinde, yayınlanmış loglara göre vLLM saydığımızdan fazlasını kullanıyor; fazladan yer bırakın.</li>
+<li><strong>İlk token süresinde kuyruk yok.</strong> Süre, boş bir sunucudaki tek istek içindir.</li>
+<li><strong>Yalnız vLLM'in bellek kullanımı modelleniyor.</strong> llama.cpp, TGI, SGLang ve diğerleri belleği farklı ayırır.</li>
+<li><strong>Sürümler değişir.</strong> Sabitler vLLM 0.31.0'ı anlatır; yeni bir sürüm daha çok ya da daha az kullanabilir.</li>
+</ul>
+<p>Sonuçları donanım seçmek ve deneme planlamak için kullanın. Satın almadan ya da canlıya almadan önce kendi modelinizi gerçek makinede çalıştırın.</p>
+
+<h2>Kendiniz kontrol edin</h2>
+<p>Hesap motoru, açılış logları, süre ölçümleri ve testler herkese açık. Bu sayfadaki tablolar her derlemede onlardan yeniden hesaplanır.</p>
+<ul class="links"><li><a href="https://github.com/tahircengiz/LLMScale/tree/main/scripts/fixtures/vllm" rel="noreferrer">vLLM logları ve süreler</a></li><li><a href="https://github.com/tahircengiz/LLMScale/blob/main/docs/audit-2026-10-15/olcum-kampanyasi-2026-10-16.md" rel="noreferrer">Nasıl ölçtük (İngilizce)</a></li><li><a href="https://github.com/tahircengiz/LLMScale/tree/main/src/lib" rel="noreferrer">Motorun kaynak kodu</a></li><li><a href="https://github.com/tahircengiz/LLMScale/issues" rel="noreferrer">Yanlış sayı bildir</a></li></ul>
+<p class="note">vLLM açılış logunuz hesaplayıcıyla uyuşmuyorsa logla birlikte bir issue açın; yeni bir teste dönüşebilir.</p>
+
+<h2>Kim yapıyor</h2>
+<p>LLMScale'i Tahir Ali Cengiz geliştiriyor ve sürdürüyor (<a href="https://github.com/tahircengiz" rel="noreferrer">GitHub</a>, <a href="https://tr.linkedin.com/in/tahircengiz" rel="noreferrer">LinkedIn</a>). Kod AGPL-3.0 ile açık kaynak. Veriler, hesaplamalar ve çeviriler yapay zekâ yardımıyla hazırlandı ve hata içerebilir; ölçümler ve testler bu yüzden sonuçların yanında yayınlanıyor.</p>
+<ul class="links"><li><a class="primary" href="/tr/">Hesaplayıcıyı aç</a></li></ul>
 </div>
 </main>
 <footer class="ffoot">
