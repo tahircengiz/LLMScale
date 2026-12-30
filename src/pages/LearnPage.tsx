@@ -184,6 +184,14 @@ export function LearnPage() {
           <div>
             <h2 className="text-lg font-semibold tracking-tight text-white">{t("learn.bench.title")}</h2>
             <p className="mt-1 max-w-2xl text-sm text-slate-300">{t("learn.bench.sub")}</p>
+            {/* On every step: the handoff links to the calculator only appear on step 6 */}
+            <a
+              href={home}
+              onClick={() => track("learn_cta", { place: "bench", step })}
+              className="mt-3 inline-flex items-center rounded-xl bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 no-underline ring-1 ring-white/10 transition hover:bg-white/10"
+            >
+              {t("learn.bench.calcOwn")} →
+            </a>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge tone="neutral">{t(archBadgeKey(model))}</Badge>
@@ -1170,7 +1178,7 @@ export function LearnPage() {
               <div className="flex flex-wrap gap-2 pt-1">
                 <a
                   href={calcUrl}
-                  onClick={() => track("learn_cta")}
+                  onClick={() => track("learn_cta", { place: "budget", step })}
                   className="inline-flex items-center rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-medium text-onbrand no-underline shadow-lg shadow-brand-600/30 transition hover:bg-brand-500"
                 >
                   {t("learn.m6.openCalc")} →

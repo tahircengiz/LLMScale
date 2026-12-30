@@ -1959,6 +1959,7 @@ const de = {
   "hfScan.flag.more": "+{n} weitere",
   "learn.bench.title": "Interaktives LLM-Inferenz-Labor",
   "learn.bench.sub": "Jeder Wert stammt live aus der Speicher- und Geschwindigkeits-Engine von LLMScale auf Basis echter Modell-Configs und GPU-Datenblätter.",
+  "learn.bench.calcOwn": "Eigenes Modell berechnen",
   "learn.bench.model": "Modell",
   "learn.bench.gpu": "GPU",
   "learn.bench.precision": "Präzision",

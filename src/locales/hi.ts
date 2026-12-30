@@ -1945,6 +1945,7 @@ const hi = {
   "hfScan.flag.more": "+{n} और",
   "learn.bench.title": "इंटरैक्टिव LLM इंफ़रेंस लैब",
   "learn.bench.sub": "नीचे दिए गए सभी आंकड़े असली मॉडल कॉन्फ़िग और GPU डेटाशीट का उपयोग कर LLMScale के मेमोरी और स्पीड इंजन से लाइव निकाले जाते हैं।",
+  "learn.bench.calcOwn": "अपने मॉडल की VRAM गणना करें",
   "learn.bench.model": "मॉडल",
   "learn.bench.gpu": "GPU",
   "learn.bench.precision": "प्रिसिज़न",

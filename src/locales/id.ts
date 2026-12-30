@@ -1945,6 +1945,7 @@ const id = {
   "hfScan.flag.more": "+{n} lainnya",
   "learn.bench.title": "Lab Inferensi LLM Interaktif",
   "learn.bench.sub": "Setiap angka di bawah dihitung langsung oleh mesin memori dan kecepatan LLMScale menggunakan konfigurasi model nyata dan datasheet GPU.",
+  "learn.bench.calcOwn": "Hitung model Anda sendiri",
   "learn.bench.model": "Model",
   "learn.bench.gpu": "GPU",
   "learn.bench.precision": "Presisi",

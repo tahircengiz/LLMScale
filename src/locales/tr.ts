@@ -1929,6 +1929,7 @@ const tr = {
   "hfScan.flag.more": "+{n} dosya daha",
   "learn.bench.title": "İnteraktif LLM Çıkarım Laboratuvarı",
   "learn.bench.sub": "Aşağıdaki her sayı gerçek model config'leri ve GPU veri sayfaları kullanılarak LLMScale'in bellek ve hız motorundan canlı hesaplanır.",
+  "learn.bench.calcOwn": "Kendi modelini hesapla",
   "learn.bench.model": "Model",
   "learn.bench.gpu": "GPU",
   "learn.bench.precision": "Hassasiyet",

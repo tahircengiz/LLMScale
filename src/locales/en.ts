@@ -1951,6 +1951,7 @@ const en = {
   "hfScan.flag.more": "+{n} more",
   "learn.bench.title": "Interactive LLM Inference Lab",
   "learn.bench.sub": "Every figure below comes live from LLMScale's sizing and speed engine using real model configs and GPU datasheets.",
+  "learn.bench.calcOwn": "Size your own model",
   "learn.bench.model": "Model",
   "learn.bench.gpu": "GPU",
   "learn.bench.precision": "Precision",
