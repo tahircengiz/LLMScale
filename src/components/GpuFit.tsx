@@ -6,7 +6,7 @@ import { batchFor, GPUS, GPU_CATEGORIES, migBandwidthShare, migMem, migProfilesF
 import { splitDevices } from "../lib/deviceGrid";
 import { formatGiB, formatInt, formatNumber } from "../lib/format";
 import { GREEN, RED } from "../lib/palette";
-import { BANDWIDTH_EFFICIENCY, decodeStep, LAYER_MS, layoutSpeed } from "../lib/perf";
+import { BANDWIDTH_EFFICIENCY, decodeStep, layoutSpeed } from "../lib/perf";
 import { SpeedPanel } from "./SpeedPanel";
 import { useLang } from "../lib/i18n";
 import { langHome } from "../lib/langPath";
@@ -444,8 +444,7 @@ export function GpuFit({
             {t(selected.tflops ? "gpu.speedNote" : "gpu.speedNoteBw", {
               p: Math.round(BANDWIDTH_EFFICIENCY * 100),
               c: Math.round(selDevice.computeEfficiency * 100),
-              // The device's own measured per-layer cost where it has one (Strix Halo).
-              l: formatNumber(selected.layerMs ?? LAYER_MS, lang, { maximumFractionDigits: 3 }),
+              l: formatNumber(selDevice.layerMs, lang, { maximumFractionDigits: 3 }),
             })}
           </p>
         )}

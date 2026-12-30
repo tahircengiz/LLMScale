@@ -3,8 +3,9 @@
 // worked out by the engine when the page is built, so the page cannot claim an
 // agreement the engine no longer has.
 //
-// Measured here: vLLM 0.31.0 on an RTX 4070 Ti and vLLM's ROCm build on a Strix Halo
-// (scripts/fixtures/vllm/, method in docs/audit-2026-10-15/olcum-kampanyasi-2026-10-16.md).
+// Measured here: vLLM 0.36.0 on an RTX 4070 Ti (docs/olcum-vllm-0.36-2026-12-30.md) and
+// vLLM's ROCm build on a Strix Halo (docs/audit-2026-10-15/olcum-kampanyasi-2026-10-16.md);
+// logs and timings in scripts/fixtures/vllm/. The same models under 0.31.0 are there too.
 // Published by others: docs/audit-2026-10-15/hiz-kaynaklari.md, whose row ids are kept.
 // The same comparisons are held to a tolerance in test-vllmlog.ts and test-audit3.ts.
 
@@ -13,9 +14,9 @@ import { archFromConfig, weightFileBytes } from "../src/lib/hf.ts";
 import { BYTES_PER_GIB, kvReservedPerSeq, kvRulesOf, weightsBytes, type Dtype, type ModelArch } from "../src/lib/calc.ts";
 import { GPUS, stepDevice } from "../src/lib/gpus.ts";
 import { KNOWN_MODELS } from "../src/lib/models.ts";
-import { overheadPerGpu } from "../src/lib/overhead.ts";
-import { decodeStep, prefillTime, type StepDevice } from "../src/lib/perf.ts";
-import { overheadFromLog, parseVllmLog } from "../src/lib/vllmLog.ts";
+import { CONTEXT_GIB, MARGIN_FLOOR_GIB, MARGIN_FRACTION, overheadPerGpu, SMALL_CARD_BATCH } from "../src/lib/overhead.ts";
+import { CONSUMER_LAYER_MS, decodeStep, prefillTime, type StepDevice } from "../src/lib/perf.ts";
+import { parseVllmLog, type VllmLog } from "../src/lib/vllmLog.ts";
 
 export const FIXTURES = "scripts/fixtures/vllm";
 const read = (path: string) => readFileSync(new URL(`./fixtures/${path}`, import.meta.url), "utf8");
@@ -31,7 +32,7 @@ interface Run {
   config: unknown;
   api?: { ttftMs: Record<string, number>; itlMs: Record<string, number> };
 }
-const rtx = JSON.parse(read("vllm/calib-rtx4070ti-2026-10-16.json")) as { device: StepDevice; models: Run[] };
+const rtx = JSON.parse(read("vllm/calib-rtx4070ti-2026-12-30.json")) as { device: StepDevice; models: Run[] };
 const strix = JSON.parse(read("vllm/calib-strixhalo-2026-10-17.json")) as { models: Run[] };
 
 /** A measured model as the site would read it from its repository. */
@@ -55,10 +56,11 @@ export interface Startup {
   requests?: { ours: number; vllm: number; context: number };
 }
 
-/** The first set, 2026-10-13: [log, repository snapshot, max_num_batched_tokens, max_num_seqs]. */
-const FIRST: [string, string, number, number][] = [
+/** The runs of 2026-12-30: [log, repository snapshot or model tag, max_num_batched_tokens, max_num_seqs]. */
+const RUNS: [string, string, number, number][] = [
   ["qwen3-0.6b", "Qwen_Qwen3-0.6B", 2048, 256],
   ["qwen3-0.6b-big", "Qwen_Qwen3-0.6B", 8192, 1024],
+  ["qwen3-1.7b", "qwen3-1.7b", 2048, 256],
   ["qwen3-4b", "Qwen_Qwen3-4B", 2048, 256],
   ["qwen3-4b-t16384", "Qwen_Qwen3-4B", 16384, 256],
   ["qwen3-4b-big", "Qwen_Qwen3-4B", 8192, 1024],
@@ -68,48 +70,51 @@ const FIRST: [string, string, number, number][] = [
   ["gemma-3-1b", "unsloth_gemma-3-1b-it", 2048, 256],
   ["gemma-3-1b-big", "unsloth_gemma-3-1b-it", 8192, 1024],
   ["granite-4.0-h-micro", "ibm-granite_granite-4.0-h-micro", 2048, 256],
-];
-/** The second set, 2026-10-16, at 2,048 tokens and 256 sequences: [log, model tag]. */
-const SECOND: [string, string][] = [
-  ["1016-qwen3-1.7b", "qwen3-1.7b"],
-  ["1016-granite-1b-a400m", "granite-1b-a400m"],
-  ["1016-granite-3b-a800m", "granite-3b-a800m"],
-  ["1016-qwen1.5-moe-gptq", "qwen1.5-moe-gptq"],
-  ["1016-qwen2.5-vl-3b", "qwen2.5-vl-3b"],
-  ["1016-qwen2.5-vl-3b-skip", "qwen2.5-vl-3b"],
-  ["1016-gemma-3-4b", "gemma-3-4b"],
-  ["1016-gemma-3-4b-skip", "gemma-3-4b"],
+  ["granite-1b-a400m", "granite-1b-a400m", 2048, 256],
+  ["granite-3b-a800m", "granite-3b-a800m", 2048, 256],
+  ["qwen1.5-moe-gptq", "qwen1.5-moe-gptq", 2048, 256],
+  ["qwen2.5-vl-3b", "qwen2.5-vl-3b", 2048, 256],
+  ["qwen2.5-vl-3b-skip", "qwen2.5-vl-3b", 2048, 256],
 ];
 
+/** What vLLM kept from the memory it found free, outside the weights and the cache.
+ *  Where the model left less than the margin, the log gives a cache of 0, and what was
+ *  short of it is worked out from the line's own figures. */
+export function keptByVllm(p: VllmLog): number | undefined {
+  if (p.startFreeGiB === undefined || p.weightsGiB === undefined || p.warmLeftGiB === undefined || p.transientGiB === undefined) return undefined;
+  const kv = p.availableKvGiB || p.warmLeftGiB - Math.max(MARGIN_FLOOR_GIB.cuda, MARGIN_FRACTION * p.transientGiB);
+  return p.startFreeGiB - p.weightsGiB - kv;
+}
+
+/** A run with --skip-mm-profiling: the encoder is there, its profile is not. */
+const unprofiled = (a: ModelArch): ModelArch => ({ ...a, vision: a.vision && { ...a.vision, patches: 0 } });
+
 function startup(name: string, model: string, arch: ModelArch, dtype: Dtype, tokens: number, seqs: number): Startup {
-  const p = log(name);
-  const vllm = overheadFromLog(p);
-  if (vllm === undefined || p.weightsGiB === undefined) throw new Error(`${name}: no weights or budget in the log`);
+  const p = log(`1230-${name}`);
+  const vllm = keptByVllm(p);
+  if (vllm === undefined || p.weightsGiB === undefined) throw new Error(`${name}: no weights or warmup line in the log`);
   const skip = name.endsWith("-skip");
-  const o = overheadPerGpu(arch, { tokens, seqs });
+  const o = overheadPerGpu(skip ? unprofiled(arch) : arch, { tokens, seqs, extensible: SMALL_CARD_BATCH.extensible });
   return {
     model, dtype, tokens, seqs, skip,
     weights: { ours: weightsBytes(arch, dtype) / BYTES_PER_GIB, vllm: p.weightsGiB },
-    overhead: { ours: skip ? o.totalGiB - o.visionGiB : o.totalGiB, vllm },
+    // The CUDA context was on the card before vLLM looked: neither side counts it.
+    overhead: { ours: o.totalGiB - CONTEXT_GIB, vllm },
     ...(p.maxConcurrency !== undefined && p.availableKvGiB !== undefined && p.maxModelLen !== undefined
       ? { requests: { ours: (p.availableKvGiB * BYTES_PER_GIB) / kvReservedPerSeq(arch, "bf16", p.maxModelLen, tokens, 1, undefined, kvRulesOf(p.version)), vllm: p.maxConcurrency, context: p.maxModelLen } }
       : {}),
   };
 }
 
-export const STARTUPS: Startup[] = [
-  ...FIRST.map(([name, repo, tokens, seqs]) => {
-    const r = JSON.parse(read(`repos/${repo}.json`));
-    const arch = archFromConfig(r.config, r.numParams)!;
-    const q = r.config.quantization_config;
-    const dtype: Dtype = !q ? "bf16" : q.quant_method === "awq" ? "int4" : "fp8";
-    return startup(name, short(r.id), q ? { ...arch, shipped: { dtype, bytes: weightFileBytes(r.files)! } } : arch, dtype, tokens, seqs);
-  }),
-  ...SECOND.map(([name, tag]) => {
-    const r = rtx.models.find((m) => m.tag === tag)!;
-    return startup(name, short(r.id), archOf(r), r.weightDtype, 2048, 256);
-  }),
-];
+export const STARTUPS: Startup[] = RUNS.map(([name, from, tokens, seqs]) => {
+  const run = rtx.models.find((m) => m.tag === from);
+  if (run) return startup(name, short(run.id), archOf(run), run.weightDtype, tokens, seqs);
+  const r = JSON.parse(read(`repos/${from}.json`));
+  const arch = archFromConfig(r.config, r.numParams)!;
+  const q = r.config.quantization_config;
+  const dtype: Dtype = !q ? "bf16" : q.quant_method === "awq" ? "int4" : "fp8";
+  return startup(name, short(r.id), q ? { ...arch, shipped: { dtype, bytes: weightFileBytes(r.files)! } } : arch, dtype, tokens, seqs);
+});
 
 // ── speed on our own machines ─────────────────────────────────────────────────
 export interface Timing {
@@ -134,7 +139,7 @@ function timings(runs: Run[], d: StepDevice) {
   };
 }
 const halo = GPUS.find((g) => g.id === "amd-strixhalo-128")!;
-export const RTX = timings(rtx.models, rtx.device);
+export const RTX = timings(rtx.models, { ...rtx.device, layerMs: CONSUMER_LAYER_MS });
 export const STRIX = timings(strix.models, stepDevice(halo));
 
 // ── speeds others published ───────────────────────────────────────────────────

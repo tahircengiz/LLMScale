@@ -174,17 +174,18 @@ console.log("--- 4. The audit's page: H200 4g.71gb, 128 users at 262,144 tokens 
   const usable = usableGiB(g, "4g.71gb");
   const base = { arch: q38, weightDtype: "fp8" as Dtype, kvDtype: "fp8" as Dtype, batch };
   // Overhead at 2048/256 (overhead.ts's fitted coefficients): runtime 0.15 + 4 × 256 ×
-  // 248,320 B; forward 8 × 2048 × 17,408 B; vision 24 × 65,536 × 1152 B; graphs 0.07 +
-  // 0.18 + 2048 × 64 × 5120 B. 3.2149 GiB. On top, what the extensible cache leaves
-  // free: 0.5 of context and 0.75 × the 1.9531 GiB peak (forward + vision). 5.1798 GiB.
-  check("overhead 5.180 GiB at the slice's 2048/256", near(overheadPerGpu(q38, batch, 1).totalGiB, 5.1798, 0.0005),
+  // 248,320 B; the encoder's peak, 26 × 65,536 × 1152 B, over the sampler's 14 × 256 ×
+  // 248,320 B; 0.1 the allocator keeps; graphs 0.07 + 0.1 + 0.01 × 64. 3.1250 GiB. On
+  // top, what the extensible cache leaves free: 0.5 of context and 0.75 × the 1.9281
+  // GiB peak. 5.0710 GiB.
+  check("overhead 5.071 GiB at the slice's 2048/256", near(overheadPerGpu(q38, batch, 1).totalGiB, 5.0710, 0.0005),
     overheadPerGpu(q38, batch, 1).totalGiB.toFixed(4));
   const r = calculate({ ...base, contextLength: 262_144, concurrency: 128 });
   check("KV/token 32 KiB, KV/request 8.45 GiB", r.kvPerTokenBytes === 32 * 1024 && near(r.kvPerSeqGiB, 8.447, 0.001));
-  // Room: 69.21 − 5.1798 − 28.3026 = 35.728 GiB.
+  // Room: 69.21 − 5.0710 − 28.3026 = 35.836 GiB.
   check("4 users fit at 262,144 tokens", maxConcurrency({ ...base, contextLength: 262_144 }, usable) === 4);
   check("no context holds 128 users", maxContextLength({ ...base, concurrency: 128 }, usable) === 0);
-  // 35.728 / 0.48828 (one token's 10 blocks) = 73.17.
+  // 35.836 / 0.48828 (one token's 10 blocks) = 73.39.
   const short = contextShortfall({ ...base, concurrency: 128 }, usable);
   check("the reason is the requests, not the weights: 73 of 128 at the shortest context",
     short?.reason === "requests" && short.users === 73, JSON.stringify(short));

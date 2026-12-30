@@ -14,7 +14,8 @@
 // since 0.34, where the cache is sized after warmup (overhead.ts), the final figure is
 //   vllm/v1/worker/extensible_kv_cache.py  "Memory after warmup: …; N KV cache blocks
 //                                        (%s GiB) fit within the requested %s GiB."
-// and "Available KV cache memory" is only what it reserved address space for;
+// and "Available KV cache memory" is only what it reserved address space for, beside
+//   vllm/v1/worker/gpu_worker.py        "Free memory on device (X/Y GiB) on startup."
 // and, with VLLM_LOGGING_LEVEL=DEBUG, gpu_worker.py's budget and
 // vllm/utils/mem_utils.py's profile:
 //   "Initial free memory: X GiB; Requested memory: 0.92 (util), Y GiB"
@@ -26,7 +27,7 @@
 // React-free: scripts/test-vllmlog.ts runs it against logs from real runs.
 
 import { BYTES_PER_GIB, kvReservedPerSeq, kvRulesOf, weightsOnGpu, type Dtype, type ModelArch } from "./calc.ts";
-import { overheadPerGpu, VLLM_UTIL, VLLM_UTIL_ESTIMATED, vllmBatch, withShare, type BatchShape } from "./overhead.ts";
+import { overheadPerGpu, overheadRulesOf, VLLM_UTIL, VLLM_UTIL_ESTIMATED, vllmBatch, withShare, type BatchShape } from "./overhead.ts";
 
 export interface VllmLog {
   version?: string;
@@ -36,6 +37,14 @@ export interface VllmLog {
   availableKvGiB?: number;
   /** The cache was sized from memory measured after warmup (vLLM 0.34 and later). */
   extensible?: boolean;
+  /** The same releases: what was free on the card before vLLM loaded anything. */
+  startFreeGiB?: number;
+  /** …what was left for the cache after warmup, before the margin, and what a step's
+   *  peak keeps out of it. */
+  warmLeftGiB?: number;
+  transientGiB?: number;
+  /** The log says the sampler runs without FlashInfer's kernels (overhead.ts). */
+  plainSampler?: boolean;
   kvTokens?: number;
   maxModelLen?: number;
   maxConcurrency?: number;
@@ -83,7 +92,13 @@ export function parseVllmLog(text: string): VllmLog {
   out.weightsGiB = num(last(text, /Model loading took ([\d.]+) GiB memory/)?.[1]);
   out.availableKvGiB = num(last(text, /Available KV cache memory: (-?[\d.]+) GiB/)?.[1]);
   const warm = last(text, /Memory after warmup: .*? KV cache blocks \((-?[\d.]+) GiB\) fit within the requested ([\d.]+) GiB/);
-  if (warm) [out.extensible, out.availableKvGiB] = [true, num(warm[1])];
+  if (warm) {
+    [out.extensible, out.availableKvGiB] = [true, num(warm[1])];
+    const left = last(text, /Memory after warmup: (-?[\d.]+) GiB free, ([\d.]+) GiB committed to the KV cache, ([\d.]+) GiB kept for transient/);
+    if (left) [out.warmLeftGiB, out.transientGiB] = [Number(left[1]) + Number(left[2]) - Number(left[3]), num(left[3])];
+    out.startFreeGiB = num(last(text, /Free memory on device \(([\d.]+)\/[\d.]+ GiB\) on startup/)?.[1] ?? last(text, /Initial free memory: ([\d.]+) GiB/)?.[1]);
+  }
+  if (/FlashInfer top-p\/top-k sampling (?:disabled|unavailable)/.test(text)) out.plainSampler = true;
   const kv = last(text, /KV cache size: ([\d,]+) tokens, Maximum concurrency for ([\d,]+) tokens per request: ([\d.]+)x/);
   if (kv) [out.kvTokens, out.maxModelLen, out.maxConcurrency] = [num(kv[1]), num(kv[2]), num(kv[3])];
   out.graphGiB = num(last(text, /Graph capturing finished in [\d.]+ secs?, took ([\d.]+) GiB/)?.[1]);
@@ -150,8 +165,11 @@ export function compareLog(
   const card = vllmBatch(m.cardGiB ?? 0, m.cardName);
   // A run whose cache was not sized after warmup kept no margin of its own.
   const cardGiB = m.cardGiB ?? (log.requestedGiB ?? 0) / utilOf(log);
+  // What was on the card before vLLM started is in the log, not an estimate.
+  const held = log.startFreeGiB !== undefined && cardGiB > log.startFreeGiB ? { contextGiB: cardGiB - log.startFreeGiB } : {};
   const batch: BatchShape = {
-    ...(log.extensible && card.extensible ? { extensible: withShare(card, cardGiB, utilOf(log)).extensible } : {}),
+    ...(log.extensible && card.extensible ? { extensible: { ...withShare(card, cardGiB, utilOf(log)).extensible!, ...held } } : {}),
+    rules: overheadRulesOf(log.version, !log.plainSampler),
     tokens: log.maxNumBatchedTokens ?? card.tokens,
     seqs: log.maxNumSeqs ?? card.seqs,
     graphCap: log.graphCap ?? card.graphCap,

@@ -5,6 +5,8 @@ import {
   BRIDGE_ALLREDUCE_MS,
   COMPUTE_EFFICIENCY,
   CONSUMER_COMPUTE_EFFICIENCY,
+  CONSUMER_LAYER_MS,
+  LAYER_MS,
   PCIE_ALLREDUCE_MS,
   type Tflops,
 } from "./perf.ts";
@@ -41,7 +43,7 @@ export interface Gpu {
   /** Dense tensor throughput from the vendor's datasheet, TFLOPS (perf.ts). */
   tflops?: Tflops;
   /** Where measured: the share of that peak vLLM's matrix multiplies reach, and what
-   *  each layer of a step costs beyond its reads, ms (perf.ts, LAYER_MS otherwise). */
+   *  each layer of a step costs beyond its reads, ms (layerMsOf otherwise). */
   computeEfficiency?: number;
   layerMs?: number;
   note?: string;
@@ -227,6 +229,12 @@ export function computeEfficiency(g: Gpu): number {
   return g.category === "consumer" && g.vendor === "NVIDIA" ? CONSUMER_COMPUTE_EFFICIENCY : COMPUTE_EFFICIENCY;
 }
 
+/** What a layer costs a step beyond its reads, in ms: measured on a GeForce card and on
+ *  Strix Halo; for the rest, what the published datacenter figures show. */
+export function layerMsOf(g: Gpu): number {
+  return g.layerMs ?? (g.category === "consumer" && g.vendor === "NVIDIA" ? CONSUMER_LAYER_MS : LAYER_MS);
+}
+
 /** Per-call all-reduce latency in ms derived from the card's interconnect in gpuSpecs.ts:
  *  high-speed NVLink / Infinity Fabric (>= 200 GB/s) stays at ALLREDUCE_MS (0.014 ms);
  *  narrow 2-slot bridges (112.5 GB/s) take BRIDGE_ALLREDUCE_MS (0.028 ms);
@@ -256,7 +264,7 @@ export function stepDevice(g: Gpu, scale = 1) {
         }
       : undefined,
     computeEfficiency: computeEfficiency(g),
-    layerMs: g.layerMs,
+    layerMs: layerMsOf(g),
     allReduceMs: allReduceMsOf(g),
   };
 }

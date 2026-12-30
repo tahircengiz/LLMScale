@@ -141,7 +141,7 @@ const fig = engineFigures(oss.displayName, oss.hfId, oss, oss.maxContext);
 // (its own files: 60.77 GiB), and its sliding layers cache only their 128-token
 // window (src/lib/calc.ts, layers.ts). The overhead holds the fused-MoE workspace
 // for its 4 routed experts a token (overhead.ts).
-check("figures match the feed's memory card", fig.includes("BF16: 221.6 GiB") && fig.includes("B300 (Blackwell Ultra) 270GB") && fig.includes("INT4: 64.74 GiB") && fig.includes("RTX PRO 5000 Blackwell (72GB)"), fig.split("\n")[4]);
+check("figures match the feed's memory card", fig.includes("BF16: 221.4 GiB") && fig.includes("B300 (Blackwell Ultra) 270GB") && fig.includes("INT4: 64.51 GiB") && fig.includes("A100 80GB"), fig.split("\n")[4]);
 check("…and name the context they assume", fig.includes("one user at 8192 tokens"));
 
 console.log("\n--- gather and build ---");
@@ -151,7 +151,7 @@ const g = await gather(cand, async (u) => {
   throw new Error("unexpected fetch " + u);
 });
 check("a model's text is its card, without front matter", g.text.startsWith("# gpt-oss-120b"));
-check("a bundled model is recognised and gets its figures", g.knownId === "gpt-oss-120b" && !!g.figures?.includes("221.6 GiB"));
+check("a bundled model is recognised and gets its figures", g.knownId === "gpt-oss-120b" && !!g.figures?.includes("221.4 GiB"));
 check("allowed links: the item and primary sources, not other hosts", g.allowed.includes("https://huggingface.co/openai/gpt-oss-120b") && g.allowed.includes("https://openai.com/index/introducing-gpt-oss") && !g.allowed.some((u) => u.includes("evil")));
 
 const out: WriterOutput = {

@@ -15,7 +15,7 @@
 // React-free: the plan page uses it and scripts/test-planner.ts checks it.
 
 import { layoutFor, layoutsOn, typicalOnLayout, tokensInUse, type Dtype, type ModelArch, type TypicalLoad } from "./calc.ts";
-import { allReduceMsOf, batchFor, computeEfficiency, servingShare, usableGiB, type Gpu } from "./gpus.ts";
+import { allReduceMsOf, batchFor, computeEfficiency, layerMsOf, servingShare, usableGiB, type Gpu } from "./gpus.ts";
 import { VLLM_UTIL } from "./overhead.ts";
 import type { LayoutShape } from "./parallel.ts";
 import { ALLREDUCE_MS, layoutStep, prefillTime, REQUEST_MS, stepFloorMs } from "./perf.ts";
@@ -191,7 +191,7 @@ export function planOptions(
     tflops: g.tflops,
     bandwidthGBs: g.bandwidthGBs ?? 0,
     computeEfficiency: computeEfficiency(g),
-    layerMs: g.layerMs,
+    layerMs: layerMsOf(g),
     allReduceMs: allReduceMsOf(g),
   };
   // Memory is sized for one request at --max-model-len, as the calculator sizes it.
