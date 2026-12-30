@@ -492,7 +492,7 @@ function dtypeFromName(id: string): Dtype | null {
 
 /** Effective weight precision to preselect in the sizing controls. Priority:
  * quantization_config → repo-id tag → torch_dtype → safetensors dtype. */
-function detectWeightDtype(id: string, cfg: any, paramDtype?: string): Dtype | undefined {
+export function detectWeightDtype(id: string, cfg: any, paramDtype?: string): Dtype | undefined {
   // A GGUF repo ships its base model's config, FP8 quantization block and all; its
   // files are the GGUF quant its name says (DeepSeek-V3-0324-GGUF came out at 671 GB).
   if (/gguf/i.test(id)) {
@@ -520,7 +520,7 @@ function detectWeightDtype(id: string, cfg: any, paramDtype?: string): Dtype | u
 /** KV-cache precision is a serving choice, NOT a model property — so we only
  * preselect it when the model explicitly ships an FP8 KV-cache calibration
  * (`quantization_config.kv_cache_scheme`). Otherwise it stays the user's default. */
-function detectKvDtype(cfg: any, hfQuant?: any): Dtype | undefined {
+export function detectKvDtype(cfg: any, hfQuant?: any): Dtype | undefined {
   // vLLM's own default under --kv-cache-dtype auto (torch_utils.py): a ModelOpt
   // checkpoint's kv_cache_quant_algo FP8 (config.json or hf_quant_config.json)
   // turns the cache to FP8. A compressed-tensors kv_cache_scheme does not: the

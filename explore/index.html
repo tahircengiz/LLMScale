@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LLMScale VRAM calculator</title>
+    <meta name="claude:search" content="An LLM VRAM calculator: pick one of 76 popular open models or upload a model's config.json, set weight and KV cache precision, context length and concurrent users, and see the memory for weights, KV cache and overhead and which of 45 GPUs it fits on. A dark graphite dashboard with cobalt accents. Also known as a GPU memory estimator, vLLM sizing tool or model hardware requirements calculator. An optional advisor asks your own Claude for a setup and checks it with the calculator." />
+    <meta name="description" content="How much GPU memory an open LLM needs: weights, KV cache and overhead, and which GPUs it fits." />
+    <script>
+      // The viewer sets data-theme="dark", "light" or nothing on the root; the
+      // site's stylesheet is dark unless <html> has the "light" class.
+      (function () {
+        var r = document.documentElement;
+        var m = window.matchMedia("(prefers-color-scheme: light)");
+        function apply() {
+          var t = r.getAttribute("data-theme");
+          r.classList.toggle("light", t ? t === "light" : m.matches);
+        }
+        apply();
+        m.addEventListener("change", apply);
+        new MutationObserver(apply).observe(r, { attributes: true, attributeFilter: ["data-theme"] });
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="../src/explore/main.tsx"></script>
+  </body>
+</html>

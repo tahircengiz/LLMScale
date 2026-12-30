@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* The Claude artifact's components (src/explore/) are styled by its own build,
+ * which reads this line as a source instead (vite.explore.config.ts). */
+@source not "./explore";
 
 /* Palette: "Kobalt" — neutral graphite surfaces, one cobalt blue for anything
  * interactive, and a green / amber / red signal set tuned to stay apart under

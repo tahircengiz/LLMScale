@@ -20,5 +20,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src", "vite.config.ts", "scripts", "newsroom"]
+  "include": ["src", "vite.config.ts", "vite.explore.config.ts", "scripts", "newsroom"]
 }

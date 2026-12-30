@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr --emptyOutDir && node scripts/prerender.ts dist dist-ssr && node scripts/genPages.ts dist && node scripts/genFeed.ts dist && node scripts/sitemap.ts dist && node scripts/llmsTxt.ts dist",
+    "build:explore": "vite build --config vite.explore.config.ts",
+    "explore:models": "node scripts/genExploreModels.ts",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "test": "node scripts/test-calc.ts",
