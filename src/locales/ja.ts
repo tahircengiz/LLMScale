@@ -89,7 +89,7 @@ const ja = {
   "controls.users": "同時ユーザー / リクエスト",
   "controls.usersHint": "キャッシュに保持するバッチサイズ",
   "controls.util": "GPU メモリの割合",
-  "controls.utilNote": "vLLM の --gpu-memory-utilization：各 GPU のメモリをどこまで使うかを指定します。オーバーヘッドはここでは設定しません。vLLM の測定方法に従い、モデルから GPU ごとに計算します。",
+  "controls.utilNote": "vLLM の --gpu-memory-utilization：各 GPU のメモリをどこまで使うかを指定します。オーバーヘッドはここでは設定しません。vLLM の測定方法に従い、モデルから GPU ごとに計算します。vLLM 0.33 以前では、当時のデフォルトである 0.92 に設定してください。",
   "controls.load": "標準的なリクエストで計算",
   "controls.loadNote": "オフのときは、全ユーザーがコンテキスト ウィンドウ全体を使います。これは vLLM が「Maximum concurrency」として報告する最悪のケースです。オンのときは、各リクエストが平均してプロンプトと応答の半分を保持し、すべてのプロンプトに共通するプレフィックスは 1 回だけキャッシュされます。",
   "controls.loadPrompt": "平均プロンプト長",

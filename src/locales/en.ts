@@ -89,7 +89,7 @@ const en = {
   "controls.users": "Concurrent users / requests",
   "controls.usersHint": "batch size held in cache",
   "controls.util": "GPU memory share",
-  "controls.utilNote": "vLLM's --gpu-memory-utilization: how much of each card it fills. The overhead is not set here; it is sized per GPU from the model, as vLLM measures it.",
+  "controls.utilNote": "vLLM's --gpu-memory-utilization: how much of each card it fills. The overhead is not set here; it is sized per GPU from the model, as vLLM measures it. On vLLM 0.33 or older, set it to 0.92, the default there.",
   "controls.load": "Size for a typical request",
   "controls.loadNote": "When off, every user holds the full context window: the worst case vLLM reports as “Maximum concurrency”. When on, a request holds its prompt and half its reply on average, and a prefix shared by every prompt is cached once.",
   "controls.loadPrompt": "Average prompt",

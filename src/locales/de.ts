@@ -91,7 +91,7 @@ const de = {
   "controls.users": "Gleichzeitige Benutzer / Anfragen",
   "controls.usersHint": "Batchgröße im Cache",
   "controls.util": "GPU-Speicheranteil",
-  "controls.utilNote": "--gpu-memory-utilization von vLLM: wie viel von jeder Karte es belegt. Der Overhead wird hier nicht eingestellt; er wird pro GPU aus dem Modell dimensioniert, so wie vLLM ihn misst.",
+  "controls.utilNote": "--gpu-memory-utilization von vLLM: wie viel von jeder Karte es belegt. Der Overhead wird hier nicht eingestellt; er wird pro GPU aus dem Modell dimensioniert, so wie vLLM ihn misst. Bei vLLM 0.33 oder älter 0.92 wählen, den Standardwert dieser Versionen.",
   "controls.load": "Für eine typische Anfrage dimensionieren",
   "controls.loadNote": "Ist die Option aus, belegt jeder Benutzer das volle Kontextfenster: der ungünstigste Fall, den vLLM als „Maximum concurrency“ ausgibt. Ist sie an, belegt eine Anfrage im Schnitt ihren Prompt und die Hälfte ihrer Antwort, und ein Präfix, das alle Prompts gemeinsam haben, wird nur einmal im Cache gehalten.",
   "controls.loadPrompt": "Mittlerer Prompt",

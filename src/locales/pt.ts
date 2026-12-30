@@ -89,7 +89,7 @@ const pt = {
   "controls.users": "Usuários / solicitações simultâneos",
   "controls.usersHint": "tamanho do lote mantido no cache",
   "controls.util": "Fração da memória da GPU",
-  "controls.utilNote": "O --gpu-memory-utilization do vLLM: quanto de cada placa ele ocupa. A sobrecarga não é definida aqui; ela é dimensionada por GPU a partir do modelo, como o vLLM a mede.",
+  "controls.utilNote": "O --gpu-memory-utilization do vLLM: quanto de cada placa ele ocupa. A sobrecarga não é definida aqui; ela é dimensionada por GPU a partir do modelo, como o vLLM a mede. No vLLM 0.33 ou anterior, use 0.92, o padrão dessas versões.",
   "controls.load": "Dimensionar para uma solicitação típica",
   "controls.loadNote": "Desativado, cada usuário ocupa a janela de contexto inteira: o pior caso, que o vLLM informa como “Maximum concurrency”. Ativado, uma solicitação ocupa em média o prompt e metade da resposta, e um prefixo compartilhado por todos os prompts é armazenado em cache uma única vez.",
   "controls.loadPrompt": "Prompt médio",

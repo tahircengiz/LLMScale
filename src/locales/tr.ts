@@ -85,7 +85,7 @@ const tr = {
   "controls.users": "Eşzamanlı kullanıcı / istek",
   "controls.usersHint": "cache'te tutulan batch",
   "controls.util": "GPU bellek payı",
-  "controls.utilNote": "vLLM'in --gpu-memory-utilization değeri: her kartın ne kadarını doldurduğu. Ek yük burada ayarlanmaz; vLLM'in ölçtüğü gibi, modelden GPU başına hesaplanır.",
+  "controls.utilNote": "vLLM'in --gpu-memory-utilization değeri: her kartın ne kadarını doldurduğu. Ek yük burada ayarlanmaz; vLLM'in ölçtüğü gibi, modelden GPU başına hesaplanır. vLLM 0.33 ya da daha eskisini kullanıyorsan 0.92 seç; o sürümlerin varsayılanı budur.",
   "controls.load": "Tipik bir isteğe göre hesapla",
   "controls.loadNote": "Kapalıyken her kullanıcı context penceresinin tamamını tutar; vLLM'in “Maximum concurrency” diye bildirdiği en kötü durum budur. Açıkken bir istek ortalama prompt'unu ve cevabının yarısını tutar; tüm prompt'ların paylaştığı prefix bir kez cache'lenir.",
   "controls.loadPrompt": "Ortalama prompt",

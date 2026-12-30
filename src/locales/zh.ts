@@ -89,7 +89,7 @@ const zh = {
   "controls.users": "并发用户 / 请求",
   "controls.usersHint": "缓存中保留的批次大小",
   "controls.util": "GPU 显存占比",
-  "controls.utilNote": "vLLM 的 --gpu-memory-utilization：它占满每张显卡的比例。开销不在这里设置；它按 vLLM 的测量方式，根据模型逐个 GPU 计算。",
+  "controls.utilNote": "vLLM 的 --gpu-memory-utilization：它占满每张显卡的比例。开销不在这里设置；它按 vLLM 的测量方式，根据模型逐个 GPU 计算。如果使用 vLLM 0.33 或更早版本，请设为 0.92，即这些版本的默认值。",
   "controls.load": "按典型请求估算",
   "controls.loadNote": "关闭时，每个用户都占满整个上下文窗口：即 vLLM 报告为“Maximum concurrency”的最坏情况。开启时，每个请求平均占用其提示和一半的回复，所有提示共享的前缀只缓存一次。",
   "controls.loadPrompt": "平均提示长度",

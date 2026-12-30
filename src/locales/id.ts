@@ -89,7 +89,7 @@ const id = {
   "controls.users": "Pengguna bersamaan / permintaan serentak",
   "controls.usersHint": "ukuran batch yang ditampung di cache",
   "controls.util": "Porsi memori GPU",
-  "controls.utilNote": "--gpu-memory-utilization milik vLLM: seberapa banyak tiap kartu diisi. Overhead tidak diatur di sini; overhead dihitung per GPU dari model, sebagaimana vLLM mengukurnya.",
+  "controls.utilNote": "--gpu-memory-utilization milik vLLM: seberapa banyak tiap kartu diisi. Overhead tidak diatur di sini; overhead dihitung per GPU dari model, sebagaimana vLLM mengukurnya. Untuk vLLM 0.33 atau yang lebih lama, setel ke 0.92, default versi tersebut.",
   "controls.load": "Hitung untuk permintaan tipikal",
   "controls.loadNote": "Saat nonaktif, setiap pengguna menempati seluruh jendela konteks: kasus terburuk yang dilaporkan vLLM sebagai “Maximum concurrency”. Saat aktif, sebuah permintaan rata-rata menempati prompt-nya dan separuh balasannya, dan prefiks yang dipakai bersama oleh semua prompt hanya di-cache sekali.",
   "controls.loadPrompt": "Prompt rata-rata",
