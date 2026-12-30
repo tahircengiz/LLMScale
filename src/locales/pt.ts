@@ -1945,6 +1945,7 @@ const pt = {
   "hfScan.flag.more": "+{n} mais",
   "learn.bench.title": "Laboratório interativo de inferência LLM",
   "learn.bench.sub": "Cada número abaixo vem ao vivo do motor de memória e velocidade do LLMScale usando configurações reais de modelos e fichas de GPU.",
+  "learn.bench.calcOwn": "Calcule o seu próprio modelo",
   "learn.bench.model": "Modelo",
   "learn.bench.gpu": "GPU",
   "learn.bench.precision": "Precisão",

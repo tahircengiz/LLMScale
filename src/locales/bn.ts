@@ -1945,6 +1945,7 @@ const bn = {
   "hfScan.flag.more": "আরও +{n}টি",
   "learn.bench.title": "ইন্টারঅ্যাকটিভ LLM ইনফারেন্স ল্যাব",
   "learn.bench.sub": "নিচের প্রতিটি সংখ্যা বাস্তব মডেল কনফিগ ও GPU ডেটাশিট ব্যবহার করে LLMScale-এর মেমরি ও গতি ইঞ্জিন থেকে সরাসরি হিসাব করা হয়।",
+  "learn.bench.calcOwn": "নিজের মডেলের VRAM হিসাব করুন",
   "learn.bench.model": "মডেল",
   "learn.bench.gpu": "GPU",
   "learn.bench.precision": "প্রিসিশন",

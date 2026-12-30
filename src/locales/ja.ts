@@ -1947,6 +1947,7 @@ const ja = {
   "hfScan.flag.more": "他 +{n} 件",
   "learn.bench.title": "対話型 LLM 推論ラボ",
   "learn.bench.sub": "以下のすべての数値は、実際のモデル設定と GPU 仕様書を用い、LLMScale のメモリ・速度エンジンでリアルタイム計算しています。",
+  "learn.bench.calcOwn": "自分のモデルで計算する",
   "learn.bench.model": "モデル",
   "learn.bench.gpu": "GPU",
   "learn.bench.precision": "精度",

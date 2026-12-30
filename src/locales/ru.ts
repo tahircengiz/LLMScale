@@ -2003,6 +2003,7 @@ const ru = {
   "hfScan.flag.more": "ещё +{n}",
   "learn.bench.title": "Интерактивная лаборатория инференса LLM",
   "learn.bench.sub": "Каждая цифра ниже рассчитывается в реальном времени движком памяти и скорости LLMScale по настоящим конфигам моделей и спецификациям GPU.",
+  "learn.bench.calcOwn": "Рассчитать свою модель",
   "learn.bench.model": "Модель",
   "learn.bench.gpu": "GPU",
   "learn.bench.precision": "Точность",

@@ -1945,6 +1945,7 @@ const zh = {
   "hfScan.flag.more": "另有 +{n} 个",
   "learn.bench.title": "交互式 LLM 推理实验室",
   "learn.bench.sub": "下方每个数字均使用真实模型配置和 GPU 规格表，由 LLMScale 显存与速度引擎实时计算。",
+  "learn.bench.calcOwn": "计算你自己的模型",
   "learn.bench.model": "模型",
   "learn.bench.gpu": "GPU",
   "learn.bench.precision": "精度",
