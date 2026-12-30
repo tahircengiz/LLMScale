@@ -7,6 +7,7 @@
 
 import type { Gpu } from "./gpus.ts";
 import { formatNumber } from "./format.ts";
+import { VLLM_UTIL } from "./overhead.ts";
 import type { Lang } from "./langs.ts";
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
@@ -56,9 +57,9 @@ export function userChoices(t: T, lang: Lang): Opt[] {
 }
 
 export function utilChoices(t: T): Opt[] {
-  return [0.8, 0.85, 0.9, 0.92, 0.95].map((v) => ({
+  return [0.8, 0.85, 0.9, 0.95, VLLM_UTIL].map((v) => ({
     value: v,
-    label: v === 0.92 ? `0.92 · ${t("choice.default")}` : v.toFixed(2),
+    label: v === VLLM_UTIL ? `${v.toFixed(2)} · ${t("choice.default")}` : v.toFixed(2),
     hint: t(`choice.util.${String(v).replace(".", "_")}`),
   }));
 }

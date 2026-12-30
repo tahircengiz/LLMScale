@@ -225,7 +225,7 @@ export function Controls({
             <input
               type="range"
               min={0.7}
-              max={0.98}
+              max={1}
               step={0.01}
               value={gpuUtil}
               onChange={(e) => onChange({ gpuUtil: Number(e.target.value) })}

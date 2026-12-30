@@ -60,12 +60,12 @@ console.log("--- max_num_seqs ---");
 console.log("--- windows and states ---");
 {
   const g = archFromConfig(repo("unsloth_gemma-3-1b-it").config, 999_885_952)!;
-  // 4 full layers in one group of 4: 16 KiB a token across them, per 16-token block.
+  // 4 full layers in one group of 4: 16 KiB a token across them, per 64-token block.
   check("Gemma 3 1B: only the full-attention layers share", kvSharedPrefix(g, "bf16", 1024) === 1024 * 4 * 1024);
   const r = repo("ibm-granite_granite-4.0-h-micro");
   const granite = archFromConfig(r.config, r.numParams)!;
-  // Attention blocks grow to 528 tokens to hold a Mamba state (test-vllmlog.ts).
-  check("Granite 4.0-H: shared in 528-token blocks", kvSharedPrefix(granite, "bf16", 1000) === kvSharedPrefix(granite, "bf16", 528) && kvSharedPrefix(granite, "bf16", 527) === 0);
+  // Attention blocks grow to 576 tokens to hold a Mamba state: 64 × 9, where 0.31 took 16 × 33.
+  check("Granite 4.0-H: shared in 576-token blocks", kvSharedPrefix(granite, "bf16", 1000) === kvSharedPrefix(granite, "bf16", 576) && kvSharedPrefix(granite, "bf16", 575) === 0);
   const per = kvReservedPerSeq(granite, "bf16", 4096);
   check("…and never more than a request holds", kvSharedPrefix(granite, "bf16", 4096) < per);
 }

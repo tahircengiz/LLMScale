@@ -40,20 +40,25 @@ console.log("\n--- recommendations ---");
 const tool = recommend(base({ task: "tool" }));
 check("tool → enable-auto-tool-choice", has(tool.command, "--enable-auto-tool-choice"), "");
 check("tool → llama3_json parser", has(tool.command, "--tool-call-parser llama3_json"));
-// vLLM 0.31.0 turns prefix caching and chunked prefill on, and seeds 0, by default.
+// vLLM 0.36.0 turns prefix caching and chunked prefill on, and seeds 0, by default.
 check("defaults are left out: prefix caching, seed", !has(tool.command, "--enable-prefix-caching") && !has(tool.command, "--seed"));
 
 const thru = recommend(base({ priority: "throughput" }));
 check("throughput → batched 8192", has(thru.command, "--max-num-batched-tokens 8192"));
-check("throughput → gpu-util 0.95", has(thru.command, "--gpu-memory-utilization 0.95"));
-check("balanced leaves vLLM's default 0.92 out", !has(recommend(base({})).command, "--gpu-memory-utilization"));
+// vLLM sizes the cache from measured memory and says to leave the share unset; only a
+// GPU on the system's memory gets one, for the operating system.
+check("no priority sets --gpu-memory-utilization", (["balanced", "throughput", "memory", "latency", "accuracy"] as const).every((priority) => !has(recommend(base({ priority })).command, "--gpu-memory-utilization")));
+check("…but Strix Halo and DGX Spark get 0.92", ["AMD Ryzen AI Max+ 395", "NVIDIA DGX Spark"].every((n) => {
+  const g = GPUS.find((x) => x.unified && x.vendor !== "Apple" && (n.includes("Spark") ? /Spark/ : /Ryzen AI/).test(x.name))!;
+  return has(recommend(base({ gpuName: g.name, gpuVramGiB: g.visibleGiB ?? g.vramGiB })).command, "--gpu-memory-utilization 0.92");
+}));
 
 // --max-num-seqs is a preset capped by what the KV cache can actually hold, so
 // the flag must never promise more concurrency than the memory allows.
 const seqsOf = (cmd: string) => Number(/--max-num-seqs (\d+)/.exec(cmd)?.[1] ?? 0);
-// 8B on one 80 GB card at 8k: 76 GiB at 0.95, less 14.96 of weights and 1.87 of
-// vLLM's overhead at 8,192 tokens and 512 sequences, over 1 GiB a sequence.
-check("throughput → seqs clamped to the KV budget", seqsOf(thru.command) === 59, String(seqsOf(thru.command)));
+// 8B on one 80 GB card at 8k: 80 GiB, less 14.96 of weights, vLLM's overhead at
+// 8,192 tokens and 1,024 sequences and the 1.5 GiB it leaves free, over 1 GiB a sequence.
+check("throughput → seqs clamped to the KV budget", seqsOf(thru.command) === 61, String(seqsOf(thru.command)));
 check("throughput → says why it was capped", thru.warnings.some((w) => w.key === "vllm.w.seqcap"));
 // On A100 (small vLLM defaults: 2048/256), throughput raises the ceiling to 512
 // and keeps it when eight cards hold the cache; on non-A100 80 GB (default 1024),
@@ -124,7 +129,7 @@ console.log("\n--- layouts: the calculator's (A3) ---");
   // alone it was four pipeline stages: four times the requests, a third slower.
   const four = recommend(v4in({ gpuCount: 4 }));
   const v4one = { arch: v4, weightDtype: "fp8" as const, kvDtype: "fp8" as const, contextLength: 262144, concurrency: 1, batch: batchFor(gpu("h200-141")) };
-  const calc = layoutsOn(v4one, (gpu("h200-141").visibleGiB ?? 0) * 0.92, 4, layoutSpeed(v4one, stepDevice(gpu("h200-141"))))[0].layout;
+  const calc = layoutsOn(v4one, gpu("h200-141").visibleGiB ?? 0, 4, layoutSpeed(v4one, stepDevice(gpu("h200-141"))))[0].layout;
   check("V4 on 4× H200: the calculator's layout", parallel(four.command) === layoutFlags(calc), `${parallel(four.command)} vs ${layoutFlags(calc)}`);
   check("…tensor parallel over four, as its recipe runs it", parallel(four.command) === "--tensor-parallel-size 4", parallel(four.command));
   const pp4 = four.layouts.find((f) => f.layout.pp === 4)!;
@@ -178,7 +183,7 @@ console.log("\n--- layouts: the calculator's (A3) ---");
   const l70 = findKnownByHfId("meta-llama/Llama-3.3-70B-Instruct")!;
   const one = recommend(base({ hfId: l70.hfId, arch: l70, maxModelLen: 32768, ...on("h100-80") }));
   const l70one = { arch: l70, weightDtype: "bf16" as const, kvDtype: "fp16" as const, contextLength: 32768, concurrency: 1, batch: batchFor(gpu("h100-80")) };
-  const need = layoutFor(l70one, (gpu("h100-80").visibleGiB ?? 0) * 0.92, undefined, layoutSpeed(l70one, stepDevice(gpu("h100-80"))))!;
+  const need = layoutFor(l70one, gpu("h100-80").visibleGiB ?? 0, undefined, layoutSpeed(l70one, stepDevice(gpu("h100-80"))))!;
   const fit = one.warnings.find((w) => w.key === "vllm.w.fit");
   check("70B on one H100: the fit warning gives the calculator's count", fit?.vars?.gpus === need.gpus && fit.vars.layout === layoutLabel(need), JSON.stringify(fit?.vars));
   const there = recommend(base({ hfId: l70.hfId, arch: l70, maxModelLen: 32768, ...on("h100-80"), gpuCount: need.gpus, layout: parseLayoutKey(String(fit?.vars?.lay))! }));

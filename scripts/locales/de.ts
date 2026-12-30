@@ -45,11 +45,11 @@ const de: PageText = {
     h2Holds: "Welche GPUs es allein fassen",
     noSingleGpu: "keine einzelne GPU fasst es; wie viele nötig sind, steht in der Tabelle unten.",
     fitNote: (ctx) =>
-      `Bei ${ctx} Kontext für einen Benutzer, die kleinsten Karten zuerst. Eine dedizierte Grafikkarte wird mit 92 % ihres Speichers angesetzt (dem vLLM-Standardwert), ein Gerät mit gemeinsamem Arbeitsspeicher mit dem Anteil, den seine GPU adressieren kann; für jedes kommt der vLLM-Overhead mit seinen eigenen Standardwerten hinzu.`,
+      `Bei ${ctx} Kontext für einen Benutzer, die kleinsten Karten zuerst. Eine dedizierte Grafikkarte wird mit ihrem gesamten Speicher angesetzt (dem vLLM-Standardwert), ein Gerät mit gemeinsamem Arbeitsspeicher mit dem Anteil, den seine GPU adressieren kann; für jedes kommt der vLLM-Overhead mit seinen eigenen Standardwerten hinzu.`,
     h2Count: (name) => `Wie viele GPUs braucht ${name}?`,
     count: {
-      assume: ({ ctx, util }) =>
-        `Die Mindestzahl an GPUs für die Bereitstellung bei ${ctx} Kontext, einem Benutzer und KV-Cache in FP16. Unter jeder Zahl: wie das Modell aufgeteilt wird und wie viel Speicher die vollste GPU braucht. vLLM darf ${util} % des Speichers jeder GPU nutzen (sein Standardwert), und jede GPU trägt ihren eigenen Overhead.`,
+      assume: ({ ctx, util, shared }) =>
+        `Die Mindestzahl an GPUs für die Bereitstellung bei ${ctx} Kontext, einem Benutzer und KV-Cache in FP16. Unter jeder Zahl: wie das Modell aufgeteilt wird und wie viel Speicher die vollste GPU braucht. vLLM darf ${util} % des Speichers jeder GPU nutzen (sein Standardwert; ${shared} % bei gemeinsamem Arbeitsspeicher), und jede GPU trägt ihren eigenen Overhead.`,
       tp: ({ heads, kvHeads }) =>
         `TP n ist Tensor-Parallelität über n GPUs: vLLM akzeptiert nur ein n, durch das die Zahl der Aufmerksamkeitsköpfe (${heads}) teilbar ist und das zur Zahl der KV-Köpfe (${kvHeads}) passt.`,
       pp: "PP n teilt die Schichten in n Pipeline-Stufen auf, wo das weniger GPUs erfordert.",
@@ -97,9 +97,9 @@ const de: PageText = {
   gpu: {
     lede: {
       unified: ({ name, total, vram, usable, apple }) =>
-        `${name} teilt ${total} GB Speicher zwischen CPU und GPU; standardmäßig kann die GPU davon etwa ${vram} GB adressieren, und LLMScale setzt ${usable} für ein Modell an${apple ? "" : " – der vLLM-Standardwert von 92 % dessen, was die GPU meldet"}.`,
+        `${name} teilt ${total} GB Speicher zwischen CPU und GPU; standardmäßig kann die GPU davon etwa ${vram} GB adressieren, und LLMScale setzt ${usable} für ein Modell an${apple ? "" : " – 92\u00a0% dessen, was die GPU meldet, damit etwas für das Betriebssystem bleibt"}.`,
       discrete: ({ name, vram, usable }) =>
-        `${name} hat ${vram} GB Speicher. LLMScale setzt davon ${usable} für ein Modell an: den vLLM-Standardwert --gpu-memory-utilization 0.92, bezogen auf das, was die Karte meldet; der Rest bleibt für den CUDA-Kontext.`,
+        `${name} hat ${vram} GB Speicher. LLMScale setzt davon ${usable} an, alles, was die Karte meldet, wie vLLM standardmäßig (--gpu-memory-utilization 1.0). Was vLLM frei lässt, der CUDA- oder ROCm-Kontext und eine Sicherheitsreserve, zählt zum Overhead jedes Modells.`,
       bandwidth: (bw) => `Die Speicherbandbreite von ${bw} GB/s begrenzt die Generierungsgeschwindigkeit, sobald ein Modell hineinpasst.`,
       apple: "vLLM hat kein Metal-Backend, daher laufen Modelle hier mit llama.cpp oder MLX.",
       counts: ({ models, bf16, fp8, int4 }) =>
@@ -153,7 +153,7 @@ const de: PageText = {
       thBf16: "Modelle in BF16",
       thInt4: "Modelle in INT4",
       note: (models) =>
-        `Von ${models} Modellen, bei 8k Kontext für einen Benutzer. Dedizierte Grafikkarten werden mit 92 % ihres Speichers angesetzt (dem vLLM-Standardwert), Geräte mit gemeinsamem Arbeitsspeicher mit dem Anteil, den ihre GPU adressieren kann, jeweils mit dem vLLM-Overhead nach ihren eigenen Standardwerten.`,
+        `Von ${models} Modellen, bei 8k Kontext für einen Benutzer. Dedizierte Grafikkarten werden mit ihrem gesamten Speicher angesetzt (dem vLLM-Standardwert), Geräte mit gemeinsamem Arbeitsspeicher mit dem Anteil, den ihre GPU adressieren kann, jeweils mit dem vLLM-Overhead nach ihren eigenen Standardwerten.`,
       links: { size: "Ein Modell auf einer beliebigen GPU dimensionieren", byModel: "VRAM-Bedarf nach Modell", memory: "Wie LLM-Speicher funktioniert" },
     },
     concepts: {

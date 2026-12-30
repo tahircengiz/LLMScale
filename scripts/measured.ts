@@ -10,7 +10,7 @@
 
 import { readFileSync } from "node:fs";
 import { archFromConfig, weightFileBytes } from "../src/lib/hf.ts";
-import { BYTES_PER_GIB, kvReservedPerSeq, weightsBytes, type Dtype, type ModelArch } from "../src/lib/calc.ts";
+import { BYTES_PER_GIB, kvReservedPerSeq, kvRulesOf, weightsBytes, type Dtype, type ModelArch } from "../src/lib/calc.ts";
 import { GPUS, stepDevice } from "../src/lib/gpus.ts";
 import { KNOWN_MODELS } from "../src/lib/models.ts";
 import { overheadPerGpu } from "../src/lib/overhead.ts";
@@ -92,7 +92,7 @@ function startup(name: string, model: string, arch: ModelArch, dtype: Dtype, tok
     weights: { ours: weightsBytes(arch, dtype) / BYTES_PER_GIB, vllm: p.weightsGiB },
     overhead: { ours: skip ? o.totalGiB - o.visionGiB : o.totalGiB, vllm },
     ...(p.maxConcurrency !== undefined && p.availableKvGiB !== undefined && p.maxModelLen !== undefined
-      ? { requests: { ours: (p.availableKvGiB * BYTES_PER_GIB) / kvReservedPerSeq(arch, "bf16", p.maxModelLen, tokens), vllm: p.maxConcurrency, context: p.maxModelLen } }
+      ? { requests: { ours: (p.availableKvGiB * BYTES_PER_GIB) / kvReservedPerSeq(arch, "bf16", p.maxModelLen, tokens, 1, undefined, kvRulesOf(p.version)), vllm: p.maxConcurrency, context: p.maxModelLen } }
       : {}),
   };
 }

@@ -28,7 +28,7 @@ export { digestTensors, type TensorDigest } from "./tensors.ts";
 type Json = any;
 
 /** The releases whose source the engine rules below were read from. */
-export const ENGINE_VERSIONS = { vllm: "0.31.0", sglang: "0.5.21" } as const;
+export const ENGINE_VERSIONS = { vllm: "0.36.0", sglang: "0.5.21" } as const;
 
 // ── what the page fetched ─────────────────────────────────────────────────
 
@@ -371,7 +371,7 @@ interface Family {
 const VT = (f: string) => `examples/tool_chat_template_${f}.jinja`;
 const ST = (f: string) => `examples/chat_template/tool_chat_template_${f}.jinja`;
 
-/** Which parser family a repository belongs to. Names are the ones vLLM 0.31.0 and
+/** Which parser family a repository belongs to. Names are the ones vLLM 0.36.0 and
  *  SGLang 0.5.21 document (docs/features/tool_calling.md, reasoning_outputs.md;
  *  docs/advanced_features/tool_parser.mdx, separate_reasoning.mdx) or register
  *  (vllm/tool_parsers, vllm/reasoning; function_call_parser.py, reasoning_parser.py).
@@ -506,7 +506,7 @@ function tensorQuant(d: TensorDigest): QuantScheme {
   return "none";
 }
 
-/** Architectures vLLM 0.31 formats chats for with its own encoder, picking the
+/** Architectures vLLM 0.36 formats chats for with its own encoder, picking the
  *  tokenizer mode itself (vllm/config/model.py): these ship no Jinja template, and
  *  the chat endpoint works without --chat-template. */
 const ENGINE_ENCODERS: Record<string, string> = {
@@ -515,8 +515,14 @@ const ENGINE_ENCODERS: Record<string, string> = {
   DeepseekV4ForConditionalGeneration: "deepseek_v4",
   DeepseekV41ForCausalLM: "deepseek_v41",
   KimiK3ForConditionalGeneration: "kimi_k3",
+  KimiK31ForConditionalGeneration: "kimi_k3",
+  Qwen4MoeForConditionalGeneration: "qwen4",
+  HYV4VLForConditionalGeneration: "hy_v4",
+  ErgoForCausalLM: "ergo",
   InklingForCausalLM: "inkling",
   InklingForConditionalGeneration: "inkling",
+  Inkling2ForConditionalGeneration: "inkling",
+  Inkling2LoopForConditionalGeneration: "inkling",
 };
 
 function engineEncoderOf(s: RepoSnapshot): string | undefined {
@@ -543,20 +549,21 @@ function keptModules(s: RepoSnapshot): string[] {
 
 const MTP_FIELDS = ["num_nextn_predict_layers", "mtp_num_hidden_layers", "num_mtp_modules"] as const;
 
-/** Model types and architectures vLLM 0.31.0 maps onto an MTP draft
+/** Model types and architectures vLLM 0.36.0 maps onto an MTP draft
  *  (SpeculativeConfig.hf_config_override in vllm/config/speculative.py). DeepSeek
- *  V4.1 is left out: it ships DSpark stages, and vLLM rejects method "mtp" for it. */
+ *  V4.1 is left out: it ships DSpark stages, and vLLM rejects method "mtp" for it.
+ *  Mistral Large 4 and Inkling 2 are too: their drafts are DSpark stages as well. */
 const VLLM_MTP_TYPES = new Set([
   "deepseek_v3", "deepseek_v32", "glm_moe_dsa", "deepseek_v4", "pangu_ultra_moe", "kimi_k3", "ernie4_5_moe",
   "nemotron_h", "nemotron_h_puzzle", "qwen3_next", "qwen4_exp", "qwen4_exp_text", "qwen3_5", "qwen3_5_moe",
-  "qwen3_5_text", "qwen3_5_moe_text", "exaone_moe", "exaone4_5", "longcat_flash", "longcat_flash_ngram", "hy_v3",
-  "hy_v4", "intern_s2_preview", "interns2_mobius", "glm5_next", "dots3_note", "inkling_model", "inkling_mm_model",
-  "minimax_m3_vl", "step3p5", "step3p7", "bailing_hybrid",
+  "qwen3_5_text", "qwen3_5_moe_text", "exaone_moe", "exaone4_5", "longcat_flash", "hy_v3",
+  "hy_v4", "hy_v4_vl", "intern_s2_preview", "interns2_mobius", "glm5_next", "dots3_note", "inkling_text", "inkling_mm_model",
+  "minimax_m3_vl", "step3p5", "step3p7", "bailing_hybrid", "step5", "step5_vl", "nemotron4", "nemotron4_text",
 ]);
 const VLLM_MTP_ARCHS = new Set([
   "MiMoForCausalLM", "MiMoV2ForCausalLM", "MiMoV2FlashForCausalLM", "MiMoV2OmniForCausalLM", "Glm4MoeForCausalLM",
   "Glm4MoeLiteForCausalLM", "GlmOcrForConditionalGeneration", "BailingMoeV2_5ForCausalLM", "Step3p5ForCausalLM",
-  "Step3p7ForConditionalGeneration",
+  "Step3p7ForConditionalGeneration", "Step5ForCausalLM", "Step5ForConditionalGeneration",
 ]);
 /** Families SGLang 0.5.21 ships an MTP/NextN draft model for (python/sglang/srt/models/*_nextn.py, *_mtp.py). */
 const SGLANG_MTP_TYPES = new Set([

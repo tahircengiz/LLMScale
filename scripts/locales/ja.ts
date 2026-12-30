@@ -45,11 +45,11 @@ const ja: PageText = {
     h2Holds: "1 基で収まる GPU",
     noSingleGpu: "1 基で収まる GPU はありません。必要な数は下の表のとおりです。",
     fitNote: (ctx) =>
-      `${ctx} コンテキスト・1 ユーザーの場合で、メモリの小さい GPU から順に並べています。ディスクリート GPU はメモリの 92%（vLLM のデフォルト）、統合メモリのデバイスは GPU が利用できる分を使用可能とし、それぞれのデフォルト設定での vLLM のオーバーヘッドを加えています。`,
+      `${ctx} コンテキスト・1 ユーザーの場合で、メモリの小さい GPU から順に並べています。ディスクリート GPU はメモリのすべて（vLLM のデフォルト）、統合メモリのデバイスは GPU が利用できる分を使用可能とし、それぞれのデフォルト設定での vLLM のオーバーヘッドを加えています。`,
     h2Count: (name) => `${name} に必要な GPU は何基？`,
     count: {
-      assume: ({ ctx, util }) =>
-        `${ctx} コンテキスト・1 ユーザー・FP16 の KV キャッシュで提供するのに必要な最小の GPU 数です。数の下は、モデルの分割方法と、最も使用量の多い GPU に必要なメモリです。vLLM は各 GPU のメモリの ${util}%（デフォルト）まで使用でき、オーバーヘッドは GPU ごとにかかります。`,
+      assume: ({ ctx, util, shared }) =>
+        `${ctx} コンテキスト・1 ユーザー・FP16 の KV キャッシュで提供するのに必要な最小の GPU 数です。数の下は、モデルの分割方法と、最も使用量の多い GPU に必要なメモリです。vLLM は各 GPU のメモリの ${util}%（デフォルト。統合メモリでは ${shared}%）まで使用でき、オーバーヘッドは GPU ごとにかかります。`,
       tp: ({ heads, kvHeads }) =>
         `TP n は n 基の GPU によるテンソル並列です。vLLM が受け付けるのは、${heads} 個のアテンション ヘッドを割り切れ、${kvHeads} 個の KV ヘッドにも合う n だけです。`,
       pp: "PP n は層を n 段のパイプライン ステージに分割する方法で、必要な GPU が少なくなる場合に使います。",
@@ -97,9 +97,9 @@ const ja: PageText = {
   gpu: {
     lede: {
       unified: ({ name, total, vram, usable, apple }) =>
-        `${name} は ${total} GB のメモリを CPU と GPU で共有しています。デフォルトで GPU が利用できるのはそのうち約 ${vram} GB で、LLMScale はモデル用に ${usable}${apple ? " " : "（GPU が報告する容量の 92%、vLLM のデフォルト）"}を割り当てます。`,
+        `${name} は ${total} GB のメモリを CPU と GPU で共有しています。デフォルトで GPU が利用できるのはそのうち約 ${vram} GB で、LLMScale はモデル用に ${usable}${apple ? " " : "（GPU が報告する容量の 92%、残りはオペレーティング システム用）"}を割り当てます。`,
       discrete: ({ name, vram, usable }) =>
-        `${name} のメモリは ${vram} GB です。LLMScale はそのうち ${usable} をモデル用に割り当てます。これは GPU が報告する容量に vLLM のデフォルトの --gpu-memory-utilization 0.92 を掛けた値で、残りは CUDA コンテキスト用に確保されます。`,
+        `${name} のメモリは ${vram} GB です。LLMScale はそのうち ${usable}、つまり GPU が報告する容量のすべてを予算とします。これは vLLM のデフォルト（--gpu-memory-utilization 1.0）と同じです。vLLM が空けておく分（CUDA または ROCm のコンテキストと安全のための余裕）は、各モデルのオーバーヘッドに含めています。`,
       bandwidth: (bw) => `メモリ帯域幅は ${bw} GB/s で、モデルが収まった後は、これが生成速度の上限を決めます。`,
       apple: "vLLM には Metal バックエンドがないため、このデバイスでは llama.cpp か MLX でモデルを実行します。",
       counts: ({ models, bf16, fp8, int4 }) =>
@@ -153,7 +153,7 @@ const ja: PageText = {
       thBf16: "モデル数（BF16）",
       thInt4: "モデル数（INT4）",
       note: (models) =>
-        `全 ${models} 個のモデルのうち、8k コンテキスト・1 ユーザーで収まる数です。ディスクリート GPU はメモリの 92%（vLLM のデフォルト）、統合メモリのデバイスは GPU が利用できる分を使用可能とし、それぞれのデフォルト設定での vLLM のオーバーヘッドを含めています。`,
+        `全 ${models} 個のモデルのうち、8k コンテキスト・1 ユーザーで収まる数です。ディスクリート GPU はメモリのすべて（vLLM のデフォルト）、統合メモリのデバイスは GPU が利用できる分を使用可能とし、それぞれのデフォルト設定での vLLM のオーバーヘッドを含めています。`,
       links: { size: "任意の GPU でモデルを見積もる", byModel: "モデル別の必要 VRAM", memory: "LLM のメモリの仕組み" },
     },
     concepts: {

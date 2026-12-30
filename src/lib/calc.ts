@@ -91,7 +91,7 @@ export interface ModelArch {
   /** Not the model's architecture: a generic stand-in of its parameter count, used
    *  when no config could be read (hf.ts, placeholderArch). Pages say so. */
   placeholder?: boolean;
-  /** vLLM 0.31.0 will not load this model (vllmSupport.ts): the class it would
+  /** vLLM 0.36.0 will not load this model (vllmSupport.ts): the class it would
    *  load, the last release that served it, or `linear` for Nemotron NAS blocks
    *  its model code cannot build. The figures still show, beside a warning. */
   notInVllm?: { arch: string; until?: string; linear?: boolean };
@@ -100,7 +100,7 @@ export interface ModelArch {
    *  modeling_d3.D3Model. The figures follow vLLM serving a text generator; the pages
    *  say so beside them. */
   ownRuntime?: string;
-  /** vLLM 0.31.0 runs it as an encoder and keeps no KV cache for it (vllmSupport.ts,
+  /** vLLM 0.36.0 runs it as an encoder and keeps no KV cache for it (vllmSupport.ts,
    *  encoderOnly): BERT, RoBERTa and their kin, and decoders made bidirectional.
    *  What bounds its requests is then max_num_seqs. */
   encoderOnly?: boolean;
@@ -217,6 +217,8 @@ export interface CalcResult {
   /** Per GPU: what the runtime keeps (workspaces, communication buffers) and the
    *  CUDA graphs. */
   runtimeGiB: number;
+  /** Of runtimeGiB, what vLLM leaves free on the GPU (overhead.ts, marginGiB). */
+  marginGiB: number;
   /** GPUs the figures are for, and the batch the overhead was sized at. */
   gpus: number;
   batch: BatchShape;
@@ -328,7 +330,7 @@ export function kvBytesPerToken(arch: ModelArch, kvDtype: Dtype): number {
 }
 
 /**
- * DeepSeek Sparse Attention (DeepSeek-V3.2, GLM-5) as vLLM 0.31.0 caches it
+ * DeepSeek Sparse Attention (DeepSeek-V3.2, GLM-5) as vLLM 0.36.0 caches it
  * (vllm/models/deepseek_v32/attention.py; MLAAttention.get_kv_cache_spec in
  * vllm/model_executor/layers/attention/mla_attention.py; DeepseekV32IndexerCache in
  * vllm/model_executor/models/deepseek_v2.py). Every layer keeps MLA's latent, and
@@ -365,7 +367,7 @@ function dsaBytes(arch: ModelArch, kvDtype: Dtype, family?: SparseMlaFamily) {
 }
 
 /** The card family a sparse-MLA row depends on (overhead.ts, BatchShape.sparseMla). */
-export type SparseMlaFamily = "sm100" | "sm120";
+export type SparseMlaFamily = NonNullable<BatchShape["sparseMla"]>;
 
 /** A DSA model's cache for one token on a card of `family`: the latent row in
  *  every attention layer and the indexer key in every indexing one, pooled where
@@ -377,20 +379,20 @@ function dsaBytesPerToken(arch: ModelArch, kvDtype: Dtype, family?: SparseMlaFam
 }
 
 /**
- * GLM-5.3-Flash as vLLM 0.31.0 lays it out (_get_kv_cache_groups_glm5_next and
- * _glm5_next_tensor_layout in vllm/v1/core/kv_cache_utils.py): DSA in its 11
+ * GLM-5.3-Flash as vLLM 0.36.0 lays it out (vllm/models/glm5next/common and
+ * _get_packed_kv_cache_groups in vllm/v1/core/kv_cache_planning.py): DSA in its 11
  * attention layers, with one indexer key per `kpool` (4) tokens and a one-block
  * tail of raw keys (KpoolTailSpec), and KDA in the other 34, each keeping a state
  * of 4.1 MiB, float32 for the most part. The state is padded to the MLA layers'
  * page, so a block grows until an MLA page holds one: 4,352 tokens at 16-bit
  * (Platform._align_hybrid_block_size, in multiples of 128 under MLA), fewer as
  * tensor parallelism splits the state. Every block of the pool spans all MLA and
- * indexer pages; a request takes the context's blocks, the tail's one and two for
+ * indexer pages; a request takes the context's blocks, the tail's one and three for
  * each group of KDA layers (as many groups as it takes to fit them in the MLA
- * slots, two blocks each under prefix caching's "align" mode). undefined for a
+ * slots; KvRules.states). undefined for a
  * DSA model without such a state (DeepSeek-V3.2, GLM-5).
  */
-function dsaHybridLayout(arch: ModelArch, kvDtype: Dtype, tp: number, family?: SparseMlaFamily) {
+function dsaHybridLayout(arch: ModelArch, kvDtype: Dtype, tp: number, family?: SparseMlaFamily, rules: KvRules = KV_RULES) {
   const stateLayers = arch.stateBytesPerSeq ? arch.stateLayers ?? 0 : 0;
   if (!stateLayers) return undefined;
   const s = arch.sparseAttn!;
@@ -400,11 +402,11 @@ function dsaHybridLayout(arch: ModelArch, kvDtype: Dtype, tp: number, family?: S
   const state = arch.stateBytesPerSeq! / stateLayers / Math.max(1, tp);
   const block = Math.max(DSA_BLOCK, Math.ceil(state / b.row / 128) * 128);
   const perBlock = layers * block * b.row + Math.min(s.indexLayers, layers) * (block / kpool) * b.index;
-  return { block, perBlock, extra: (kpool > 1 ? 1 : 0) + 2 * Math.ceil(stateLayers / layers) };
+  return { block, perBlock, extra: (kpool > 1 ? 1 : 0) + rules.states * Math.ceil(stateLayers / layers) };
 }
 
 /**
- * DeepSeek V4 as vLLM 0.31.0 caches it (vllm/models/deepseek_v4/attention.py,
+ * DeepSeek V4 as vLLM 0.36.0 caches it (vllm/models/deepseek_v4/attention.py,
  * compressor.py, vllm/v1/attention/backends/mla/sparse_swa.py). One cached vector
  * serves as key and value, and a layer keeps up to three caches of them:
  *   - every layer, its last `window` (128) tokens as they are;
@@ -426,8 +428,9 @@ function dsaHybridLayout(arch: ModelArch, kvDtype: Dtype, tp: number, family?: S
  * one entry per 1 or 2 tokens, with the indexer key beside it in the same 256-token
  * blocks, which every compressed layer above the source reads. A ratio-2 source's
  * compressor keeps one block of 8 fp32 rows per request (CircularBufferSpec); a
- * ratio-1 source has none. SM100 cards write V4.1's own record, 512 fp8 values and
- * 16 scales in 512-byte pages; the others V4's. Read as V4, every V4.1 layer came
+ * ratio-1 source has none. SM100 cards and the A100 write V4.1's own record, 512 fp8
+ * values and 16 scales in 512-byte pages; the others V4's. The indexer key is MXFP4,
+ * 68 bytes instead of 132, for V4.1 on an A100 and for V4 on AMD's CDNA4. Read as V4, every V4.1 layer came
  * out a sliding window and the cache did not grow with the context.
  */
 const CSA_RATIO = 4;
@@ -450,14 +453,17 @@ function v4Bytes(arch: ModelArch, kvDtype: Dtype, family?: SparseMlaFamily) {
   const rope = arch.qkRopeHeadDim ?? 64;
   const packed = DTYPE_BYTES[kvDtype] < 2;
   const nope = hd - rope;
-  // V4.1's record on SM100 (_use_v41_mxfp8_kv_record): every value fp8, a scale per 32.
-  const v41Record = packed && !!arch.compressedAttn?.shared && family === "sm100";
+  // V4.1's record on SM100 and SM80 (_use_v41_mxfp8_kv_record): every value fp8, a scale per 32.
+  const v41 = !!arch.compressedAttn?.shared;
+  const v41Record = packed && v41 && (family === "sm100" || family === "sm80");
+  const mxfp4Index = v41 ? family === "sm80" : family === "cdna4";
   const entry = v41Record ? hd + hd / 32 : packed ? nope + rope * 2 + Math.ceil(nope / 64 / 8) * 8 : hd * DTYPE_BYTES[kvDtype];
   const indexDim = arch.compressedAttn?.indexDim ?? 128;
   const align = packed && !v41Record ? 576 : 512;
   return {
     entry,
-    index: indexDim + Math.ceil(indexDim / 128) * 4,
+    // Two values a byte and a scale per 32, or fp8 with an fp32 scale per 128.
+    index: mxfp4Index ? indexDim / 2 + indexDim / 32 : indexDim + Math.ceil(indexDim / 128) * 4,
     page: (bytes: number) => Math.ceil(bytes / align) * align,
     // fp32 projection and score per token; a CSA compressor keeps two overlapping groups.
     csaState: 2 * 2 * hd * 4,
@@ -537,7 +543,7 @@ export function kvBytesPerSeq(arch: ModelArch, kvDtype: Dtype, contextLength: nu
  *  reads every indexer key and the `topk` latents the indexer picks. DeepSeek V4
  *  reads every layer's window and every HCA entry, and in a CSA layer every indexer
  *  key and the `topk` entries picked from the compressed context, all of them while
- *  there are no more (vLLM 0.31.0, vllm/models/deepseek_v4/attention.py). A V4
+ *  there are no more (vLLM 0.36.0, vllm/models/deepseek_v4/attention.py). A V4
  *  compressor's working state is read once per group it folds, so it is left out.
  *  V4.1 reads every layer's window, in each reader the `topk` entries picked from
  *  its source's cache, and in each indexer all of that source's keys: the later
@@ -609,11 +615,28 @@ function headShare(heads: number, tp: number): number {
   return 1 / Math.max(1, Math.min(tp, heads || tp));
 }
 
-/** vLLM's KV block, in tokens (CacheConfig.block_size on CUDA). */
-const VLLM_BLOCK = 16;
+/** The parts of vLLM's cache layout that changed between releases. */
+export interface KvRules {
+  /** Tokens per KV block (CacheConfig.DEFAULT_BLOCK_SIZE). */
+  block: number;
+  /** State blocks a request holds in each group of a hybrid's Mamba or
+   *  linear-attention layers under prefix caching: the state it reads, the one it
+   *  writes, and since 0.32 one a prefill leaves at a block boundary
+   *  (MambaManager.max_allocated_blocks_per_request). */
+  states: number;
+}
+/** vLLM 0.36.0's, which every estimate uses. */
+export const KV_RULES: KvRules = { block: 64, states: 3 };
+/** The rules of the release a log came from: 64-token blocks arrived in 0.34, the
+ *  prefill's state block in 0.32. The current ones when the log does not say. */
+export function kvRulesOf(version?: string): KvRules {
+  const minor = /^v?0\.(\d+)/.exec(version ?? "")?.[1];
+  if (minor === undefined) return KV_RULES;
+  return { block: Number(minor) >= 34 ? 64 : 16, states: Number(minor) >= 32 ? 3 : 2 };
+}
 
 /**
- * How vLLM 0.31.0 lays out a model's cache on one GPU of a `tp`-wide group: the
+ * How vLLM 0.36.0 lays out a model's cache on one GPU of a `tp`-wide group: the
  * page every layer's block takes, and for each kind of layer — full attention,
  * sliding window, fixed state — how many tokens a block holds and how many equal
  * groups the kind is cut into.
@@ -621,12 +644,12 @@ const VLLM_BLOCK = 16;
  *     (Platform._align_hybrid_block_size; to a multiple of 128 tokens under MLA).
  *   - Kinds whose page is smaller then scale their block until the pages are equal,
  *     or pad the page when it does not divide; a state's page is padded
- *     (unify_kv_cache_spec_page_size in vllm/v1/core/kv_cache_utils.py). Gemma 4's
- *     global layers, 4 heads of 512 against 16 of 256, take 32-token blocks.
+ *     (unify_kv_cache_spec_page_size in vllm/v1/core/kv_cache_planning.py). Gemma 4's
+ *     global layers, 4 heads of 512 against 16 of 256, take 128-token blocks.
  *   - The fewest layers of any kind set the group size, unless the kinds are close
  *     in size (_get_kv_cache_groups_uniform_page_size).
  */
-function kvLayout(arch: ModelArch, kvDtype: Dtype, tp = 1) {
+function kvLayout(arch: ModelArch, kvDtype: Dtype, tp = 1, rules: KvRules = KV_RULES) {
   const n = attnCounts(arch);
   const mla = usesMla(arch);
   const share = mla ? 1 : headShare(arch.numKeyValueHeads, tp);
@@ -641,8 +664,8 @@ function kvLayout(arch: ModelArch, kvDtype: Dtype, tp = 1) {
   // copies its group to every GPU, a few KiB this leaves out.
   const statePerLayer = stateLayers ? arch.stateBytesPerSeq! / stateLayers / Math.max(1, tp) : 0;
   const baseTok = n.full ? fullTok : slidingTok;
-  const align = mla ? 128 : VLLM_BLOCK;
-  const base = statePerLayer > 0 && baseTok > 0 ? Math.ceil(statePerLayer / baseTok / align) * align : VLLM_BLOCK;
+  const align = mla ? 128 : rules.block;
+  const base = statePerLayer > 0 && baseTok > 0 ? Math.ceil(statePerLayer / baseTok / align) * align : rules.block;
   const attn = [
     { layers: n.full, tok: fullTok, sliding: false },
     { layers: n.sliding, tok: slidingTok, sliding: true },
@@ -665,40 +688,40 @@ function kvLayout(arch: ModelArch, kvDtype: Dtype, tp = 1) {
 }
 
 /**
- * KV cache and state vLLM 0.31.0 holds back for ONE request at `contextLength`,
+ * KV cache and state vLLM 0.36.0 holds back for ONE request at `contextLength`,
  * on one GPU of a `tp`-wide tensor-parallel group (the whole cache at the default
  * 1): the bound it sizes its pool and admits requests by
- * (get_max_concurrency_for_kv_cache_config in vllm/v1/core/kv_cache_utils.py,
- * max_admission_blocks_per_request in vllm/v1/kv_cache_interface.py). It is more
+ * (max_admission_blocks_per_request and max_allocated_blocks_per_request in
+ * vllm/v1/core/single_type_kv_cache_manager.py). It is more
  * than the cache attention reads (kvBytesPerSeq) in three ways:
  *   - a sliding layer keeps window − 1 tokens plus every token in flight, two
  *     batches of max_num_batched_tokens under async scheduling, plus one block;
- *   - a Mamba or linear-attention layer keeps two state blocks (prefix caching's
- *     "align" mode), and the attention layers' blocks grow to the state's page;
+ *   - a Mamba or linear-attention layer keeps three state blocks under prefix
+ *     caching (KvRules.states), and the attention layers' blocks grow to the state's page;
  *   - each kind of layer is cut into groups of equal size, the last one padded.
- * Checked against vLLM's own figures for Gemma 3 1B (51.0× vs 51.02×) and
+ * Checked against vLLM 0.31.0's own figures, by that release's rules, for Gemma 3 1B (51.0× vs 51.02×) and
  * Granite 4.0-H Micro (23.2× vs 23.21×) in scripts/test-vllmlog.ts.
  */
-export function kvReservedPerSeq(arch: ModelArch, kvDtype: Dtype, contextLength: number, batchTokens = 2048, tp = 1, family?: SparseMlaFamily): number {
+export function kvReservedPerSeq(arch: ModelArch, kvDtype: Dtype, contextLength: number, batchTokens = 2048, tp = 1, family?: SparseMlaFamily, rules: KvRules = KV_RULES): number {
   if (usesCompressedAttn(arch)) {
     const r = v4Reserved(arch, kvDtype, contextLength, batchTokens, family);
     return r.grow + r.fixed;
   }
   if (usesDsa(arch)) {
-    const h = dsaHybridLayout(arch, kvDtype, tp, family);
+    const h = dsaHybridLayout(arch, kvDtype, tp, family, rules);
     if (h) return (Math.ceil(contextLength / h.block) + h.extra) * h.perBlock;
     return Math.ceil(contextLength / DSA_BLOCK) * DSA_BLOCK * dsaBytesPerToken(arch, kvDtype, family);
   }
-  const l = kvLayout(arch, kvDtype, tp);
+  const l = kvLayout(arch, kvDtype, tp, rules);
   if (!l) return 0;
-  let blocks = l.state * 2;
+  let blocks = l.state * rules.states;
   for (const k of l.kinds) {
     const tokens = k.sliding ? Math.min(arch.slidingWindow! - 1 + 2 * batchTokens, contextLength) : contextLength;
     blocks += k.groups * (Math.ceil(tokens / k.block) + (k.sliding ? 1 : 0));
   }
   // mllama's cross-attention layers hold one image, in blocks of their own.
   const x = arch.crossAttn;
-  const cross = x ? x.layers * Math.ceil(x.tokens / VLLM_BLOCK) * VLLM_BLOCK * l.fullTok : 0;
+  const cross = x ? x.layers * Math.ceil(x.tokens / rules.block) * rules.block * l.fullTok : 0;
   return blocks * l.group * l.page + cross;
 }
 
@@ -790,7 +813,8 @@ export function calculate(input: CalcInput): CalcResult {
     kvPerSeqGiB: kvPerSeq / BYTES_PER_GIB,
     kvPerTokenBytes: kvPerToken,
     activationsGiB: o.activationGiB,
-    runtimeGiB: o.runtimeGiB + o.graphsGiB,
+    runtimeGiB: o.runtimeGiB + o.graphsGiB + o.marginGiB,
+    marginGiB: o.marginGiB,
     gpus,
     batch: input.batch ?? SMALL_CARD_BATCH,
     perGpuGiB: perGpu,
@@ -859,7 +883,7 @@ export function contextShortfall(input: Omit<CalcInput, "contextLength">, usable
  *  `perSeq` bytes, up to the model's own. */
 function contextWithin(arch: ModelArch, kvDtype: Dtype, batch: BatchShape, perSeq: number, tp = 1): number {
   const need = (ctx: number) => kvReservedPerSeq(arch, kvDtype, ctx, batch.tokens, tp, batch.sparseMla);
-  if (perSeq <= 0 || (!(need(VLLM_BLOCK) > 0) && !arch.encoderOnly) || need(1) > perSeq) return 0;
+  if (perSeq <= 0 || (!(need(KV_RULES.block) > 0) && !arch.encoderOnly) || need(1) > perSeq) return 0;
   // The reservation grows with the context, in steps of a block; past the
   // sliding layers' bound only the full-attention layers keep growing, and a
   // model with none stops growing at all.
@@ -932,7 +956,7 @@ function expertParams(arch: ModelArch): number {
   return params > 0 && params < loaded ? params : 0;
 }
 
-/** How much more room vLLM 0.31.0 gives MXFP4 routed experts on one GPU than their
+/** How much more room vLLM 0.36.0 gives MXFP4 routed experts on one GPU than their
  *  files take: its kernels want whole tiles of the hidden width and of each GPU's
  *  share of the expert width, and it pads both (fused_moe/oracle/mxfp4.py,
  *  mxfp4_round_up_hidden_size_and_intermediate_size). gpt-oss's 2880 is no multiple

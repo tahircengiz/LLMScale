@@ -2,7 +2,7 @@ import { FEATURED_GPU_IDS, gpuPageFile } from "../lib/staticPages";
 import { StaticPageLink } from "./StaticPageLink";
 import { useEffect, useState } from "react";
 import { calculate, contextShortfall, layoutFor, layoutsOn, maxConcurrency, maxContextLength, typicalConcurrency, DTYPE_BYTES, DTYPE_LABELS, type Dtype, type Layout, type ModelArch, type TypicalLoad } from "../lib/calc";
-import { batchFor, GPUS, GPU_CATEGORIES, migBandwidthShare, migMem, migProfilesFor, stepDevice, usableGiB, type Gpu, type GpuCategory } from "../lib/gpus";
+import { batchFor, GPUS, GPU_CATEGORIES, migBandwidthShare, migMem, migProfilesFor, servingShare, stepDevice, usableGiB, type Gpu, type GpuCategory } from "../lib/gpus";
 import { splitDevices } from "../lib/deviceGrid";
 import { formatGiB, formatInt, formatNumber } from "../lib/format";
 import { GREEN, RED } from "../lib/palette";
@@ -82,7 +82,8 @@ export function GpuFit({
   const migProfile = migProfiles.find((m) => m.id === migId);
   // A slice's memory is what the runtime reports for it (gpus.ts, MIG_SHARE), not its name's.
   const capGiB = migSlice ? Math.round(migSlice * 10) / 10 : selected.unified ? selected.totalGiB ?? selected.vramGiB : selected.vramGiB;
-  const usableOf = (g: Gpu, mig = "") => usableGiB(g, mig, gpuUtil);
+  const usableOf = (g: Gpu, mig = "") => usableGiB(g, mig, servingShare(g, gpuUtil));
+  const batchOf = (g: Gpu, mig = "") => batchFor(g, mig, servingShare(g, gpuUtil));
   const effUsable = usableOf(selected, migId);
   const base = { arch, weightDtype, kvDtype };
 
@@ -92,7 +93,7 @@ export function GpuFit({
   const cache = new Map<string, ReturnType<typeof measure>>();
   function measure(g: Gpu, mig: string) {
     const usable = usableOf(g, mig);
-    const input = { ...base, contextLength, concurrency, batch: batchFor(g, mig) };
+    const input = { ...base, contextLength, concurrency, batch: batchOf(g, mig) };
     const need = calculate(input).totalGiB;
     const fits = need <= usable;
     // The fewest cards that serve it, and how: replicas of a tensor-parallel group,
@@ -131,7 +132,7 @@ export function GpuFit({
       <li>{t(l.dp > 1 || l.pp > 1 ? "gpu.dpOverhead" : "gpu.tpOverhead")}</li>
     </>
   );
-  const selBatch = batchFor(selected, migId);
+  const selBatch = batchOf(selected, migId);
   const maxUsers = maxConcurrency({ ...base, contextLength, batch: selBatch }, effUsable);
   const maxCtx = maxContextLength({ ...base, concurrency, batch: selBatch }, effUsable);
   // Several of the card: every way vLLM can run it on exactly that many, the
@@ -250,7 +251,7 @@ export function GpuFit({
 
   return (
     <div>
-      <SectionTitle step="3" title={t("gpu.step")} hint={t("gpu.usableHint", { p: Math.round(gpuUtil * 100) })} />
+      <SectionTitle step="3" title={t("gpu.step")} hint={t("gpu.usableHint", { p: Math.round((sel ? servingShare(sel, gpuUtil) : gpuUtil) * 100) })} />
 
       {/* Stage 1: category */}
       <div className="mb-3 flex flex-wrap gap-1.5">

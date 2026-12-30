@@ -2,7 +2,7 @@ import { modelPageFile } from "../lib/staticPages";
 import { StaticPageLink } from "../components/StaticPageLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { calculate, type ModelArch } from "../lib/calc";
-import { batchFor, GPUS } from "../lib/gpus";
+import { batchFor, GPUS, servingShare } from "../lib/gpus";
 import { placeholderArch, resolveModel } from "../lib/hf";
 import { findKnownByHfId, HERO_MODEL_ID, HERO_MODEL_TYPE } from "../lib/models";
 import { decodeState, encodeState, isBlankStart, DEFAULT_STATE, type AppState } from "../lib/urlState";
@@ -132,7 +132,7 @@ export function SizingPage() {
     return calculate({
       arch: state.arch, weightDtype: state.weightDtype, kvDtype: state.kvDtype,
       contextLength: state.contextLength, concurrency: state.concurrency,
-      batch: gpu ? batchFor(gpu, state.migId) : undefined,
+      batch: gpu ? batchFor(gpu, state.migId, servingShare(gpu, state.gpuUtil)) : undefined,
     });
   }, [state]);
 

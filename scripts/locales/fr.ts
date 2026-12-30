@@ -45,11 +45,11 @@ const fr: PageText = {
     h2Holds: "Les GPU qui le contiennent à eux seuls",
     noSingleGpu: "aucun GPU ne le contient à lui seul ; le tableau ci-dessous indique combien il en faut.",
     fitNote: (ctx) =>
-      `Avec un contexte de ${ctx} pour un utilisateur, les plus petites cartes en premier. Une carte dédiée est comptée pour 92 % de sa mémoire, la valeur par défaut de vLLM ; un appareil à mémoire unifiée, pour la part que son GPU peut adresser ; et chacun porte la surcharge de vLLM selon ses propres valeurs par défaut.`,
+      `Avec un contexte de ${ctx} pour un utilisateur, les plus petites cartes en premier. Une carte dédiée est comptée pour toute sa mémoire, la valeur par défaut de vLLM ; un appareil à mémoire unifiée, pour la part que son GPU peut adresser ; et chacun porte la surcharge de vLLM selon ses propres valeurs par défaut.`,
     h2Count: (name) => `Combien de GPU faut-il pour ${name} ?`,
     count: {
-      assume: ({ ctx, util }) =>
-        `Le plus petit nombre de GPU pour le servir avec un contexte de ${ctx}, un utilisateur et un cache KV en FP16. Sous chaque nombre : la répartition du modèle et la mémoire que demande le GPU le plus rempli. vLLM peut utiliser ${util} % de la mémoire de chaque GPU (sa valeur par défaut), et chaque GPU porte sa propre surcharge.`,
+      assume: ({ ctx, util, shared }) =>
+        `Le plus petit nombre de GPU pour le servir avec un contexte de ${ctx}, un utilisateur et un cache KV en FP16. Sous chaque nombre : la répartition du modèle et la mémoire que demande le GPU le plus rempli. vLLM peut utiliser ${util} % de la mémoire de chaque GPU (sa valeur par défaut ; ${shared} % en mémoire unifiée), et chaque GPU porte sa propre surcharge.`,
       tp: ({ heads, kvHeads }) =>
         `TP n désigne le parallélisme de tenseurs sur n GPU : vLLM n'accepte qu'un n qui divise exactement les ${heads} têtes d'attention et convient au nombre de têtes KV (${kvHeads}).`,
       pp: "PP n répartit les couches en n étages de pipeline, quand cela demande moins de GPU.",
@@ -97,9 +97,9 @@ const fr: PageText = {
   gpu: {
     lede: {
       unified: ({ name, total, vram, usable, apple }) =>
-        `${name} partage ${total} GB de mémoire entre le CPU et le GPU ; par défaut, le GPU peut en adresser environ ${vram} GB, et LLMScale en réserve ${usable} pour un modèle${apple ? "" : ", soit 92 % de ce que le GPU déclare, la valeur par défaut de vLLM"}.`,
+        `${name} partage ${total} GB de mémoire entre le CPU et le GPU ; par défaut, le GPU peut en adresser environ ${vram} GB, et LLMScale en réserve ${usable} pour un modèle${apple ? "" : ", soit 92\u00a0% de ce que le GPU déclare, pour en laisser au système d'exploitation"}.`,
       discrete: ({ name, vram, usable }) =>
-        `${name} dispose de ${vram} GB de mémoire. LLMScale en réserve ${usable} pour un modèle : la valeur par défaut de vLLM, --gpu-memory-utilization 0.92, appliquée à ce que la carte déclare ; le reste est laissé au contexte CUDA.`,
+        `${name} dispose de ${vram} GB de mémoire. LLMScale en compte ${usable}, tout ce que la carte déclare, comme vLLM par défaut (--gpu-memory-utilization 1.0). Ce que vLLM laisse libre, le contexte CUDA ou ROCm et une marge de sécurité, est compté dans la surcharge de chaque modèle.`,
       bandwidth: (bw) => `Sa bande passante mémoire, ${bw} GB/s, est ce qui limite la vitesse de génération une fois que le modèle tient en mémoire.`,
       apple: "vLLM n'a pas de backend Metal ; les modèles y tournent donc avec llama.cpp ou MLX.",
       counts: ({ models, bf16, fp8, int4 }) =>
@@ -153,7 +153,7 @@ const fr: PageText = {
       thBf16: "Modèles en BF16",
       thInt4: "Modèles en INT4",
       note: (models) =>
-        `Sur ${models} modèles, avec un contexte de 8k pour un utilisateur. Les cartes dédiées sont comptées pour 92 % de leur mémoire, la valeur par défaut de vLLM ; les appareils à mémoire unifiée, pour la part que leur GPU peut adresser ; chacun avec la surcharge de vLLM selon ses propres valeurs par défaut.`,
+        `Sur ${models} modèles, avec un contexte de 8k pour un utilisateur. Les cartes dédiées sont comptées pour toute leur mémoire, la valeur par défaut de vLLM ; les appareils à mémoire unifiée, pour la part que leur GPU peut adresser ; chacun avec la surcharge de vLLM selon ses propres valeurs par défaut.`,
       links: { size: "Dimensionner un modèle sur n'importe quel GPU", byModel: "Besoins en VRAM par modèle", memory: "Comment fonctionne la mémoire d'un LLM" },
     },
     concepts: {

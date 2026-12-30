@@ -45,11 +45,11 @@ const en: PageText = {
     h2Holds: "Which single GPUs hold it",
     noSingleGpu: "no single GPU holds it; the counts are in the table below.",
     fitNote: (ctx) =>
-      `At ${ctx} context for one user, the smallest cards first. A discrete card is budgeted at vLLM's default 92% of its memory, a unified-memory device at the share its GPU can address, and each carries vLLM's overhead at its own defaults.`,
+      `At ${ctx} context for one user, the smallest cards first. A discrete card is budgeted at vLLM's default, all of its memory, a unified-memory device at the share its GPU can address, and each carries vLLM's overhead at its own defaults.`,
     h2Count: (name) => `How many GPUs does ${name} need?`,
     count: {
-      assume: ({ ctx, util }) =>
-        `The fewest GPUs that serve it at ${ctx} context for one user, with an FP16 KV cache. Under each count: how the model is split, and the memory the fullest GPU needs. vLLM may use ${util}% of each GPU's memory (its default), and every GPU carries its own overhead.`,
+      assume: ({ ctx, util, shared }) =>
+        `The fewest GPUs that serve it at ${ctx} context for one user, with an FP16 KV cache. Under each count: how the model is split, and the memory the fullest GPU needs. vLLM may use ${util}% of each GPU's memory (its default; ${shared}% on unified memory), and every GPU carries its own overhead.`,
       tp: ({ heads, kvHeads }) =>
         `TP n is tensor parallelism over n GPUs: vLLM only accepts an n that divides the ${heads} attention heads evenly and fits the ${kvHeads} key-value heads.`,
       pp: "PP n splits the layers into n pipeline stages, where that takes fewer GPUs.",
@@ -97,9 +97,9 @@ const en: PageText = {
   gpu: {
     lede: {
       unified: ({ name, total, vram, usable, apple }) =>
-        `${name} shares ${total} GB of memory between CPU and GPU; by default the GPU can address about ${vram} GB of it, and LLMScale budgets ${usable} for a model${apple ? "" : ", vLLM's default 92% of what the GPU reports"}.`,
+        `${name} shares ${total} GB of memory between CPU and GPU; by default the GPU can address about ${vram} GB of it, and LLMScale budgets ${usable} for a model${apple ? "" : ", 92% of what the GPU reports, leaving some for the operating system"}.`,
       discrete: ({ name, vram, usable }) =>
-        `${name} has ${vram} GB of memory. LLMScale budgets ${usable} of it for a model: vLLM's default --gpu-memory-utilization of 0.92 of what the card reports, the rest kept for the CUDA context.`,
+        `${name} has ${vram} GB of memory. LLMScale budgets ${usable} of it, all the card reports, as vLLM does by default (--gpu-memory-utilization 1.0). What vLLM leaves free, the CUDA or ROCm context and a safety margin, is counted in each model's overhead.`,
       bandwidth: (bw) => `Its memory bandwidth, ${bw} GB/s, is what limits generation speed once a model fits.`,
       apple: "vLLM has no Metal backend, so models run on it with llama.cpp or MLX.",
       counts: ({ models, bf16, fp8, int4 }) =>
@@ -153,7 +153,7 @@ const en: PageText = {
       thBf16: "Models at BF16",
       thInt4: "Models at INT4",
       note: (models) =>
-        `Out of ${models} models, at 8k context for one user. Discrete cards are budgeted at vLLM's default 92% of their memory, unified-memory devices at the share their GPU can address, each with vLLM's overhead at its own defaults.`,
+        `Out of ${models} models, at 8k context for one user. Discrete cards are budgeted at vLLM's default, all of their memory, unified-memory devices at the share their GPU can address, each with vLLM's overhead at its own defaults.`,
       links: { size: "Size a model on any GPU", byModel: "VRAM requirements by model", memory: "How LLM memory works" },
     },
     concepts: {

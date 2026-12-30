@@ -15,7 +15,7 @@
 // React-free: the plan page uses it and scripts/test-planner.ts checks it.
 
 import { layoutFor, layoutsOn, typicalOnLayout, tokensInUse, type Dtype, type ModelArch, type TypicalLoad } from "./calc.ts";
-import { allReduceMsOf, batchFor, computeEfficiency, usableGiB, type Gpu } from "./gpus.ts";
+import { allReduceMsOf, batchFor, computeEfficiency, servingShare, usableGiB, type Gpu } from "./gpus.ts";
 import { VLLM_UTIL } from "./overhead.ts";
 import type { LayoutShape } from "./parallel.ts";
 import { ALLREDUCE_MS, layoutStep, prefillTime, REQUEST_MS, stepFloorMs } from "./perf.ts";
@@ -182,8 +182,9 @@ export function planOptions(
 ): { options: PlanOption[]; infeasible: Infeasible[] } {
   const options: PlanOption[] = [];
   const infeasible: Infeasible[] = [];
-  const usable = usableGiB(g, undefined, util);
-  const batch = batchFor(g);
+  const share = servingShare(g, util);
+  const usable = usableGiB(g, undefined, share);
+  const batch = batchFor(g, undefined, share);
   const load: TypicalLoad = { promptTokens: w.promptTokens, outputTokens: w.outputTokens, sharedPrefix: w.sharedPrefix };
   const inUse = tokensInUse(load, m.maxModelLen);
   const device: Device = {

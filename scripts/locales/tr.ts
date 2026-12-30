@@ -44,11 +44,11 @@ const tr: PageText = {
     h2Holds: "Onu tek başına taşıyan GPU'lar",
     noSingleGpu: "tek bir GPU'ya sığmaz; kaç GPU gerektiği aşağıdaki tabloda.",
     fitNote: (ctx) =>
-      `${ctx} context ve tek kullanıcı için, en küçük kartlar önce. Ayrık kartlarda vLLM'in varsayılanı olan bellek payı %92, unified bellekli cihazlarda GPU'nun kullanabildiği pay hesaba katılır; her cihaz kendi varsayılanlarıyla vLLM'in ek yükünü taşır.`,
+      `${ctx} context ve tek kullanıcı için, en küçük kartlar önce. Ayrık kartlarda vLLM'in varsayılanı gibi belleğin tamamı, unified bellekli cihazlarda GPU'nun kullanabildiği pay hesaba katılır; her cihaz kendi varsayılanlarıyla vLLM'in ek yükünü taşır.`,
     h2Count: (name) => `${name} için kaç GPU gerekir?`,
     count: {
-      assume: ({ ctx, util }) =>
-        `${ctx} context, tek kullanıcı ve FP16 KV cache ile modeli servis eden en az GPU sayısı. Sayının altında modelin nasıl bölündüğü ve en dolu GPU'nun bellek ihtiyacı yazar. vLLM her GPU'nun belleğinden en fazla %${util} kullanır (varsayılanı) ve her GPU kendi ek yükünü taşır.`,
+      assume: ({ ctx, util, shared }) =>
+        `${ctx} context, tek kullanıcı ve FP16 KV cache ile modeli servis eden en az GPU sayısı. Sayının altında modelin nasıl bölündüğü ve en dolu GPU'nun bellek ihtiyacı yazar. vLLM her GPU'nun belleğinden en fazla %${util} kullanır (varsayılanı; unified bellekte %${shared}) ve her GPU kendi ek yükünü taşır.`,
       tp: ({ heads, kvHeads }) =>
         `TP n, modeli tensor parallel ile n GPU'ya böler: vLLM yalnız attention head sayısını (${heads}) tam bölen ve key-value head sayısıyla (${kvHeads}) uyumlu bir n kabul eder.`,
       pp: "PP n, katmanları n pipeline aşamasına böler; daha az GPU yettiğinde kullanılır.",
@@ -96,9 +96,9 @@ const tr: PageText = {
   gpu: {
     lede: {
       unified: ({ name, total, vram, usable, apple }) =>
-        `${name}, ${total} GB belleği CPU ve GPU arasında paylaşır; GPU varsayılan olarak bunun yaklaşık ${vram} GB'ını kullanabilir ve LLMScale modele ${usable} ayırır${apple ? "" : ": GPU'nun bildirdiği belleğin vLLM varsayılanı olan %92'si"}.`,
+        `${name}, ${total} GB belleği CPU ve GPU arasında paylaşır; GPU varsayılan olarak bunun yaklaşık ${vram} GB'ını kullanabilir ve LLMScale modele ${usable} ayırır${apple ? "" : ": GPU'nun bildirdiği belleğin %92'si; kalanı işletim sistemine bırakılır"}.`,
       discrete: ({ name, vram, usable }) =>
-        `${name} ${vram} GB belleğe sahiptir. LLMScale modele bunun ${usable} kadarını ayırır: kartın bildirdiği belleğin vLLM varsayılanı olan %92'si (--gpu-memory-utilization 0.92); kalanı CUDA bağlamına kalır.`,
+        `${name} ${vram} GB belleğe sahiptir. LLMScale bunun ${usable} kadarını, yani kartın bildirdiği belleğin tamamını bütçe sayar; vLLM'in varsayılanı da budur (--gpu-memory-utilization 1.0). vLLM'in boş bıraktığı CUDA ya da ROCm context'i ve güvenlik payı her modelin ek yüküne dahildir.`,
       bandwidth: (bw) => `Bellek bant genişliği ${bw} GB/sn'dir; bir model sığdıktan sonra üretim hızını sınırlayan budur.`,
       apple: "vLLM'in Metal arka ucu olmadığı için modeller bu cihazda llama.cpp ya da MLX ile çalışır.",
       counts: ({ models, bf16, fp8, int4 }) =>
@@ -152,7 +152,7 @@ const tr: PageText = {
       thBf16: "BF16'da model",
       thInt4: "INT4'te model",
       note: (models) =>
-        `${models} model içinden, 8k context ve tek kullanıcı için. Ayrık kartlarda vLLM'in varsayılanı olan bellek payı %92, unified bellekli cihazlarda GPU'nun kullanabildiği pay hesaba katılır; her cihaz kendi varsayılanlarıyla vLLM'in ek yükünü taşır.`,
+        `${models} model içinden, 8k context ve tek kullanıcı için. Ayrık kartlarda vLLM'in varsayılanı gibi belleğin tamamı, unified bellekli cihazlarda GPU'nun kullanabildiği pay hesaba katılır; her cihaz kendi varsayılanlarıyla vLLM'in ek yükünü taşır.`,
       links: { size: "Herhangi bir GPU'da model hesapla", byModel: "Modele göre VRAM gereksinimleri", memory: "LLM belleği nasıl çalışır" },
     },
     concepts: {

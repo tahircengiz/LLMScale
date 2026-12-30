@@ -1,4 +1,4 @@
-// Models vLLM 0.31.0 will not load, read from their config.
+// Models vLLM 0.36.0 will not load, read from their config.
 //
 // The sizing follows vLLM's rules, but some architectures it has dropped
 // (_PREVIOUSLY_SUPPORTED_MODELS in vllm/model_executor/models/registry.py: Llama
@@ -14,7 +14,7 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = any;
 
-/** Architecture classes vLLM 0.31.0 refuses, with the last release that served them. */
+/** Architecture classes vLLM 0.36.0 refuses, with the last release that served them. */
 export const VLLM_REMOVED: Record<string, string> = {
   MotifForCausalLM: "0.10.2",
   Phi3SmallForCausalLM: "0.9.2",
@@ -55,9 +55,20 @@ export const VLLM_REMOVED: Record<string, string> = {
   MptForCausalLM: "0.28.0",
   RWForCausalLM: "0.28.0",
   StableLMEpochForCausalLM: "0.28.0",
+  OpenPanguVLForConditionalGeneration: "0.23.0",
+  KeyeForConditionalGeneration: "0.33.0",
+  KeyeVL1_5ForConditionalGeneration: "0.33.0",
+  DbrxForCausalLM: "0.34.0",
+  FalconMambaForCausalLM: "0.34.0",
+  JambaForCausalLM: "0.34.0",
+  JambaForSequenceClassification: "0.34.0",
+  MambaForCausalLM: "0.34.0",
+  TeleChat2ForCausalLM: "0.34.0",
+  TeleChat3ForCausalLM: "0.34.0",
+  TeleFLMForCausalLM: "0.34.0",
 };
 
-/** Why vLLM 0.31.0 will not load this config, or undefined when it will (as far as
+/** Why vLLM 0.36.0 will not load this config, or undefined when it will (as far as
  *  the config tells). `arch` is the class it would load; `until`, the last release
  *  that served it, when it was dropped; `linear`, when its model code cannot build
  *  the config's layers: Nemotron NAS blocks that replace attention or the MLP with
@@ -73,13 +84,15 @@ export function vllmRefuses(cfg: Json): { arch: string; until?: string; linear?:
   return undefined;
 }
 
-/** Classes vLLM 0.31.0 builds with EncoderOnlyAttention whatever their config says
- *  (bert.py, roberta.py, bert_with_rope.py, modernbert.py, colbert.py), and those its
- *  config step or class makes bidirectional (models/config.py, is_causal = False). */
+/** Classes vLLM 0.36.0 builds with EncoderOnlyAttention whatever their config says
+ *  (bert.py, roberta.py, bert_with_rope.py, modernbert.py, colbert.py, colmodernvbert.py,
+ *  colultravbert.py, embedding_gemma2.py, lfm2.py, and through its Transformers backend
+ *  GteModel and JinaEmbeddingsV3Model), and those its config step or class makes
+ *  bidirectional (models/config.py, is_causal = False). ModernBertDecoder is causal. */
 const ENCODER_CLASS =
-  /^(Bert|Roberta|XLMRoberta|ModernBert|NomicBert|GteModel|GteNew|BgeM3|HF_ColBERT|ColBERT(ModernBert|JinaRoberta)|LlamaBidirectional|LlamaNemotronVL|VoyageQwen3Bidirectional|OpenAIPrivacyFilter)/;
+  /^(Bert|Roberta|XLMRoberta|ModernBert(?!Decoder)|NomicBert|Gte(Model|New|ForSequence)|BgeM3|HF_ColBERT|ColBERT(ModernBert|JinaRoberta)|Col(Modern|Ultra)VBert|ModernVBert|UltraVBert|EmbeddingGemma2|JinaEmbeddingsV3|Lfm2Bidirectional|NemotronForDecision|LlamaBidirectional|LlamaNemotronVL|VoyageQwen3Bidirectional|OpenAIPrivacyFilter)/;
 
-/** Whether vLLM 0.31.0 runs this config as an encoder, for which it allocates no KV
+/** Whether vLLM 0.36.0 runs this config as an encoder, for which it allocates no KV
  *  cache (AttentionType.ENCODER_ONLY, skipped in v1/worker/gpu_model_runner.py).
  *  Read from the class and the switches vLLM reads, not from the model's purpose:
  *  Qwen3-Embedding embeds with a causal decoder and keeps its cache. */

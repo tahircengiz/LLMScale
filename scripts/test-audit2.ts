@@ -4,7 +4,7 @@
 // rules (docs/audit-2026-10-15/kv-vllm-tablolari.md) and the configs as published.
 // Run: node scripts/test-audit2.ts
 import { readFileSync } from "node:fs";
-import { BYTES_PER_GIB, calculate, expertWeightBytes, kvBytesPerSeq, kvBytesPerToken, kvReservedPerSeq, weightsBytes, weightsOnGpu, type ModelArch } from "../src/lib/calc.ts";
+import { BYTES_PER_GIB, calculate, expertWeightBytes, kvBytesPerSeq, kvBytesPerToken, kvReservedPerSeq, kvRulesOf, weightsBytes, weightsOnGpu, type ModelArch } from "../src/lib/calc.ts";
 import { compareLog } from "../src/lib/vllmLog.ts";
 import { archFromConfig, mirrorIds, paramsFromName, parseConfigJson, placeholderArch, resolveModel, unpackedParams } from "../src/lib/hf.ts";
 import { batchFor, GPUS } from "../src/lib/gpus.ts";
@@ -23,10 +23,11 @@ const gib = (b: number) => b / BYTES_PER_GIB;
 const kvBytesPerSeqOf = (a: ModelArch, ctx: number) => kvBytesPerSeq(a, "bf16", ctx);
 const b2 = (n: number | undefined) => `${((n ?? 0) / 1e9).toFixed(2)}B`;
 const near = (a: number | undefined, lo: number, hi: number) => !!a && a >= lo && a <= hi;
-/** vLLM's reservation for one request, in GiB, against the audit's figure to its 3 decimals. */
+/** vLLM 0.31.0's reservation for one request, in GiB, against the audit's figure to its
+ *  3 decimals: by that release's blocks. test-engine-audit.ts works 0.36.0's by hand. */
 function reserved(name: string, arch: ModelArch, rows: [ctx: number, batch: number, vllm: number][]) {
   for (const [ctx, batch, vllm] of rows) {
-    const ours = gib(kvReservedPerSeq(arch, "bf16", ctx, batch));
+    const ours = gib(kvReservedPerSeq(arch, "bf16", ctx, batch, 1, undefined, kvRulesOf("0.31.0")));
     check(`${name} at ${ctx / 1024}k, ${batch}-token batches: ${vllm.toFixed(3)} GiB`, Math.abs(ours - vllm) < 0.0006, ours.toFixed(4));
   }
 }
@@ -84,9 +85,9 @@ console.log("--- B1: Gemma 4 ---");
   // Tensor parallelism splits each kind by its own heads: at TP 8 the sliding
   // layers hold 2 of 16 heads per GPU, the global layers one of 4, replicated.
   const tp8 = kvReservedPerSeq(g31, "bf16", 131072, 2048, 8);
-  // Pages equal at 16 tokens (2 heads × 256 = 1 head × 512): 5 sliding groups of 321
-  // blocks and one global group of 8,192, 10 layers each, 32 KiB a page.
-  const want = (5 * 321 + 8192) * 10 * 16 * (2 * 2 * 256 * 2);
+  // Pages equal at 64 tokens (2 heads × 256 = 1 head × 512): 5 sliding groups of 81
+  // blocks (5,119 tokens and one more) and one global group of 2,048, 10 layers each.
+  const want = (5 * 81 + 2048) * 10 * 64 * (2 * 2 * 256 * 2);
   check("31B at TP 8: each GPU holds a global head whole", tp8 === want, `${gib(tp8).toFixed(3)} GiB, not ${(13.918 / 8).toFixed(3)}`);
   const c8 = calculate({ arch: g31, weightDtype: "bf16", kvDtype: "bf16", contextLength: 131072, concurrency: 1, gpus: 8 });
   const sum = c8.weightsGiB / 8 + gib(tp8) + overheadPerGpu(g31, c8.batch, 8).totalGiB;
@@ -163,19 +164,19 @@ console.log("\n--- B5: hybrid and local layouts ---");
   const kda = 32 * 128 * 3 * 3 * 2 + 32 * 128 * 128 * 4;
   check("Kimi-Linear: 7 MLA layers, 20 KDA states of 2.07 MiB", kimi.attnLayers === 7 && kimi.stateLayers === 20 && kimi.stateBytesPerSeq === 20 * kda);
   const kimiPage = 1920 * 576 * 2;
-  check("…at 4k: 3 attention blocks and 3 × 2 state blocks, 7 layers each", kvReservedPerSeq(kimi, "bf16", 4096) === (3 + 6) * 7 * kimiPage,
+  check("…at 4k: 3 attention blocks and 3 × 3 state blocks, 7 layers each", kvReservedPerSeq(kimi, "bf16", 4096) === (3 + 9) * 7 * kimiPage,
     `${gib(kvReservedPerSeq(kimi, "bf16", 4096)).toFixed(3)} GiB; before ${(4096 * 27 * 2 * 32 * 72 * 2 / BYTES_PER_GIB).toFixed(3)}`);
   check("Kimi-Linear reads 1,048,576 tokens (model_max_length)", kimi.maxContext === 1048576);
 
   // GLM-5.3-Flash: its KDA state (64 × 128², float32: 4.1 MiB) is padded to the MLA
   // page, so a block holds 4,352 tokens; each block spans 11 latent and 11 pooled
-  // indexer pages; a request takes the context's blocks, one tail block and 2 for
+  // indexer pages; a request takes the context's blocks, one tail block and 3 for
   // each of 4 KDA groups.
   const glm = archFromConfig(cfg("zai-org_GLM-5.3-Flash"), 321e9)!;
   const perBlock = 11 * 4352 * 1024 + 11 * (4352 / 4) * 132;
-  const glmAt = (ctx: number) => (Math.ceil(ctx / 4352) + 1 + 8) * perBlock;
-  check("GLM-5.3-Flash at 4k: 10 blocks of 48.3 MiB", kvReservedPerSeq(glm, "bf16", 4096) === glmAt(4096), `${gib(glmAt(4096)).toFixed(3)} GiB`);
-  check("…at 128k: 40 blocks", kvReservedPerSeq(glm, "bf16", 131072) === glmAt(131072), `${gib(glmAt(131072)).toFixed(3)} GiB`);
+  const glmAt = (ctx: number) => (Math.ceil(ctx / 4352) + 1 + 12) * perBlock;
+  check("GLM-5.3-Flash at 4k: 14 blocks of 48.3 MiB", kvReservedPerSeq(glm, "bf16", 4096) === glmAt(4096), `${gib(glmAt(4096)).toFixed(3)} GiB`);
+  check("…at 128k: 44 blocks", kvReservedPerSeq(glm, "bf16", 131072) === glmAt(131072), `${gib(glmAt(131072)).toFixed(3)} GiB`);
   check("…smaller blocks as tensor parallelism splits the state", kvReservedPerSeq(glm, "bf16", 4096, 2048, 8) < kvReservedPerSeq(glm, "bf16", 4096));
 
   // MiMo-V2: no layer_types, so vLLM's 128-token window reaches all 48 layers; the 39
@@ -183,21 +184,21 @@ console.log("\n--- B5: hybrid and local layouts ---");
   const mimo = archFromConfig(cfg("XiaomiMiMo_MiMo-V2-Flash"), 309.8e9)!;
   const sum = 39 * 8 * (192 + 128) * 2 + 9 * 4 * (192 + 128) * 2;
   check("MiMo-V2-Flash: 218 KiB a token across its layers", kvBytesPerToken(mimo, "bf16") === sum, `${kvBytesPerToken(mimo, "bf16")} vs ${sum}`);
-  check("…every layer kept to the window: 265 blocks at any long context", kvReservedPerSeq(mimo, "bf16", 131072) === 265 * 16 * sum &&
-    kvReservedPerSeq(mimo, "bf16", 1048576) === 265 * 16 * sum, `${gib(265 * 16 * sum).toFixed(3)} GiB`);
+  check("…every layer kept to the window: 67 blocks at any long context", kvReservedPerSeq(mimo, "bf16", 131072) === 67 * 64 * sum &&
+    kvReservedPerSeq(mimo, "bf16", 1048576) === 67 * 64 * sum, `${gib(67 * 64 * sum).toFixed(3)} GiB`);
 
   // MiniMax-Text-01: 10 softmax layers, 70 lightning ones with a 64 × 128² state. vLLM
   // 0.31 does not load it (B15); this is how the model caches.
   const mm = archFromConfig(cfg("MiniMaxAI_MiniMax-Text-01"), 456e9)!;
   check("MiniMax-Text-01: 10 attention layers, 70 states of 2 MiB", mm.attnLayers === 10 && mm.stateBytesPerSeq === 70 * 64 * 128 * 128 * 2);
   check("…and flagged as not loaded by vLLM 0.31", mm.notInVllm?.until === "0.23.0");
-  check("…0.43 GiB a request at 4k, not 1.25", kvReservedPerSeq(mm, "bf16", 4096) === (8 + 14) * 10 * 2 * 1024 ** 2, gib(kvReservedPerSeq(mm, "bf16", 4096)).toFixed(3));
+  check("…0.57 GiB a request at 4k, not 1.25", kvReservedPerSeq(mm, "bf16", 4096) === (8 + 21) * 10 * 2 * 1024 ** 2, gib(kvReservedPerSeq(mm, "bf16", 4096)).toFixed(3));
 
   // Gemma 3n E4B: the last 15 of 35 layers reuse a cache; of the first 20, 16 slide.
   const g3n = archFromConfig(cfg("unsloth_gemma-3n-E4B-it"), 7.85e9)!;
   check("Gemma 3n E4B: 20 layers keep a cache, 16 of them sliding", g3n.attnLayers === 20 && g3n.slidingLayers === 16);
   check("…and its per-layer FFN widths are no longer NaN", g3n.intermediateSize === 16384);
-  check("…1,284 blocks of 4 layers at 4k", kvReservedPerSeq(g3n, "bf16", 4096) === (4 * 257 + 256) * 4 * 16 * 2048);
+  check("…324 blocks of 4 layers at 4k", kvReservedPerSeq(g3n, "bf16", 4096) === (4 * 65 + 64) * 4 * 64 * 2048);
 
   // Llama 3.2 Vision: 32 self-attention layers; 8 cross-attention layers keep one
   // image, 4 tiles of 1,601 patches. vLLM 0.31 does not load it.

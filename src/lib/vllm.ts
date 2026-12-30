@@ -3,7 +3,7 @@
 // tool calling, quantized KV cache). Reason/warning strings are i18n keys.
 
 import { BYTES_PER_GIB, calculate, expertWeightBytes, hostTableBytes, layoutFor, layoutsOn, maxConcurrency, usesCompressedAttn, type Layout, type LayoutFit } from "./calc.ts";
-import { VLLM_UTIL, vllmBatch, type BatchShape } from "./overhead.ts";
+import { VLLM_UTIL, VLLM_UTIL_ESTIMATED, vllmBatch, withShare, type BatchShape } from "./overhead.ts";
 import { layoutArgs, layoutKey, layoutLabel, sameLayout, tpValid, type LayoutShape } from "./parallel.ts";
 import { layoutSpeed, type StepDevice } from "./perf.ts";
 import { formatGiB } from "./format.ts";
@@ -129,8 +129,13 @@ export function recommend(i: VllmInput): VllmRec {
   flags.push({ flag: "--max-model-len", value: String(i.maxModelLen), reasonKey: "vllm.r.maxlen" });
 
   // --- gpu memory utilization ---
-  // 0.92 is vLLM's default (CacheConfig), so only the leaner priorities say it.
-  const util = i.priority === "throughput" || i.priority === "memory" ? 0.95 : VLLM_UTIL;
+  // vLLM sizes the cache from the memory it measures after warmup and says to leave
+  // the share unset (CacheConfig.gpu_memory_utilization), except where something it
+  // does not measure needs memory: the operating system, when the GPU uses the
+  // machine's own.
+  // A MIG slice takes the small card's defaults, as vLLM falls back to them there (gpus.ts, batchFor).
+  const cardBatch = vllmBatch(i.mig ? 0 : i.gpuVramGiB, i.gpuName);
+  const util = cardBatch.unified ? VLLM_UTIL_ESTIMATED : VLLM_UTIL;
   const usableGiB = i.gpuVramGiB * util;
 
   // --- KV cache precision ---
@@ -157,8 +162,7 @@ export function recommend(i: VllmInput): VllmRec {
   // config-only FP8 that the name-based detectQuant misses); fall back to the
   // name-based guess.
   const wDtype = servingDtype(i.hfId, i.weightDtype);
-  // A MIG slice takes the small card's defaults, as vLLM falls back to them there (gpus.ts, batchFor).
-  const card = vllmBatch(i.mig ? 0 : i.gpuVramGiB, i.gpuName);
+  const card = withShare(cardBatch, i.gpuVramGiB, util);
   // Throughput priority never drops below vLLM's own default batch limits for the card
   // (e.g. 16384 tokens / 1024 seqs on >=160 GiB cards, 8192 / 1024 on 80 GiB H100).
   const thrTokens = Math.max(8192, card.tokens);
@@ -168,6 +172,7 @@ export function recommend(i: VllmInput): VllmRec {
     tokens: i.priority === "throughput" ? thrTokens : i.priority === "latency" ? 2048 : card.tokens,
     seqs: preset ?? card.seqs,
     graphCap: card.graphCap,
+    ...(card.extensible ? { extensible: card.extensible } : {}),
     // The card's sparse-MLA row and MXFP4 kernel, as the calculator has them.
     ...(card.sparseMla ? { sparseMla: card.sparseMla } : {}),
     ...(card.mxfp4 ? { mxfp4: card.mxfp4 } : {}),
@@ -270,7 +275,7 @@ export function recommend(i: VllmInput): VllmRec {
     });
   }
 
-  // Chunked prefill, prefix caching and seed 0 are vLLM 0.31.0's defaults
+  // Chunked prefill, prefix caching and seed 0 are vLLM 0.36.0's defaults
   // (SchedulerConfig, CacheConfig, ModelConfig), so the command leaves them out.
 
   // --- task specifics ---

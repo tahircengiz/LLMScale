@@ -94,7 +94,7 @@ check("the note gives the context, vLLM's share and each abbreviation the table 
   const said = text(t.html);
   const shown = t.rows.flatMap((r) => r.cells).join("");
   const need = (used: boolean, s: string) => used === said.includes(text(s.replaceAll(">", "&gt;")));
-  return !said.includes(T.assume({ ctx: ctxK(at(t.m, "bf16").contextLength), util: 92 })) ||
+  return !said.includes(T.assume({ ctx: ctxK(at(t.m, "bf16").contextLength), util: 100, shared: 92 })) ||
     !need(shown.includes("TP "), T.tp({ heads: t.m.numAttentionHeads, kvHeads: t.m.numKeyValueHeads })) ||
     !need(shown.includes("PP "), T.pp) || !need(shown.includes("+ EP"), T.ep) ||
     !need(shown.includes("&gt;"), T.over(LIMIT)) || !need(shown.includes("✗"), T.unified) || !said.includes(T.apple);
@@ -108,7 +108,7 @@ check("it says the counts are estimates and links the methodology page", tables.
 const tr = tables.filter((t) => t.lang === "tr");
 check("Turkish puts no suffix on a figure", tr.length, tr.filter((t) => {
   const T = PAGE_TEXT.tr.model.count;
-  return /(\d|GiB|GB)['’]\p{L}/u.test([firstOf(t.html), T.assume({ ctx: "8k", util: 92 }), T.tp({ heads: 64, kvHeads: 8 }), T.over(LIMIT)].join(" ").replace(/(BF16|INT4)'/g, ""));
+  return /(\d|GiB|GB)['’]\p{L}/u.test([firstOf(t.html), T.assume({ ctx: "8k", util: 100, shared: 92 }), T.tp({ heads: 64, kvHeads: 8 }), T.over(LIMIT)].join(" ").replace(/(BF16|INT4)'/g, ""));
 }).map((t) => t.rel));
 
 console.log(fails === 0 ? "\nALL PASS ✅" : `\n${fails} FAILURE(S) ❌`);
