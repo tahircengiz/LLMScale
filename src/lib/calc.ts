@@ -104,6 +104,10 @@ export interface ModelArch {
    *  encoderOnly): BERT, RoBERTa and their kin, and decoders made bidirectional.
    *  What bounds its requests is then max_num_seqs. */
   encoderOnly?: boolean;
+  /** vLLM 0.36.0 has no code of its own for it and runs it through Hugging Face
+   *  Transformers (vllmSupport.ts, transformersBackend), which holds more memory
+   *  while it profiles (overhead.ts). */
+  transformersBackend?: boolean;
   /** Layers that keep a KV cache, when not all of them do: hybrids keep a fixed
    *  state in their linear-attention or Mamba layers instead (layers.ts). */
   attnLayers?: number;

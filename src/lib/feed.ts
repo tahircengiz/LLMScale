@@ -122,6 +122,7 @@ const ARCH_FIELDS: Record<keyof FeedArch, Check> = {
   },
   sparseAttn: { topk: "count", indexDim: "count", indexLayers: "zero", kpool: opt("count") },
   encoderOnly: "flag",
+  transformersBackend: "flag",
   attnLayers: "zero",
   slidingLayers: "zero",
   slidingWindow: "count",

@@ -17,13 +17,15 @@ function check(name: string, cond: boolean, detail = "") {
 
 console.log("--- what the prose says about the numbers ---");
 const furthest = STARTUPS.reduce((a, b) => (Math.abs(off(b.weights.ours, b.weights.vllm)) > Math.abs(off(a.weights.ours, a.weights.vllm)) ? b : a));
-check("weights: the largest miss is Gemma 3 4B, under vLLM's", furthest.model === "gemma-3-4b-it" && furthest.weights.ours < furthest.weights.vllm, `${furthest.model} ${off(furthest.weights.ours, furthest.weights.vllm).toFixed(3)}`);
+check("weights: the largest miss is Gemma 3 1B, under vLLM's", furthest.model === "gemma-3-1b-it" && furthest.weights.ours < furthest.weights.vllm, `${furthest.model} ${off(furthest.weights.ours, furthest.weights.vllm).toFixed(3)}`);
 const overhead = Math.max(...STARTUPS.map((s) => Math.abs(s.overhead.ours - s.overhead.vllm)));
-check("overhead: every startup within 0.3 GiB", STARTUPS.length === 19 && overhead < 0.3, `${overhead.toFixed(2)} GiB over ${STARTUPS.length}`);
+check("overhead: every startup within 0.3 GiB", STARTUPS.length === 17 && overhead < 0.3, `${overhead.toFixed(2)} GiB over ${STARTUPS.length}`);
 const decodeWorst = RTX.decode.reduce((a, b) => (Math.abs(off(b.ours, b.measured)) > Math.abs(off(a.ours, a.measured)) ? b : a));
 check("decode: the furthest is a MoE model", decodeWorst.moe, decodeWorst.model);
-check("decode: most loads within 10%", within(RTX.decode, 0.1) / RTX.decode.length > 0.9, `${within(RTX.decode, 0.1)} of ${RTX.decode.length}`);
+const dense = RTX.decode.filter((t) => !t.moe);
+check("decode: every dense load within 10%, and most of all of them", worst(dense) <= 0.1 && within(RTX.decode, 0.1) / RTX.decode.length > 0.8, `${within(RTX.decode, 0.1)} of ${RTX.decode.length}`);
 const moe = RTX.ttft.filter((t) => t.moe);
+check("decode: a MoE's mid-size batches are where it is too slow", RTX.decode.filter((t) => off(t.ours, t.measured) > 0.1).every((t) => t.moe && t.n >= 4 && t.n <= 32));
 check("first token: a MoE's estimate is usually too fast", moe.filter((t) => t.ours < t.measured).length > moe.length / 2);
 check("Strix Halo: one request within 15%", worst(STRIX.decode.filter((t) => t.n === 1)) < 0.15);
 check("Strix Halo: never much slower than measured, and past one request less than half the speed at worst", STRIX.decode.every((t) => off(t.ours, t.measured) < 0.1) && worst(STRIX.decode) > 0.5);

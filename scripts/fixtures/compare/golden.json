@@ -12,7 +12,8 @@
     "numKeyValueHeads": 4,
     "vocabSize": 152064,
     "maxContext": 32768,
-    "tieEmbeddings": false
+    "tieEmbeddings": false,
+    "transformersBackend": true
    },
    "numParams": 7615616512,
    "headDim": 128,
@@ -89,7 +90,8 @@
     "numKeyValueHeads": 4,
     "vocabSize": 152064,
     "maxContext": 32768,
-    "tieEmbeddings": false
+    "tieEmbeddings": false,
+    "transformersBackend": true
    },
    "numParams": 7615616512,
    "headDim": 128,

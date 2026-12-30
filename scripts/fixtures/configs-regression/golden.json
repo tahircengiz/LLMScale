@@ -14,6 +14,7 @@
    "numKeyValueHeads": 8,
    "numLayers": 32,
    "numParams": 8030261248,
+   "transformersBackend": true,
    "vocabSize": 128256
   },
   "expertWeightsBf16": 0,
@@ -58,6 +59,7 @@
    "numKeyValueHeads": 8,
    "numLayers": 80,
    "numParams": 70553706496,
+   "transformersBackend": true,
    "vocabSize": 128256
   },
   "expertWeightsBf16": 0,
@@ -257,6 +259,7 @@
    "numLayers": 28,
    "numParams": 7615616512,
    "tieEmbeddings": false,
+   "transformersBackend": true,
    "vocabSize": 152064
   },
   "expertWeightsBf16": 0,
@@ -295,6 +298,7 @@
    "numLayers": 28,
    "numParams": 7615616512,
    "tieEmbeddings": false,
+   "transformersBackend": true,
    "vocabSize": 152064
   },
   "expertWeightsBf16": 0,
@@ -2906,6 +2910,7 @@
    "numLayers": 24,
    "numParams": 1124886528,
    "tieEmbeddings": false,
+   "transformersBackend": true,
    "vocabSize": 49280
   },
   "expertWeightsBf16": 0,
@@ -3294,6 +3299,7 @@
     "dtype": "int4"
    },
    "tieEmbeddings": false,
+   "transformersBackend": true,
    "vocabSize": 152064
   },
   "expertWeightsBf16": 0,
@@ -3427,6 +3433,7 @@
     "dtype": "fp8"
    },
    "tieEmbeddings": false,
+   "transformersBackend": true,
    "vocabSize": 128256
   },
   "expertWeightsBf16": 0,
@@ -3470,6 +3477,7 @@
     "dtype": "int4"
    },
    "tieEmbeddings": false,
+   "transformersBackend": true,
    "vocabSize": 128256
   },
   "expertWeightsBf16": 0,
@@ -3513,6 +3521,7 @@
     "dtype": "int4"
    },
    "tieEmbeddings": false,
+   "transformersBackend": true,
    "vocabSize": 128256
   },
   "expertWeightsBf16": 0,
@@ -3667,6 +3676,7 @@
     "dtype": "int4"
    },
    "tieEmbeddings": false,
+   "transformersBackend": true,
    "vocabSize": 128256
   },
   "expertWeightsBf16": 0,
@@ -3851,6 +3861,7 @@
    "numKeyValueHeads": 8,
    "numLayers": 80,
    "numParams": 70553706560,
+   "transformersBackend": true,
    "vocabSize": 128256
   },
   "expertWeightsBf16": 0,
@@ -4193,6 +4204,7 @@
    "numLayers": 16,
    "numParams": 1484916736,
    "tieEmbeddings": false,
+   "transformersBackend": true,
    "vocabSize": 100352
   },
   "expertWeightsBf16": 0,
@@ -4236,6 +4248,7 @@
     "dtype": "fp8"
    },
    "tieEmbeddings": false,
+   "transformersBackend": true,
    "vocabSize": 128256
   },
   "expertWeightsBf16": 0,

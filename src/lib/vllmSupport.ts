@@ -6,7 +6,8 @@
 // code cannot build. Their figures still show what the model would hold, beside a
 // warning, so nobody plans a deployment that will not start (audit B15).
 //
-// Also which models it runs as encoders, without a KV cache (encoderOnly).
+// Also which models it runs as encoders, without a KV cache (encoderOnly), and which
+// through Hugging Face Transformers instead of code of its own (transformersBackend).
 //
 // React-free: hf.ts reads it and the tests run it.
 
@@ -104,4 +105,20 @@ export function encoderOnly(cfg: Json): boolean {
   if (arch.startsWith("New") && cfg.model_type === "new") return true;
   if (arch === "Gemma3TextModel") return cfg.use_bidirectional_attention === true;
   return arch === "JinaEmbeddingsV5Model" && cfg.is_decoder === false;
+}
+
+/** Text-generation classes vLLM 0.36.0 sends to its Transformers backend
+ *  (_TRANSFORMERS_SUPPORTED_MODELS in vllm/model_executor/models/registry.py), and the
+ *  backend's own names. */
+const TRANSFORMERS_CLASS = new Set([
+  "AXK1", "Arcee", "Cwm", "Ernie4_5", "Exaone", "FlexOlmo", "Gemma", "Glm", "GPTBigCode", "GPTJ", "GPTNeoX",
+  "HunYuanDenseV1", "HunYuanMoEV1", "InternLM3", "IQuestCoder", "Jais2", "Kolibri1", "Llama", "Mellum",
+  "ModernBertDecoder", "Nanbeige", "Olmo", "Olmo2", "Olmo3", "Olmoe", "Param2MoE", "Phi", "Phi3", "Qwen2", "Qwen2Moe",
+  "SarvamMLA", "SarvamMoE", "SeedOss", "SmolLM3", "StableLm", "Starcoder2", "VaultGemma", "Youtu", "Transformers", "TransformersMoE",
+].map((x) => `${x}ForCausalLM`));
+
+/** Whether vLLM 0.36.0 runs this config through Hugging Face Transformers. */
+export function transformersBackend(cfg: Json): boolean {
+  const arch: unknown = Array.isArray(cfg?.architectures) ? cfg.architectures[0] : undefined;
+  return typeof arch === "string" && TRANSFORMERS_CLASS.has(arch);
 }

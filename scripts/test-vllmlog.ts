@@ -1,11 +1,12 @@
 // The sizing engine against vLLM's own figures. Run: node scripts/test-vllmlog.ts
 //
-// The logs in scripts/fixtures/vllm/ are vLLM 0.31.0 starting on an RTX 4070 Ti
+// The logs in scripts/fixtures/vllm/ without a prefix are vLLM 0.31.0 starting on an RTX 4070 Ti
 // (11.99 GiB, WSL2) on 2026-10-13, at --gpu-memory-utilization 0.85 because the
 // Windows desktop holds part of the card, with VLLM_LOGGING_LEVEL=DEBUG for the
 // budget lines. Kept: the INFO and WARNING lines a user would paste, and the two
 // DEBUG lines with the budget and the profile. Each run stopped after the KV cache
 // was sized (the box has no nvcc for FlashInfer's sampler), so no log goes further.
+// The 1230- logs are vLLM 0.36.0 on the same card, checked at the end.
 //
 // Three things are checked against them: that the parser reads every figure, that
 // overhead.ts lands near what vLLM spent outside the weights and the cache, and
@@ -15,8 +16,9 @@
 import { readFileSync } from "node:fs";
 import { archFromConfig, weightFileBytes } from "../src/lib/hf.ts";
 import { BYTES_PER_GIB, kvReservedPerSeq, kvRulesOf, weightsBytes, type Dtype, type ModelArch } from "../src/lib/calc.ts";
-import { overheadPerGpu, vllmBatch } from "../src/lib/overhead.ts";
+import { MARGIN_FLOOR_GIB, MARGIN_FRACTION, overheadPerGpu, overheadRulesOf, vllmBatch } from "../src/lib/overhead.ts";
 import { compareLog, overheadFromLog, parseVllmLog } from "../src/lib/vllmLog.ts";
+import { STARTUPS } from "./measured.ts";
 
 let fails = 0;
 function check(name: string, cond: boolean, detail = "") {
@@ -86,7 +88,7 @@ for (const r of RUNS) {
   const { arch } = model(r.repo);
   check(`${r.log}: the log's batch is the one the run used`, p.maxNumBatchedTokens === r.tokens);
   const measured = overheadFromLog(p)!;
-  const ours = overheadPerGpu(arch, { tokens: r.tokens, seqs: r.seqs }).totalGiB;
+  const ours = overheadPerGpu(arch, { tokens: r.tokens, seqs: r.seqs, rules: overheadRulesOf(p.version) }).totalGiB;
   worst = Math.max(worst, Math.abs(ours - measured));
   check(`${r.log}: within 0.15 GiB`, Math.abs(ours - measured) <= 0.15, `${ours.toFixed(2)} vs ${measured.toFixed(2)} GiB`);
 }
@@ -166,28 +168,43 @@ console.log("--- the page's comparison ---");
   check("Gemma at 8,192 batched tokens: concurrency within 1%", Math.abs(row(big, "concurrency")!.ours / 27.82 - 1) < 0.01, row(big, "concurrency")!.ours.toFixed(2));
 }
 
-console.log("--- a log since 0.34, where the cache is sized after warmup ---");
+console.log("--- vLLM 0.36.0, where the cache is sized after warmup ---");
 {
-  // Not a real run: 0.36.0's lines (vllm/v1/worker/extensible_kv_cache.py and
-  // kv_cache_utils.py) with worked-out figures. Qwen3-4B on a 24 GiB card at 8,192
-  // tokens: 14.52 GiB of cache over 1.125 GiB a request is 12.91×.
-  const text = [
-    "INFO 12-29 10:00:00 [core.py:101] Initializing a V1 LLM engine (v0.36.0) with config: model='Qwen/Qwen3-4B', max_seq_len=8192, tensor_parallel_size=1",
-    "INFO 12-29 10:00:09 [model_runner.py:900] Model loading took 7.56 GiB memory and 3.100000 seconds",
-    "INFO 12-29 10:00:12 [gpu_worker.py:500] Available KV cache memory: 15.61 GiB",
-    "INFO 12-29 10:00:40 [extensible_kv_cache.py:734] Memory after warmup: 14.9 GiB free, 1.12 GiB committed to the KV cache, 0.31 GiB kept for transient activations (0.3 GiB allocated at peak, 0.31 GiB of torch reservation growth); 1652 KV cache blocks (14.52 GiB) fit within the requested 24.0 GiB. Torch may reserve up to 9.1 GiB.",
-    "INFO 12-29 10:00:40 [kv_cache_utils.py:1700] GPU KV cache size: 105,728 tokens, Maximum concurrency for 8,192 tokens per request: 12.91x",
-  ].join("\n");
-  const p = parseVllmLog(text);
-  check("the cache is what fits after warmup, not what was reserved for it", p.version === "0.36.0" && p.extensible === true && p.availableKvGiB === 14.52 && p.requestedGiB === 24, JSON.stringify(p));
-  check("a 0.31 log says nothing of it", parseVllmLog(log("qwen3-4b")).extensible === undefined);
-  const { arch, dtype } = model("Qwen_Qwen3-4B");
-  const c = compareLog(p, { arch, weightDtype: dtype });
-  const row = (k: string) => c.rows.find((r) => r.key === k)!;
-  check("the margin vLLM leaves free counts as overhead on both sides", c.batch.extensible?.floorGiB === 1 && Math.abs(row("overhead").vllm - (24 - 7.56 - 14.52)) < 1e-9 && row("overhead").ours > 1.5, `${row("overhead").ours.toFixed(2)} vs ${row("overhead").vllm.toFixed(2)} GiB`);
-  check("concurrency within 1%, by 64-token blocks", Math.abs(row("concurrency").ours / 12.91 - 1) < 0.01, row("concurrency").ours.toFixed(2));
-  const lean = compareLog({ ...p, gpuUtil: 0.8, requestedGiB: 19.2 }, { arch, weightDtype: dtype });
-  check("a share of 0.8 already leaves the margin free", Math.abs((lean.batch.extensible?.slackGiB ?? 0) - 4.8) < 1e-9 && overheadPerGpu(arch, lean.batch).marginGiB === 0, JSON.stringify(lean.batch));
+  // The same card on 2026-12-30, at `vllm serve`'s defaults for the share and the
+  // cache (docs/olcum-vllm-0.36-2026-12-30.md). The -plain logs ran without
+  // FlashInfer's sampler kernels.
+  const p = parseVllmLog(log("1230-qwen3-0.6b"));
+  check("the cache is what fits after warmup, not what was reserved for it",
+    p.version === "0.36.0" && p.extensible === true && p.availableKvGiB === 7.38 && p.maxConcurrency === 8.44, JSON.stringify(p));
+  check("what was free at the start, and what warmup left before the margin",
+    p.startFreeGiB === 10.7 && Math.abs(p.warmLeftGiB! - (8.88 + 0.05 - 0.52)) < 1e-9 && p.transientGiB === 0.52);
+  check("which sampler ran", p.plainSampler === undefined && parseVllmLog(log("1230-qwen3-0.6b-plain")).plainSampler === true);
+  const old = parseVllmLog(log("qwen3-4b"));
+  check("a 0.31 log says nothing of it", old.extensible === undefined && old.startFreeGiB === undefined);
+
+  // The margin: 1 GiB, or 0.75 of the peak where that is more. vLLM rounds the cache
+  // down to 8 blocks, up to 0.055 GiB here, and prints two decimals.
+  for (const [n, floor] of [["1230-qwen3-0.6b", true], ["1230-gemma-3-1b", true], ["1230-qwen3-0.6b-big", false], ["1230-gemma-3-1b-big", false]] as const) {
+    const q = parseVllmLog(log(n));
+    const margin = q.warmLeftGiB! - q.availableKvGiB!;
+    const rule = Math.max(MARGIN_FLOOR_GIB.cuda, MARGIN_FRACTION * q.transientGiB!);
+    check(`${n}: the margin is ${floor ? "the 1 GiB floor" : "0.75 of the peak"}`, Math.abs(margin - rule) <= 0.06 && (rule === 1) === floor, `${margin.toFixed(2)} vs ${rule.toFixed(2)} GiB`);
+  }
+  for (const s of STARTUPS) {
+    check(`${s.model}${s.skip ? ", encoder not profiled" : ""}, ${s.tokens}/${s.seqs}: overhead within 0.25 GiB`, Math.abs(s.overhead.ours - s.overhead.vllm) <= 0.25, `${s.overhead.ours.toFixed(2)} vs ${s.overhead.vllm.toFixed(2)} GiB`);
+    if (s.requests) check("…and its concurrency within 1%", Math.abs(s.requests.ours / s.requests.vllm - 1) <= 0.01, `${s.requests.ours.toFixed(2)} vs ${s.requests.vllm}`);
+  }
+  const row = (c: ReturnType<typeof compareLog>, k: string) => c.rows.find((r) => r.key === k)!;
+  for (const [n, r] of [["1230-qwen3-0.6b", "Qwen_Qwen3-0.6B"], ["1230-qwen3-0.6b-plain", "Qwen_Qwen3-0.6B"], ["1230-qwen3-0.6b-big-plain", "Qwen_Qwen3-0.6B"], ["1230-gemma-3-1b-big", "unsloth_gemma-3-1b-it"], ["1230-gemma-3-1b-big-plain", "unsloth_gemma-3-1b-it"]]) {
+    const { arch, dtype } = model(r);
+    const c = compareLog(parseVllmLog(log(n)), { arch, weightDtype: dtype, cardGiB: CARD_GIB });
+    check(`${n}, as the page compares it: overhead within 0.25 GiB, concurrency within 1%`,
+      Math.abs(row(c, "overhead").ours - row(c, "overhead").vllm) <= 0.25 && Math.abs(row(c, "concurrency").ours / row(c, "concurrency").vllm - 1) < 0.01,
+      `${row(c, "overhead").ours.toFixed(2)} vs ${row(c, "overhead").vllm.toFixed(2)} GiB`);
+  }
+  const { arch, dtype } = model("Qwen_Qwen3-0.6B");
+  const lean = compareLog({ ...p, gpuUtil: 0.6 }, { arch, weightDtype: dtype, cardGiB: CARD_GIB });
+  check("a share of 0.6 already leaves the margin free", Math.abs((lean.batch.extensible?.slackGiB ?? 0) - 0.4 * CARD_GIB) < 1e-9 && overheadPerGpu(arch, lean.batch).marginGiB === 0, JSON.stringify(lean.batch));
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASS");

@@ -18,12 +18,13 @@ import type { LayoutShape } from "./parallel.ts";
 
 /**
  * Share of peak bandwidth the weight reads of a decode step reach. Fitted with the
- * step's fixed cost (LAYER_MS) to vLLM 0.31.0 on an RTX 4070 Ti (scripts/fixtures/
- * vllm/calib-rtx4070ti-2026-10-16.json): dense models from 0.6B to 7B, BF16 and AWQ,
- * and MoE models of 1B and 3B, from 1 to 64 sequences, land within 10% of the
- * measured step (most within 4%; the fit is flat from 0.88 to 0.98, the midpoint
- * kept). The same constants put Llama 3.1 8B on one H100, H200 or L40S within 12%
- * of NVIDIA's published batch-1 figures (docs/audit-2026-10-15/hiz-kaynaklari.md).
+ * step's fixed cost to `vllm serve` on an RTX 4070 Ti, under 0.31.0 and again under
+ * 0.36.0 (scripts/fixtures/vllm/calib-rtx4070ti-2026-12-30.json): dense models from
+ * 0.6B to 7B, BF16 and AWQ, from 1 to 64 sequences, land within 10% of the measured
+ * step (most within 4%); MoE models of 1B and 3B run up to 18% faster than this from
+ * 4 to 32 sequences. With LAYER_MS the same share puts Llama 3.1 8B on one H100,
+ * H200 or L40S within 12% of NVIDIA's published batch-1 figures, one H200 row aside
+ * (docs/audit-2026-10-15/hiz-kaynaklari.md).
  */
 export const BANDWIDTH_EFFICIENCY = 0.92;
 /** Attention's reads of the KV cache, a block at a time, reach less than the
@@ -31,11 +32,17 @@ export const BANDWIDTH_EFFICIENCY = 0.92;
  *  card (up to 64 sequences of 128 to 256 tokens). */
 export const KV_EFFICIENCY = 0.75;
 /** What a step costs beyond its reads, per layer: the kernels between the reads,
- *  replayed from a CUDA graph. Fitted with BANDWIDTH_EFFICIENCY on the RTX 4070 Ti.
+ *  replayed from a CUDA graph. Fitted with BANDWIDTH_EFFICIENCY on the RTX 4070 Ti
+ *  under vLLM 0.31.0, and kept for the cards we have not measured: it is what the
+ *  published datacenter figures still show (hiz-kaynaklari.md).
  *  A MoE layer needs nothing more: routed experts cost what they read, BF16 or GPTQ,
  *  and once their bytes are counted right (calc.ts: 16-bit tables, MXFP4) gpt-oss-20b
  *  and -120b land within 14% of published single-GPU speeds with no MoE factor. */
 export const LAYER_MS = 0.065;
+/** The same on GeForce cards: refitted to vLLM 0.36.0 on the RTX 4070 Ti, where every
+ *  step came about 1 ms shorter than under 0.31.0 whatever the model or the batch
+ *  (docs/olcum-vllm-0.36-2026-12-30.md). BANDWIDTH_EFFICIENCY fits as it was. */
+export const CONSUMER_LAYER_MS = 0.03;
 /** Tensor parallelism adds two all-reduces per layer to every step: fitted to
  *  published batch-1 figures for Llama 70B and 405B on 2, 4 and 8 H100s and MI300Xs
  *  (NVLink / Infinity Fabric >= 200 GB/s; hiz-kaynaklari.md N7, N8, A1-A3). */
@@ -47,9 +54,10 @@ export const BRIDGE_ALLREDUCE_MS = 0.028;
 export const PCIE_ALLREDUCE_MS = 0.055;
 /** A request's fixed cost before its first token, beyond the prefill pass: taking
  *  the request, scheduling it, sampling and sending the token back. Fitted to
- *  `vllm serve` on the RTX 4070 Ti (6.5 ms) and NVIDIA's short-prompt Llama 3.1 8B
- *  figures on an H100 (5.5 ms); a host CPU sets most of it. */
-export const REQUEST_MS = 6;
+ *  `vllm serve` 0.36.0 on the RTX 4070 Ti (median 4.7 ms over seven models' 64-token
+ *  prompts; 6.5 under 0.31.0) and NVIDIA's short-prompt Llama 3.1 8B figures on an
+ *  H100 (5.5 ms); a host CPU sets most of it. */
+export const REQUEST_MS = 5;
 
 export interface DecodeInput {
   arch: ModelArch;

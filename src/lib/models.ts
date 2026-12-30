@@ -24,25 +24,30 @@ export const KNOWN_MODELS: KnownModel[] = [
     id: "llama-3.2-1b", displayName: "Llama 3.2 1B Instruct", family: "Llama", hfId: "meta-llama/Llama-3.2-1B-Instruct",
     gated: true, numParams: 1.236e9, numLayers: 16, hiddenSize: 2048, intermediateSize: 8192, numAttentionHeads: 32, numKeyValueHeads: 8, headDim: 64, vocabSize: 128256, maxContext: 131072,
     tieEmbeddings: true,
+    transformersBackend: true,
   },
   {
     id: "llama-3.2-3b", displayName: "Llama 3.2 3B Instruct", family: "Llama", hfId: "meta-llama/Llama-3.2-3B-Instruct",
     gated: true, numParams: 3.213e9, numLayers: 28, hiddenSize: 3072, intermediateSize: 8192, numAttentionHeads: 24, numKeyValueHeads: 8, headDim: 128, vocabSize: 128256, maxContext: 131072,
     tieEmbeddings: true,
+    transformersBackend: true,
   },
   {
     id: "llama-3.1-8b", displayName: "Llama 3.1 8B Instruct", family: "Llama", hfId: "meta-llama/Llama-3.1-8B-Instruct",
     gated: true, numParams: 8.03e9, numLayers: 32, hiddenSize: 4096, intermediateSize: 14336, numAttentionHeads: 32, numKeyValueHeads: 8, headDim: 128, vocabSize: 128256, maxContext: 131072,
+    transformersBackend: true,
   },
   {
     id: "llama-3.3-70b", displayName: "Llama 3.3 70B Instruct", family: "Llama", hfId: "meta-llama/Llama-3.3-70B-Instruct",
     gated: true, numParams: 70.55e9, numLayers: 80, hiddenSize: 8192, intermediateSize: 28672, numAttentionHeads: 64, numKeyValueHeads: 8, headDim: 128, vocabSize: 128256, maxContext: 131072,
+    transformersBackend: true,
   },
   {
     // Added 2026-10-15 (audit B6), from Unsloth's public copy of the config: the
     // gated repo had been sized on a 32-layer placeholder, 2.5x short.
     id: "llama-3.1-70b", displayName: "Llama 3.1 70B Instruct", family: "Llama", hfId: "meta-llama/Llama-3.1-70B-Instruct",
     gated: true, numParams: 70553706496, numLayers: 80, hiddenSize: 8192, intermediateSize: 28672, numAttentionHeads: 64, numKeyValueHeads: 8, headDim: 128, vocabSize: 128256, maxContext: 131072,
+    transformersBackend: true,
   },
   {
     // "17B active, 109B total" — model card. Every layer routes to 1 of 16 experts
@@ -56,6 +61,7 @@ export const KNOWN_MODELS: KnownModel[] = [
   {
     id: "llama-3.1-405b", displayName: "Llama 3.1 405B Instruct", family: "Llama", hfId: "meta-llama/Llama-3.1-405B-Instruct",
     gated: true, numParams: 405.85e9, numLayers: 126, hiddenSize: 16384, intermediateSize: 53248, numAttentionHeads: 128, numKeyValueHeads: 8, headDim: 128, vocabSize: 128256, maxContext: 131072,
+    transformersBackend: true,
   },
 
   // ---- Mistral ----
@@ -119,28 +125,34 @@ export const KNOWN_MODELS: KnownModel[] = [
     id: "qwen2.5-0.5b", displayName: "Qwen2.5 0.5B Instruct", family: "Qwen", hfId: "Qwen/Qwen2.5-0.5B-Instruct",
     numParams: 0.494e9, numLayers: 24, hiddenSize: 896, intermediateSize: 4864, numAttentionHeads: 14, numKeyValueHeads: 2, headDim: 64, vocabSize: 151936, maxContext: 32768,
     tieEmbeddings: true,
+    transformersBackend: true,
   },
   {
     id: "qwen2.5-7b", displayName: "Qwen2.5 7B Instruct", family: "Qwen", hfId: "Qwen/Qwen2.5-7B-Instruct",
     numParams: 7.616e9, numLayers: 28, hiddenSize: 3584, intermediateSize: 18944, numAttentionHeads: 28, numKeyValueHeads: 4, headDim: 128, vocabSize: 152064, maxContext: 32768,
+    transformersBackend: true,
   },
   {
     id: "qwen2.5-14b", displayName: "Qwen2.5 14B Instruct", family: "Qwen", hfId: "Qwen/Qwen2.5-14B-Instruct",
     numParams: 14.77e9, numLayers: 48, hiddenSize: 5120, intermediateSize: 13824, numAttentionHeads: 40, numKeyValueHeads: 8, headDim: 128, vocabSize: 152064, maxContext: 32768,
+    transformersBackend: true,
   },
   {
     id: "qwen2.5-32b", displayName: "Qwen2.5 32B Instruct", family: "Qwen", hfId: "Qwen/Qwen2.5-32B-Instruct",
     numParams: 32.76e9, numLayers: 64, hiddenSize: 5120, intermediateSize: 27648, numAttentionHeads: 40, numKeyValueHeads: 8, headDim: 128, vocabSize: 152064, maxContext: 32768,
+    transformersBackend: true,
   },
   {
     id: "qwen2.5-72b", displayName: "Qwen2.5 72B Instruct", family: "Qwen", hfId: "Qwen/Qwen2.5-72B-Instruct",
     numParams: 72.7e9, numLayers: 80, hiddenSize: 8192, intermediateSize: 29568, numAttentionHeads: 64, numKeyValueHeads: 8, headDim: 128, vocabSize: 152064, maxContext: 32768,
+    transformersBackend: true,
   },
 
   // ---- Microsoft Phi (public) ----
   {
     id: "phi-3-mini", displayName: "Phi-3 mini 4k", family: "Phi", hfId: "microsoft/Phi-3-mini-4k-instruct",
     numParams: 3.82e9, numLayers: 32, hiddenSize: 3072, intermediateSize: 8192, numAttentionHeads: 32, numKeyValueHeads: 32, headDim: 96, vocabSize: 32064, maxContext: 4096,
+    transformersBackend: true,
   },
   // ── Added 2026-09-06 from Hugging Face's own download ranking ────────────
   // Criteria: sizing has to be a real question (so nothing under ~7B), a
@@ -179,6 +191,7 @@ export const KNOWN_MODELS: KnownModel[] = [
     hfId: "Qwen/Qwen2.5-Coder-7B-Instruct",
     numParams: 7615616512, numLayers: 28, hiddenSize: 3584, intermediateSize: 18944,
     numAttentionHeads: 28, numKeyValueHeads: 4, vocabSize: 152064, maxContext: 32768,
+    transformersBackend: true,
   },
   {
     // "21B parameters with 3.6B active parameters" — model card.

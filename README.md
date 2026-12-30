@@ -20,7 +20,7 @@ Available in 12 languages: English, [Türkçe](https://llmscale.app/tr/), [简�
 | **MLA / Sparse / Compressed** | DeepSeek's multi-head latent attention caches one compressed latent per layer (~25× smaller than naive math on V3); also models DeepSeek-V3.2 sparse attention and V4 / V4.1 compressed attention + host-resident Engram lookup tables |
 | **Hybrid & Sliding Window** | Linear-attention / Mamba layers (`Qwen3.5/3.6/3.8`, `Kimi-K3`) reserve fixed per-sequence state blocks; sliding-window layers (`Gemma 4`, `gpt-oss`) cap KV cache at the window |
 | **MoE** | every expert stays resident; decode speed reads only the *active* ones — from the model card for presets, worked out from `config.json` for any other model |
-| **Overhead** | vLLM's on each GPU — runtime buffers, the profiling pass's peak and CUDA graphs at the batch it profiles with on that card, checked against 19 real vLLM 0.31 startups — plus the margin vLLM 0.36 leaves free, read from its source |
+| **Overhead** | vLLM's on each GPU — runtime buffers, the profiling pass's peak and CUDA graphs at the batch it profiles with on that card, checked against 17 real vLLM 0.36 startups, the margin it leaves free included |
 | **GPU fit** | which cards hold it, how many users fit — at the full context and at a typical request size with a shared prefix — the maximum context for one user, time to first token, and decode speed as a curve over the batch |
 
 Architecture is pulled **live from the Hugging Face Hub**. Gated repos (Llama,
@@ -116,11 +116,11 @@ files it follows (report only, needs the network).
 | KV cache (MLA) | `layers × (kv_lora_rank + qk_rope_head_dim) × bytes × context × concurrency` |
 | KV cache as vLLM reserves it | sliding layers hold `min(window − 1 + 2 × batched_tokens, context)`, Mamba and linear-attention layers three state blocks, each kind grouped and padded as vLLM groups it (`kvReservedPerSeq`) |
 | KV cache (encoder-only) | none: vLLM allocates no cache for BERT-style encoders, so `max_num_seqs` bounds the requests |
-| Overhead per GPU | `0.15 GiB + 4 B × max_num_seqs × vocab + max(8 B × batched_tokens × ffn_width, 2 B × vocab × hidden) ÷ TP + CUDA graphs`, plus what vLLM leaves free: `0.5 GiB + max(1 GiB, 0.75 × peak)`, 2 GiB on ROCm (`src/lib/overhead.ts`) |
-| Decode step | slower of `weights read ÷ (bandwidth × 0.92) + kv_cache of the batch ÷ (bandwidth × 0.75)` and `batch FLOPs ÷ (dense TFLOPS × e)`, plus about 0.065 ms per layer and, on several GPUs, two all-reduces per layer (`src/lib/perf.ts`) |
-| Time to first token | slower of `prompt FLOPs ÷ (dense TFLOPS × e)` and one read of the weights, plus the same per-layer cost and 6 ms per request |
+| Overhead per GPU | `0.15 GiB + 4 B × max_num_seqs × vocab + max(8 B × batched_tokens × ffn_width ÷ TP, 14 B × max_num_seqs × vocab) + 0.1 GiB + CUDA graphs`; a vision encoder's peak replaces the larger of the two where it exceeds it, and a model vLLM runs through its Transformers backend also counts a 16-bit copy of its embedding table; plus what vLLM leaves free: `0.5 GiB + max(1 GiB, 0.75 × peak)`, 2 GiB on ROCm (`src/lib/overhead.ts`) |
+| Decode step | slower of `weights read ÷ (bandwidth × 0.92) + kv_cache of the batch ÷ (bandwidth × 0.75)` and `batch FLOPs ÷ (dense TFLOPS × e)`, plus a cost per layer (0.03 ms on GeForce cards, 0.065 ms elsewhere) and, on several GPUs, two all-reduces per layer (`src/lib/perf.ts`) |
+| Time to first token | slower of `prompt FLOPs ÷ (dense TFLOPS × e)` and one read of the weights, plus the same per-layer cost and 5 ms per request |
 
-`e` is 0.9 on GeForce cards, measured with vLLM 0.31.0 on an RTX 4070 Ti (a 2,048-token prompt ran at 97% of the rated BF16 peak; these cards clock above their rating), and 0.6 on other cards, an estimate. On the same card the decode estimate lands within 8% of vLLM's measured step time (`scripts/fixtures/vllm/calib-rtx4070ti.json`).
+`e` is 0.9 on GeForce cards, measured with vLLM 0.31.0 on an RTX 4070 Ti (a 2,048-token prompt ran at 97% of the rated BF16 peak; these cards clock above their rating), and 0.6 on other cards, an estimate. On the same card the decode estimate lands within 10% of vLLM 0.36.0's measured step time for dense models and within 20% for MoE models (`scripts/fixtures/vllm/calib-rtx4070ti-2026-12-30.json`, method in [docs/olcum-vllm-0.36-2026-12-30.md](docs/olcum-vllm-0.36-2026-12-30.md)).
 
 The [methodology page](https://llmscale.app/methodology.html) sets these estimates beside every measurement and published figure, misses included.
 
