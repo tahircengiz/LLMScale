@@ -68,7 +68,7 @@
       name="twitter:description"
       content="実際のモデルと GPU の数値で LLM 推論を体験：埋め込み、GQA/MLA の KV キャッシュ、MoE ルーティング、Prefill と Decode、サンプリング、量子化。"
     />
-    <script type="module" crossorigin src="/assets/main-DkpIOLqV.js"></script>
+    <script type="module" crossorigin src="/assets/main-5E21YcpN.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/main-DqhHATpK.css">
     <!-- prerender: language alternates and structured data -->
     <link rel="alternate" hreflang="en" href="https://llmscale.app/learn.html" />
@@ -90,7 +90,7 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="LLMScale：LLM に本当に必要な VRAM は？重み・KV キャッシュ・コンテキストを手元の GPU と照らし合わせて試算。">
     <meta name="twitter:image:alt" content="LLMScale：LLM に本当に必要な VRAM は？重み・KV キャッシュ・コンテキストを手元の GPU と照らし合わせて試算。">
-    <link rel="modulepreload" crossorigin href="/assets/dict-ja-BZYiLnvX.js" />
+    <link rel="modulepreload" crossorigin href="/assets/dict-ja-i6g_g2le.js" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://llmscale.app/ja/"},{"@type":"ListItem","position":2,"name":"対話型 LLM 推論ラボ","item":"https://llmscale.app/ja/learn.html"}]}</script>
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"LLMScale 対話型 LLM 推論ラボ","url":"https://llmscale.app/ja/learn.html","description":"実際のモデル設定と GPU 仕様で動く対話型 LLM 推論ラボ。埋め込み、因果アテンションと GQA/MLA の KV キャッシュ、MoE ルーティング、Prefill と Decode の屋根線、サンプリング、量子化を検証できます。","applicationCategory":"DeveloperApplication","operatingSystem":"Any — runs entirely in the browser","browserRequirements":"Requires JavaScript","inLanguage":"ja","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://llmscale.app/"},"sameAs":["https://github.com/tahircengiz/LLMScale","https://huggingface.co/spaces/tacengiz/LLMScale-VRAM-Calculator"],"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz","sameAs":["https://github.com/tahircengiz","https://tr.linkedin.com/in/tahircengiz"]},"dateModified":"2026-12-28T15:30:53Z"}</script>
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"ja","mainEntity":[{"@type":"Question","name":"MoE モデルで活性エキスパートが少ないのに全エキスパート分の VRAM が必要なのはなぜですか？","acceptedAnswer":{"@type":"Answer","text":"ルーティング先がトークンごと・層ごとに変わるため、推論エンジンは全エキスパートを GPU メモリに常駐させます。活性パラメータ数は単一列の読込量を決めますが、バッチが増えるとほぼ全エキスパートが読まれます。"}},{"@type":"Question","name":"ユニファイドメモリ機で Decode が Prefill よりはるかに遅いのはなぜですか？","acceptedAnswer":{"@type":"Answer","text":"Decode は 1 トークン生成ごとに活性重みと KV キャッシュを読み直すため、ピーク TFLOPS よりメモリ帯域幅が支配的です。ユニファイドメモリは大容量ですが HBM3 より LPDDR 帯域が低いため速度が抑えられます。"}},{"@type":"Question","name":"INT4 量子化すると KV キャッシュも小さくなりますか？","acceptedAnswer":{"@type":"Answer","text":"いいえ。重み量子化が圧縮するのは保存重み（グループスケール込み約 4.25 ビット）だけで、KV キャッシュは別途 FP8 KV キャッシュを有効にしない限り FP16/BF16 のままです。"}}]}</script>
