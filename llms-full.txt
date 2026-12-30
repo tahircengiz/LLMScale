@@ -5,11 +5,11 @@
 ## What sets LLMScale apart from `params × 2` calculators
 
 - **Real architectures from Hugging Face `config.json`**: handles GQA, DeepSeek MLA (~25× smaller KV cache than naive math on DeepSeek-V3), DeepSeek-V3.2/V4 sparse & compressed attention, hybrid linear/Mamba state blocks (Qwen3.5/3.6/3.8, Kimi-K3), sliding-window caps (Gemma 4, gpt-oss), MoE total vs active weights, and native FP8/MXFP4/AWQ tensor sizes.
-- **Measured vLLM 0.31.0 overhead**: runtime buffers, profiling peak and CUDA graphs per GPU tier — checked against 19 real vLLM startups on one 12 GB GPU, at most 0.24 GiB off.
+- **Measured vLLM 0.36.0 overhead**: runtime buffers, profiling peak and CUDA graphs per GPU tier — checked against 17 real vLLM startups on one 12 GB GPU, at most 0.21 GiB off.
 - **End-to-end sizing suite**: VRAM sizing, LoRA/QLoRA/full fine-tuning (checked against ZeRO & QLoRA papers), capacity planning (RPS/TTFT/TPOT → replicas & TP), tuned `vllm serve` flags, `config.json` & serving-file inspection, and 45+ vendor-sourced GPU datasheets.
 - **Full methodology & benchmarks**: [How LLMScale calculates VRAM and speed](https://llmscale.app/methodology.html) (Turkish: https://llmscale.app/tr/methodology.html).
 
-Every figure comes from one engine. Weights are parameters × bytes per parameter (FP32 4, BF16/FP16 2, FP8/INT8 1, INT4 about 4.25 bits with its scales, the embedding and output layer kept 16-bit); a checkpoint that ships quantized is sized by its own files. The KV cache is 2 × layers × key-value heads × head dimension × bytes × context × concurrent sequences, read from each model's config.json; models with multi-head latent attention (DeepSeek) cache layers × (kv_lora_rank + qk_rope_head_dim) × bytes per token instead. The overhead is vLLM's on each GPU: runtime buffers, the peak of its profiling pass and its CUDA graphs, at the batch it profiles with on that card, plus what vLLM 0.36 leaves free: the CUDA context and a margin of at least 1 GiB (2 on ROCm), read from its source and not yet measured. A discrete GPU is budgeted at vLLM's default --gpu-memory-utilization, all of its memory; Strix Halo and DGX Spark at 92% of what the GPU reports; a Mac at the share its GPU can address. Mixture-of-Experts models need memory for every expert but decode through the active ones. The engine is checked against published results: ZeRO's 16 bytes per parameter for mixed-precision Adam, QLoRA fine-tuning a 65B model on one 48 GB GPU, DeepSeek-V2's MLA cache formula, gpt-oss-120b fitting one 80 GB GPU, and MoE model cards' active parameter counts. Sliding-window and hybrid layers are sized as vLLM reserves them, and the overhead and the cache are checked against 19 real vLLM startups. Decode speed is the slower of memory bandwidth at 92% of the vendor's peak and dense tensor throughput, plus a fixed cost per layer for every step and two all-reduces per layer across GPUs, and time to first token comes from the prompt's FLOPs plus about 6 ms per request; tensor throughput is taken at 90% of the rated peak on GeForce cards, as measured with vLLM on an RTX 4070 Ti, and at 60% elsewhere, an estimate; on an RTX 4070 Ti 39 of 42 measured decode speeds land within 10%, and 7 of 12 published figures for other GPUs within 15%, the furthest 44% off; the capacity planner turns requests per second and latency targets into replicas and GPUs from them. The figures are for capacity planning; bursty traffic and engines other than vLLM are not modelled.
+Every figure comes from one engine. Weights are parameters × bytes per parameter (FP32 4, BF16/FP16 2, FP8/INT8 1, INT4 about 4.25 bits with its scales, the embedding and output layer kept 16-bit); a checkpoint that ships quantized is sized by its own files. The KV cache is 2 × layers × key-value heads × head dimension × bytes × context × concurrent sequences, read from each model's config.json; models with multi-head latent attention (DeepSeek) cache layers × (kv_lora_rank + qk_rope_head_dim) × bytes per token instead. The overhead is vLLM's on each GPU: runtime buffers, the peak of its profiling pass and its CUDA graphs, at the batch it profiles with on that card, plus what vLLM 0.36 leaves free: the CUDA context and a margin of at least 1 GiB (2 on ROCm), confirmed in the same startups. A discrete GPU is budgeted at vLLM's default --gpu-memory-utilization, all of its memory; Strix Halo and DGX Spark at 92% of what the GPU reports; a Mac at the share its GPU can address. Mixture-of-Experts models need memory for every expert but decode through the active ones. The engine is checked against published results: ZeRO's 16 bytes per parameter for mixed-precision Adam, QLoRA fine-tuning a 65B model on one 48 GB GPU, DeepSeek-V2's MLA cache formula, gpt-oss-120b fitting one 80 GB GPU, and MoE model cards' active parameter counts. Sliding-window and hybrid layers are sized as vLLM reserves them, and the overhead and the cache are checked against 17 real vLLM startups. Decode speed is the slower of memory bandwidth at 92% of the vendor's peak and dense tensor throughput, plus a fixed cost per layer for every step and two all-reduces per layer across GPUs, and time to first token comes from the prompt's FLOPs plus about 5 ms per request; tensor throughput is taken at 90% of the rated peak on GeForce cards, as measured with vLLM 0.36.0 on an RTX 4070 Ti, and at 60% elsewhere, an estimate; on an RTX 4070 Ti 36 of 42 measured decode speeds land within 10%, and 7 of 12 published figures for other GPUs within 15%, the furthest 44% off; the capacity planner turns requests per second and latency targets into replicas and GPUs from them. The figures are for capacity planning; bursty traffic and engines other than vLLM are not modelled.
 
 ## Tools
 
@@ -41,48 +41,48 @@ Overview: https://llmscale.app/concepts/
 
 Overview: https://llmscale.app/models/
 
-- [DeepSeek V3 VRAM Requirements](https://llmscale.app/models/deepseek-v3.html): DeepSeek V3 VRAM at 8k: 1260.7 GiB (BF16), 341.9 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [DeepSeek V4 Flash VRAM Requirements](https://llmscale.app/models/deepseek-v4-flash.html): DeepSeek V4 Flash VRAM at 8k: 534.6 GiB (BF16), 147.1 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [DeepSeek V4.1 Flash VRAM Requirements](https://llmscale.app/models/deepseek-v4.1-flash.html): DeepSeek V4.1 Flash VRAM at 8k: 1033.2 GiB (BF16), 279.4 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Gemma 2 27B IT VRAM Requirements](https://llmscale.app/models/gemma-2-27b.html): Gemma 2 27B IT VRAM at 8k: 58.94 GiB (BF16), 23.35 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Gemma 2 9B IT VRAM Requirements](https://llmscale.app/models/gemma-2-9b.html): Gemma 2 9B IT VRAM at 8k: 24.27 GiB (BF16), 12.88 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Gemma 3 12B IT VRAM Requirements](https://llmscale.app/models/gemma-3-12b.html): Gemma 3 12B IT VRAM at 8k: 28.36 GiB (BF16), 13.07 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Gemma 3 1B IT VRAM Requirements](https://llmscale.app/models/gemma-3-1b.html): Gemma 3 1B IT VRAM at 8k: 4.77 GiB (BF16), 3.82 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Gemma 3 27B IT VRAM Requirements](https://llmscale.app/models/gemma-3-27b.html): Gemma 3 27B IT VRAM at 8k: 58.05 GiB (BF16), 22.46 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Gemma 3 4B IT VRAM Requirements](https://llmscale.app/models/gemma-3-4b.html): Gemma 3 4B IT VRAM at 8k: 12.08 GiB (BF16), 7.11 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Gemma 4 12B IT VRAM Requirements](https://llmscale.app/models/gemma-4-12b.html): Gemma 4 12B IT VRAM at 8k: 28.77 GiB (BF16), 13.78 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Gemma 4 26B A4B IT VRAM Requirements](https://llmscale.app/models/gemma-4-26b-a4b.html): Gemma 4 26B A4B IT VRAM at 8k: 52.25 GiB (BF16), 17.96 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Gemma 4 31B IT VRAM Requirements](https://llmscale.app/models/gemma-4-31b.html): Gemma 4 31B IT VRAM at 8k: 66.38 GiB (BF16), 25.53 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [GLM-5.3 VRAM Requirements](https://llmscale.app/models/glm-5.3.html): GLM-5.3 VRAM at 8k: 1391.9 GiB (BF16), 377.0 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [gpt-oss 120B VRAM Requirements](https://llmscale.app/models/gpt-oss-120b.html): gpt-oss 120B VRAM at 8k: 221.6 GiB (BF16), 64.74 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [gpt-oss 20B VRAM Requirements](https://llmscale.app/models/gpt-oss-20b.html): gpt-oss 20B VRAM at 8k: 42.72 GiB (BF16), 16.58 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Kimi K3 VRAM Requirements](https://llmscale.app/models/kimi-k3.html): Kimi K3 VRAM at 8k: 5187.6 GiB (BF16), 1463.3 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Llama 3.1 405B Instruct VRAM Requirements](https://llmscale.app/models/llama-3.1-405b.html): Llama 3.1 405B Instruct VRAM at 8k: 771.7 GiB (BF16), 222.3 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Llama 3.1 70B Instruct VRAM Requirements](https://llmscale.app/models/llama-3.1-70b.html): Llama 3.1 70B Instruct VRAM at 8k: 139.6 GiB (BF16), 45.98 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Llama 3.1 8B Instruct VRAM Requirements](https://llmscale.app/models/llama-3.1-8b.html): Llama 3.1 8B Instruct VRAM at 8k: 19.21 GiB (BF16), 9.66 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Llama 3.2 1B Instruct VRAM Requirements](https://llmscale.app/models/llama-3.2-1b.html): Llama 3.2 1B Instruct VRAM at 8k: 5.13 GiB (BF16), 3.79 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Llama 3.2 3B Instruct VRAM Requirements](https://llmscale.app/models/llama-3.2-3b.html): Llama 3.2 3B Instruct VRAM at 8k: 9.78 GiB (BF16), 5.92 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Llama 3.3 70B Instruct VRAM Requirements](https://llmscale.app/models/llama-3.3-70b.html): Llama 3.3 70B Instruct VRAM at 8k: 139.6 GiB (BF16), 45.98 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Llama 4 Scout 17B-16E Instruct VRAM Requirements](https://llmscale.app/models/llama-4-scout.html): Llama 4 Scout 17B-16E Instruct VRAM at 8k: 206.9 GiB (BF16), 61.14 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Mistral 7B Instruct v0.3 VRAM Requirements](https://llmscale.app/models/mistral-7b-v0.3.html): Mistral 7B Instruct v0.3 VRAM at 8k: 16.93 GiB (BF16), 7.38 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Mistral Nemo 12B Instruct VRAM Requirements](https://llmscale.app/models/mistral-nemo-12b.html): Mistral Nemo 12B Instruct VRAM at 8k: 27.73 GiB (BF16), 12.81 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Mixtral 8x22B Instruct VRAM Requirements](https://llmscale.app/models/mixtral-8x22b.html): Mixtral 8x22B Instruct VRAM at 8k: 267.1 GiB (BF16), 75.37 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Mixtral 8x7B Instruct VRAM Requirements](https://llmscale.app/models/mixtral-8x7b.html): Mixtral 8x7B Instruct VRAM at 8k: 90.96 GiB (BF16), 27.44 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Phi-3 mini 4k VRAM Requirements](https://llmscale.app/models/phi-3-mini.html): Phi-3 mini 4k VRAM at 4k: 10.92 GiB (BF16), 5.96 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Qwen2.5 0.5B Instruct VRAM Requirements](https://llmscale.app/models/qwen2.5-0.5b.html): Qwen2.5 0.5B Instruct VRAM at 8k: 3.35 GiB (BF16), 2.86 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Qwen2.5 14B Instruct VRAM Requirements](https://llmscale.app/models/qwen2.5-14b.html): Qwen2.5 14B Instruct VRAM at 8k: 33.06 GiB (BF16), 14.99 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Qwen2.5 32B Instruct VRAM Requirements](https://llmscale.app/models/qwen2.5-32b.html): Qwen2.5 32B Instruct VRAM at 8k: 67.23 GiB (BF16), 24.55 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Qwen2.5 72B Instruct VRAM Requirements](https://llmscale.app/models/qwen2.5-72b.html): Qwen2.5 72B Instruct VRAM at 8k: 144.3 GiB (BF16), 48.23 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Qwen2.5 7B Instruct VRAM Requirements](https://llmscale.app/models/qwen2.5-7b.html): Qwen2.5 7B Instruct VRAM at 8k: 17.87 GiB (BF16), 8.95 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Qwen2.5 Coder 7B VRAM Requirements](https://llmscale.app/models/qwen2.5-coder-7b.html): Qwen2.5 Coder 7B VRAM at 8k: 17.87 GiB (BF16), 8.95 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Qwen3 30B A3B VRAM Requirements](https://llmscale.app/models/qwen3-30b-a3b.html): Qwen3 30B A3B VRAM at 8k: 60.57 GiB (BF16), 19.65 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Qwen3 32B VRAM Requirements](https://llmscale.app/models/qwen3-32b.html): Qwen3 32B VRAM at 8k: 67.23 GiB (BF16), 24.54 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Qwen3 8B VRAM Requirements](https://llmscale.app/models/qwen3-8b.html): Qwen3 8B VRAM at 8k: 19.87 GiB (BF16), 10.37 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Qwen3 Coder 30B A3B VRAM Requirements](https://llmscale.app/models/qwen3-coder-30b-a3b.html): Qwen3 Coder 30B A3B VRAM at 8k: 60.57 GiB (BF16), 19.65 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Qwen3.5 9B VRAM Requirements](https://llmscale.app/models/qwen3.5-9b.html): Qwen3.5 9B VRAM at 8k: 22.64 GiB (BF16), 12.53 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Qwen3.6 35B A3B VRAM Requirements](https://llmscale.app/models/qwen3.6-35b-a3b.html): Qwen3.6 35B A3B VRAM at 8k: 70.38 GiB (BF16), 23.76 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Qwen3.8 27B VRAM Requirements](https://llmscale.app/models/qwen3.8-27b.html): Qwen3.8 27B VRAM at 8k: 57.17 GiB (BF16), 23.18 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
-- [Qwen3.8 Flash Next VRAM Requirements](https://llmscale.app/models/qwen3.8-flash-next.html): Qwen3.8 Flash Next VRAM at 8k: 240.4 GiB (BF16), 69.56 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [DeepSeek V3 VRAM Requirements](https://llmscale.app/models/deepseek-v3.html): DeepSeek V3 VRAM at 8k: 1258.6 GiB (BF16), 339.8 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [DeepSeek V4 Flash VRAM Requirements](https://llmscale.app/models/deepseek-v4-flash.html): DeepSeek V4 Flash VRAM at 8k: 534.2 GiB (BF16), 146.6 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [DeepSeek V4.1 Flash VRAM Requirements](https://llmscale.app/models/deepseek-v4.1-flash.html): DeepSeek V4.1 Flash VRAM at 8k: 1032.3 GiB (BF16), 278.5 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Gemma 2 27B IT VRAM Requirements](https://llmscale.app/models/gemma-2-27b.html): Gemma 2 27B IT VRAM at 8k: 57.03 GiB (BF16), 21.44 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Gemma 2 9B IT VRAM Requirements](https://llmscale.app/models/gemma-2-9b.html): Gemma 2 9B IT VRAM at 8k: 23.28 GiB (BF16), 11.90 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Gemma 3 12B IT VRAM Requirements](https://llmscale.app/models/gemma-3-12b.html): Gemma 3 12B IT VRAM at 8k: 28.35 GiB (BF16), 13.05 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Gemma 3 1B IT VRAM Requirements](https://llmscale.app/models/gemma-3-1b.html): Gemma 3 1B IT VRAM at 8k: 5.31 GiB (BF16), 4.35 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Gemma 3 27B IT VRAM Requirements](https://llmscale.app/models/gemma-3-27b.html): Gemma 3 27B IT VRAM at 8k: 57.80 GiB (BF16), 22.20 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Gemma 3 4B IT VRAM Requirements](https://llmscale.app/models/gemma-3-4b.html): Gemma 3 4B IT VRAM at 8k: 12.18 GiB (BF16), 7.22 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Gemma 4 12B IT VRAM Requirements](https://llmscale.app/models/gemma-4-12b.html): Gemma 4 12B IT VRAM at 8k: 27.51 GiB (BF16), 12.53 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Gemma 4 26B A4B IT VRAM Requirements](https://llmscale.app/models/gemma-4-26b-a4b.html): Gemma 4 26B A4B IT VRAM at 8k: 52.71 GiB (BF16), 18.42 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Gemma 4 31B IT VRAM Requirements](https://llmscale.app/models/gemma-4-31b.html): Gemma 4 31B IT VRAM at 8k: 66.48 GiB (BF16), 25.63 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [GLM-5.3 VRAM Requirements](https://llmscale.app/models/glm-5.3.html): GLM-5.3 VRAM at 8k: 1389.9 GiB (BF16), 375.1 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [gpt-oss 120B VRAM Requirements](https://llmscale.app/models/gpt-oss-120b.html): gpt-oss 120B VRAM at 8k: 221.4 GiB (BF16), 64.51 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [gpt-oss 20B VRAM Requirements](https://llmscale.app/models/gpt-oss-20b.html): gpt-oss 20B VRAM at 8k: 42.44 GiB (BF16), 16.30 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Kimi K3 VRAM Requirements](https://llmscale.app/models/kimi-k3.html): Kimi K3 VRAM at 8k: 5184.8 GiB (BF16), 1460.5 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Llama 3.1 405B Instruct VRAM Requirements](https://llmscale.app/models/llama-3.1-405b.html): Llama 3.1 405B Instruct VRAM at 8k: 769.1 GiB (BF16), 219.7 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Llama 3.1 70B Instruct VRAM Requirements](https://llmscale.app/models/llama-3.1-70b.html): Llama 3.1 70B Instruct VRAM at 8k: 139.3 GiB (BF16), 45.62 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Llama 3.1 8B Instruct VRAM Requirements](https://llmscale.app/models/llama-3.1-8b.html): Llama 3.1 8B Instruct VRAM at 8k: 19.30 GiB (BF16), 9.75 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Llama 3.2 1B Instruct VRAM Requirements](https://llmscale.app/models/llama-3.2-1b.html): Llama 3.2 1B Instruct VRAM at 8k: 5.24 GiB (BF16), 3.91 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Llama 3.2 3B Instruct VRAM Requirements](https://llmscale.app/models/llama-3.2-3b.html): Llama 3.2 3B Instruct VRAM at 8k: 9.92 GiB (BF16), 6.06 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Llama 3.3 70B Instruct VRAM Requirements](https://llmscale.app/models/llama-3.3-70b.html): Llama 3.3 70B Instruct VRAM at 8k: 139.3 GiB (BF16), 45.62 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Llama 4 Scout 17B-16E Instruct VRAM Requirements](https://llmscale.app/models/llama-4-scout.html): Llama 4 Scout 17B-16E Instruct VRAM at 8k: 207.2 GiB (BF16), 61.46 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Mistral 7B Instruct v0.3 VRAM Requirements](https://llmscale.app/models/mistral-7b-v0.3.html): Mistral 7B Instruct v0.3 VRAM at 8k: 16.99 GiB (BF16), 7.44 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Mistral Nemo 12B Instruct VRAM Requirements](https://llmscale.app/models/mistral-nemo-12b.html): Mistral Nemo 12B Instruct VRAM at 8k: 26.95 GiB (BF16), 12.03 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Mixtral 8x22B Instruct VRAM Requirements](https://llmscale.app/models/mixtral-8x22b.html): Mixtral 8x22B Instruct VRAM at 8k: 267.1 GiB (BF16), 75.30 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Mixtral 8x7B Instruct VRAM Requirements](https://llmscale.app/models/mixtral-8x7b.html): Mixtral 8x7B Instruct VRAM at 8k: 91.05 GiB (BF16), 27.53 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Phi-3 mini 4k VRAM Requirements](https://llmscale.app/models/phi-3-mini.html): Phi-3 mini 4k VRAM at 4k: 11.07 GiB (BF16), 6.11 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Qwen2.5 0.5B Instruct VRAM Requirements](https://llmscale.app/models/qwen2.5-0.5b.html): Qwen2.5 0.5B Instruct VRAM at 8k: 3.83 GiB (BF16), 3.34 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Qwen2.5 14B Instruct VRAM Requirements](https://llmscale.app/models/qwen2.5-14b.html): Qwen2.5 14B Instruct VRAM at 8k: 33.17 GiB (BF16), 15.10 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Qwen2.5 32B Instruct VRAM Requirements](https://llmscale.app/models/qwen2.5-32b.html): Qwen2.5 32B Instruct VRAM at 8k: 67.34 GiB (BF16), 24.66 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Qwen2.5 72B Instruct VRAM Requirements](https://llmscale.app/models/qwen2.5-72b.html): Qwen2.5 72B Instruct VRAM at 8k: 143.9 GiB (BF16), 47.88 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Qwen2.5 7B Instruct VRAM Requirements](https://llmscale.app/models/qwen2.5-7b.html): Qwen2.5 7B Instruct VRAM at 8k: 17.98 GiB (BF16), 9.06 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Qwen2.5 Coder 7B VRAM Requirements](https://llmscale.app/models/qwen2.5-coder-7b.html): Qwen2.5 Coder 7B VRAM at 8k: 17.98 GiB (BF16), 9.06 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Qwen3 30B A3B VRAM Requirements](https://llmscale.app/models/qwen3-30b-a3b.html): Qwen3 30B A3B VRAM at 8k: 60.81 GiB (BF16), 19.89 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Qwen3 32B VRAM Requirements](https://llmscale.app/models/qwen3-32b.html): Qwen3 32B VRAM at 8k: 66.24 GiB (BF16), 23.55 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Qwen3 8B VRAM Requirements](https://llmscale.app/models/qwen3-8b.html): Qwen3 8B VRAM at 8k: 19.31 GiB (BF16), 9.81 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Qwen3 Coder 30B A3B VRAM Requirements](https://llmscale.app/models/qwen3-coder-30b-a3b.html): Qwen3 Coder 30B A3B VRAM at 8k: 60.81 GiB (BF16), 19.89 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Qwen3.5 9B VRAM Requirements](https://llmscale.app/models/qwen3.5-9b.html): Qwen3.5 9B VRAM at 8k: 22.72 GiB (BF16), 12.62 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Qwen3.6 35B A3B VRAM Requirements](https://llmscale.app/models/qwen3.6-35b-a3b.html): Qwen3.6 35B A3B VRAM at 8k: 70.56 GiB (BF16), 23.94 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Qwen3.8 27B VRAM Requirements](https://llmscale.app/models/qwen3.8-27b.html): Qwen3.8 27B VRAM at 8k: 57.06 GiB (BF16), 23.07 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
+- [Qwen3.8 Flash Next VRAM Requirements](https://llmscale.app/models/qwen3.8-flash-next.html): Qwen3.8 Flash Next VRAM at 8k: 240.5 GiB (BF16), 69.64 GiB (INT4). Memory by precision & context, matching GPUs, concurrency and fine-tuning.
 
 ## GPUs
 
@@ -90,7 +90,7 @@ Overview: https://llmscale.app/gpus/
 
 - [Which LLMs Fit on A100 80GB?](https://llmscale.app/gpus/a100-80.html): LLMs on A100 80GB (79.15 GiB usable): 36/42 models fit in INT4, 28 in BF16 — with users and max context.
 - [Which LLMs Fit on AMD MI355X?](https://llmscale.app/gpus/mi355x-288.html): LLMs on AMD MI355X (288.0 GiB usable): 39/42 models fit in INT4, 36 in BF16 — with users and max context.
-- [Which LLMs Fit on AMD RX 7900 XTX?](https://llmscale.app/gpus/rx7900xtx-24.html): LLMs on AMD RX 7900 XTX (24.00 GiB usable): 24/42 models fit in INT4, 12 in BF16 — with users and max context.
+- [Which LLMs Fit on AMD RX 7900 XTX?](https://llmscale.app/gpus/rx7900xtx-24.html): LLMs on AMD RX 7900 XTX (24.00 GiB usable): 24/42 models fit in INT4, 13 in BF16 — with users and max context.
 - [Which LLMs Fit on AMD Ryzen AI Max+ 395 (128GB)?](https://llmscale.app/gpus/amd-strixhalo-128.html): LLMs on AMD Ryzen AI Max+ 395 (128GB) (88.32 GiB usable): 35/42 models fit in INT4, 28 in BF16 — with users and max context.
 - [Which LLMs Fit on AMD Ryzen AI Max+ 395 (64GB)?](https://llmscale.app/gpus/amd-strixhalo-64.html): LLMs on AMD Ryzen AI Max+ 395 (64GB) (44.16 GiB usable): 31/42 models fit in INT4, 18 in BF16 — with users and max context.
 - [Which LLMs Fit on Apple M3 Ultra (256GB)?](https://llmscale.app/gpus/apple-m3ultra-256.html): LLMs on Apple M3 Ultra (256GB) (192.0 GiB usable): 37/42 models fit in INT4, 32 in BF16 — with users and max context.
@@ -99,19 +99,19 @@ Overview: https://llmscale.app/gpus/
 - [Which LLMs Fit on B200 180GB?](https://llmscale.app/gpus/b200-192.html): LLMs on B200 180GB (178.3 GiB usable): 37/42 models fit in INT4, 32 in BF16 — with users and max context.
 - [Which LLMs Fit on B300 (Blackwell Ultra) 270GB?](https://llmscale.app/gpus/b300-288.html): LLMs on B300 (Blackwell Ultra) 270GB (267.7 GiB usable): 38/42 models fit in INT4, 35 in BF16 — with users and max context.
 - [Which LLMs Fit on H100 SXM 80GB?](https://llmscale.app/gpus/h100-80.html): LLMs on H100 SXM 80GB (79.15 GiB usable): 35/42 models fit in INT4, 28 in BF16 — with users and max context.
-- [Which LLMs Fit on H200 141GB?](https://llmscale.app/gpus/h200-141.html): LLMs on H200 141GB (139.8 GiB usable): 36/42 models fit in INT4, 29 in BF16 — with users and max context.
+- [Which LLMs Fit on H200 141GB?](https://llmscale.app/gpus/h200-141.html): LLMs on H200 141GB (139.8 GiB usable): 36/42 models fit in INT4, 31 in BF16 — with users and max context.
 - [Which LLMs Fit on NVIDIA DGX Spark (GB10)?](https://llmscale.app/gpus/nv-dgxspark-128.html): LLMs on NVIDIA DGX Spark (GB10) (111.9 GiB usable): 36/42 models fit in INT4, 29 in BF16 — with users and max context.
-- [Which LLMs Fit on NVIDIA L4?](https://llmscale.app/gpus/l4-24.html): LLMs on NVIDIA L4 (22.00 GiB usable): 21/42 models fit in INT4, 11 in BF16 — with users and max context.
+- [Which LLMs Fit on NVIDIA L4?](https://llmscale.app/gpus/l4-24.html): LLMs on NVIDIA L4 (22.00 GiB usable): 22/42 models fit in INT4, 11 in BF16 — with users and max context.
 - [Which LLMs Fit on NVIDIA L40S?](https://llmscale.app/gpus/l40s-48.html): LLMs on NVIDIA L40S (44.36 GiB usable): 29/42 models fit in INT4, 18 in BF16 — with users and max context.
-- [Which LLMs Fit on RTX 3060?](https://llmscale.app/gpus/rtx3060-12.html): LLMs on RTX 3060 (12.00 GiB usable): 11/42 models fit in INT4, 5 in BF16 — with users and max context.
-- [Which LLMs Fit on RTX 3090 / Ti?](https://llmscale.app/gpus/rtx3090-24.html): LLMs on RTX 3090 / Ti (23.60 GiB usable): 24/42 models fit in INT4, 12 in BF16 — with users and max context.
+- [Which LLMs Fit on RTX 3060?](https://llmscale.app/gpus/rtx3060-12.html): LLMs on RTX 3060 (12.00 GiB usable): 12/42 models fit in INT4, 5 in BF16 — with users and max context.
+- [Which LLMs Fit on RTX 3090 / Ti?](https://llmscale.app/gpus/rtx3090-24.html): LLMs on RTX 3090 / Ti (23.60 GiB usable): 25/42 models fit in INT4, 13 in BF16 — with users and max context.
 - [Which LLMs Fit on RTX 4060 Ti 16GB?](https://llmscale.app/gpus/rtx4060ti-16.html): LLMs on RTX 4060 Ti 16GB (16.00 GiB usable): 17/42 models fit in INT4, 6 in BF16 — with users and max context.
-- [Which LLMs Fit on RTX 4090?](https://llmscale.app/gpus/rtx4090-24.html): LLMs on RTX 4090 (23.65 GiB usable): 24/42 models fit in INT4, 12 in BF16 — with users and max context.
+- [Which LLMs Fit on RTX 4090?](https://llmscale.app/gpus/rtx4090-24.html): LLMs on RTX 4090 (23.65 GiB usable): 25/42 models fit in INT4, 13 in BF16 — with users and max context.
 - [Which LLMs Fit on RTX 5090?](https://llmscale.app/gpus/rtx5090-32.html): LLMs on RTX 5090 (31.38 GiB usable): 29/42 models fit in INT4, 16 in BF16 — with users and max context.
 - [Which LLMs Fit on RTX 6000 Ada?](https://llmscale.app/gpus/rtx6000ada-48.html): LLMs on RTX 6000 Ada (47.49 GiB usable): 31/42 models fit in INT4, 18 in BF16 — with users and max context.
 - [Which LLMs Fit on RTX A6000?](https://llmscale.app/gpus/a6000-48.html): LLMs on RTX A6000 (47.53 GiB usable): 31/42 models fit in INT4, 18 in BF16 — with users and max context.
-- [Which LLMs Fit on RTX PRO 5000 Blackwell (72GB)?](https://llmscale.app/gpus/rtxpro5000-72.html): LLMs on RTX PRO 5000 Blackwell (72GB) (72.00 GiB usable): 35/42 models fit in INT4, 26 in BF16 — with users and max context.
-- [Which LLMs Fit on RTX PRO 6000 Blackwell?](https://llmscale.app/gpus/rtxpro6000-96.html): LLMs on RTX PRO 6000 Blackwell (94.97 GiB usable): 36/42 models fit in INT4, 29 in BF16 — with users and max context.
+- [Which LLMs Fit on RTX PRO 5000 Blackwell (72GB)?](https://llmscale.app/gpus/rtxpro5000-72.html): LLMs on RTX PRO 5000 Blackwell (72GB) (72.00 GiB usable): 33/42 models fit in INT4, 26 in BF16 — with users and max context.
+- [Which LLMs Fit on RTX PRO 6000 Blackwell?](https://llmscale.app/gpus/rtxpro6000-96.html): LLMs on RTX PRO 6000 Blackwell (94.97 GiB usable): 36/42 models fit in INT4, 28 in BF16 — with users and max context.
 
 ## Feed
 
@@ -147,72 +147,72 @@ Overview: https://llmscale.app/feed/ Also in Turkish under https://llmscale.app/
 
 | Model | Hugging Face ID | Params | Active | Architecture | BF16 | FP8 | INT4 | Max Context | Smallest Single GPU (INT4) |
 |---|---|---:|---:|---|---:|---:|---:|---:|---|
-| [DeepSeek V4 Flash](https://llmscale.app/models/deepseek-v4-flash.html) | `deepseek-ai/DeepSeek-V4-Flash` | 290.94B | 13.82B | MoE, CompressedAttn | 534.6 GiB | 270.8 GiB | 147.1 GiB | 1024k | B200 180GB |
-| [DeepSeek V3](https://llmscale.app/models/deepseek-v3.html) | `deepseek-ai/DeepSeek-V3` | 684.53B | 37.00B | MoE, MLA | 1260.7 GiB | 635.1 GiB | 341.9 GiB | 160k | Apple M3 Ultra (512GB) |
-| [DeepSeek V4.1 Flash](https://llmscale.app/models/deepseek-v4.1-flash.html) | `deepseek-ai/DeepSeek-V4.1-Flash` | 763.21B | 17.35B | MoE, CompressedAttn, HostLookup | 1033.2 GiB | 520.0 GiB | 279.4 GiB | 1024k | AMD MI355X |
-| [Gemma 3 1B IT](https://llmscale.app/models/gemma-3-1b.html) | `google/gemma-3-1b-it` | 999.9M | — | SlidingWindow | 4.77 GiB | 4.12 GiB | 3.82 GiB | 32k | RTX 3060 |
-| [Gemma 3 4B IT](https://llmscale.app/models/gemma-3-4b.html) | `google/gemma-3-4b-it` | 4.30B | — | SlidingWindow | 12.08 GiB | 8.70 GiB | 7.11 GiB | 128k | RTX 3060 |
-| [Gemma 2 9B IT](https://llmscale.app/models/gemma-2-9b.html) | `google/gemma-2-9b-it` | 9.24B | — | SlidingWindow | 24.27 GiB | 16.52 GiB | 12.88 GiB | 8k | NVIDIA T4 |
-| [Gemma 4 12B IT](https://llmscale.app/models/gemma-4-12b.html) | `google/gemma-4-12B-it` | 11.96B | — | SlidingWindow | 28.77 GiB | 18.57 GiB | 13.78 GiB | 256k | NVIDIA T4 |
-| [Gemma 3 12B IT](https://llmscale.app/models/gemma-3-12b.html) | `google/gemma-3-12b-it` | 12.19B | — | SlidingWindow | 28.36 GiB | 17.95 GiB | 13.07 GiB | 128k | NVIDIA T4 |
-| [Gemma 4 26B A4B IT](https://llmscale.app/models/gemma-4-26b-a4b.html) | `google/gemma-4-26B-A4B-it` | 25.81B | 4.40B | MoE, SlidingWindow | 52.25 GiB | 28.91 GiB | 17.96 GiB | 256k | Apple M4 |
-| [Gemma 2 27B IT](https://llmscale.app/models/gemma-2-27b.html) | `google/gemma-2-27b-it` | 27.20B | — | SlidingWindow | 58.94 GiB | 34.71 GiB | 23.35 GiB | 8k | Apple M4 |
-| [Gemma 3 27B IT](https://llmscale.app/models/gemma-3-27b.html) | `google/gemma-3-27b-it` | 27.43B | — | SlidingWindow | 58.05 GiB | 33.82 GiB | 22.46 GiB | 128k | Apple M4 |
-| [Gemma 4 31B IT](https://llmscale.app/models/gemma-4-31b.html) | `google/gemma-4-31B-it` | 31.27B | — | SlidingWindow | 66.38 GiB | 38.57 GiB | 25.53 GiB | 256k | RTX 5090 |
-| [GLM-5.3](https://llmscale.app/models/glm-5.3.html) | `zai-org/GLM-5.3` | 753.33B | 41.69B | MoE, MLA, SparseAttn | 1391.9 GiB | 701.3 GiB | 377.0 GiB | 1024k | Apple M3 Ultra (512GB) |
-| [Kimi K3](https://llmscale.app/models/kimi-k3.html) | `moonshotai/Kimi-K3` | 2.78T | 100.22B | MoE, MLA, HybridState | 5187.6 GiB | 2600.7 GiB | 1463.3 GiB | 1024k | Multi-GPU |
-| [Llama 3.2 1B Instruct](https://llmscale.app/models/llama-3.2-1b.html) | `meta-llama/Llama-3.2-1B-Instruct` | 1.24B | — | GQA | 5.13 GiB | 4.22 GiB | 3.79 GiB | 128k | RTX 3060 |
-| [Llama 3.2 3B Instruct](https://llmscale.app/models/llama-3.2-3b.html) | `meta-llama/Llama-3.2-3B-Instruct` | 3.21B | — | GQA | 9.78 GiB | 7.15 GiB | 5.92 GiB | 128k | RTX 3060 |
-| [Llama 3.1 8B Instruct](https://llmscale.app/models/llama-3.1-8b.html) | `meta-llama/Llama-3.1-8B-Instruct` | 8.03B | — | GQA | 19.21 GiB | 12.71 GiB | 9.66 GiB | 128k | RTX 3060 |
-| [Llama 3.3 70B Instruct](https://llmscale.app/models/llama-3.3-70b.html) | `meta-llama/Llama-3.3-70B-Instruct` | 70.55B | — | GQA | 139.6 GiB | 75.86 GiB | 45.98 GiB | 128k | AMD Ryzen AI Max+ 395 (64GB) |
-| [Llama 3.1 70B Instruct](https://llmscale.app/models/llama-3.1-70b.html) | `meta-llama/Llama-3.1-70B-Instruct` | 70.55B | — | GQA | 139.6 GiB | 75.86 GiB | 45.98 GiB | 128k | AMD Ryzen AI Max+ 395 (64GB) |
-| [Llama 4 Scout 17B-16E Instruct](https://llmscale.app/models/llama-4-scout.html) | `meta-llama/Llama-4-Scout-17B-16E-Instruct` | 108.64B | 17.00B | MoE | 206.9 GiB | 107.7 GiB | 61.14 GiB | 10240k | AMD MI210 |
-| [Llama 3.1 405B Instruct](https://llmscale.app/models/llama-3.1-405b.html) | `meta-llama/Llama-3.1-405B-Instruct` | 405.85B | — | GQA | 771.7 GiB | 397.6 GiB | 222.3 GiB | 128k | AMD MI325X |
-| [Mistral 7B Instruct v0.3](https://llmscale.app/models/mistral-7b-v0.3.html) | `mistralai/Mistral-7B-Instruct-v0.3` | 7.25B | — | GQA | 16.93 GiB | 10.43 GiB | 7.38 GiB | 32k | RTX 3060 |
-| [Mistral Nemo 12B Instruct](https://llmscale.app/models/mistral-nemo-12b.html) | `mistralai/Mistral-Nemo-Instruct-2407` | 12.25B | — | GQA | 27.73 GiB | 17.57 GiB | 12.81 GiB | 128k | NVIDIA T4 |
-| [Mixtral 8x7B Instruct](https://llmscale.app/models/mixtral-8x7b.html) | `mistralai/Mixtral-8x7B-Instruct-v0.1` | 46.70B | 12.90B | MoE | 90.96 GiB | 47.71 GiB | 27.44 GiB | 32k | RTX 5090 |
-| [Mixtral 8x22B Instruct](https://llmscale.app/models/mixtral-8x22b.html) | `mistralai/Mixtral-8x22B-Instruct-v0.1` | 140.60B | 39.00B | MoE | 267.1 GiB | 136.6 GiB | 75.37 GiB | 64k | A100 80GB |
-| [gpt-oss 20B](https://llmscale.app/models/gpt-oss-20b.html) | `openai/gpt-oss-20b` | 20.91B | 3.60B | MoE, SlidingWindow | 42.72 GiB | 24.32 GiB | 16.58 GiB | 128k | Apple M4 |
-| [gpt-oss 120B](https://llmscale.app/models/gpt-oss-120b.html) | `openai/gpt-oss-120b` | 116.83B | 5.10B | MoE, SlidingWindow | 221.6 GiB | 113.9 GiB | 64.74 GiB | 128k | RTX PRO 5000 Blackwell (72GB) |
-| [Phi-3 mini 4k](https://llmscale.app/models/phi-3-mini.html) | `microsoft/Phi-3-mini-4k-instruct` | 3.82B | — | MHA | 10.92 GiB | 7.54 GiB | 5.96 GiB | 4k | RTX 3060 |
-| [Qwen2.5 0.5B Instruct](https://llmscale.app/models/qwen2.5-0.5b.html) | `Qwen/Qwen2.5-0.5B-Instruct` | 494.0M | — | GQA | 3.35 GiB | 3.02 GiB | 2.86 GiB | 32k | RTX 3060 |
-| [Qwen2.5 Coder 7B](https://llmscale.app/models/qwen2.5-coder-7b.html) | `Qwen/Qwen2.5-Coder-7B-Instruct` | 7.62B | — | GQA | 17.87 GiB | 11.80 GiB | 8.95 GiB | 32k | RTX 3060 |
-| [Qwen2.5 7B Instruct](https://llmscale.app/models/qwen2.5-7b.html) | `Qwen/Qwen2.5-7B-Instruct` | 7.62B | — | GQA | 17.87 GiB | 11.80 GiB | 8.95 GiB | 32k | RTX 3060 |
-| [Qwen3 8B](https://llmscale.app/models/qwen3-8b.html) | `Qwen/Qwen3-8B` | 8.19B | — | GQA | 19.87 GiB | 13.40 GiB | 10.37 GiB | 40k | RTX 3060 |
-| [Qwen3.5 9B](https://llmscale.app/models/qwen3.5-9b.html) | `Qwen/Qwen3.5-9B` | 9.65B | 9.42B | HybridState | 22.64 GiB | 15.76 GiB | 12.53 GiB | 256k | NVIDIA T4 |
-| [Qwen2.5 14B Instruct](https://llmscale.app/models/qwen2.5-14b.html) | `Qwen/Qwen2.5-14B-Instruct` | 14.77B | — | GQA | 33.06 GiB | 20.76 GiB | 14.99 GiB | 32k | RTX 4060 Ti 16GB |
-| [Qwen3.8 27B](https://llmscale.app/models/qwen3.8-27b.html) | `Qwen/Qwen3.8-27B` | 27.78B | 27.39B | HybridState | 57.17 GiB | 34.02 GiB | 23.18 GiB | 256k | Apple M4 |
-| [Qwen3 30B A3B](https://llmscale.app/models/qwen3-30b-a3b.html) | `Qwen/Qwen3-30B-A3B` | 30.53B | 3.30B | MoE | 60.57 GiB | 32.71 GiB | 19.65 GiB | 40k | Apple M4 |
-| [Qwen3 Coder 30B A3B](https://llmscale.app/models/qwen3-coder-30b-a3b.html) | `Qwen/Qwen3-Coder-30B-A3B-Instruct` | 30.53B | 3.30B | MoE | 60.57 GiB | 32.71 GiB | 19.65 GiB | 256k | Apple M4 |
-| [Qwen2.5 32B Instruct](https://llmscale.app/models/qwen2.5-32b.html) | `Qwen/Qwen2.5-32B-Instruct` | 32.76B | — | GQA | 67.23 GiB | 38.17 GiB | 24.55 GiB | 32k | RTX 5090 |
-| [Qwen3 32B](https://llmscale.app/models/qwen3-32b.html) | `Qwen/Qwen3-32B` | 32.76B | — | GQA | 67.23 GiB | 38.17 GiB | 24.54 GiB | 40k | RTX 5090 |
-| [Qwen3.6 35B A3B](https://llmscale.app/models/qwen3.6-35b-a3b.html) | `Qwen/Qwen3.6-35B-A3B` | 35.95B | 3.89B | MoE, HybridState | 70.38 GiB | 38.63 GiB | 23.76 GiB | 256k | RTX A5000 |
-| [Qwen2.5 72B Instruct](https://llmscale.app/models/qwen2.5-72b.html) | `Qwen/Qwen2.5-72B-Instruct` | 72.70B | — | GQA | 144.3 GiB | 78.88 GiB | 48.23 GiB | 32k | Apple M4 Max (64GB) |
-| [Qwen3.8 Flash Next](https://llmscale.app/models/qwen3.8-flash-next.html) | `Qwen/Qwen3.8-Flash-Next` | 180.00B | 7.76B | MoE, HybridState, HostLookup | 240.4 GiB | 124.1 GiB | 69.56 GiB | 256k | RTX PRO 5000 Blackwell (72GB) |
+| [DeepSeek V4 Flash](https://llmscale.app/models/deepseek-v4-flash.html) | `deepseek-ai/DeepSeek-V4-Flash` | 290.94B | 13.82B | MoE, CompressedAttn | 534.2 GiB | 270.3 GiB | 146.6 GiB | 1024k | B200 180GB |
+| [DeepSeek V3](https://llmscale.app/models/deepseek-v3.html) | `deepseek-ai/DeepSeek-V3` | 684.53B | 37.00B | MoE, MLA | 1258.6 GiB | 633.0 GiB | 339.8 GiB | 160k | Apple M3 Ultra (512GB) |
+| [DeepSeek V4.1 Flash](https://llmscale.app/models/deepseek-v4.1-flash.html) | `deepseek-ai/DeepSeek-V4.1-Flash` | 763.21B | 17.35B | MoE, CompressedAttn, HostLookup | 1032.3 GiB | 519.1 GiB | 278.5 GiB | 1024k | AMD MI355X |
+| [Gemma 3 1B IT](https://llmscale.app/models/gemma-3-1b.html) | `google/gemma-3-1b-it` | 999.9M | — | SlidingWindow | 5.31 GiB | 4.66 GiB | 4.35 GiB | 32k | RTX 3060 |
+| [Gemma 3 4B IT](https://llmscale.app/models/gemma-3-4b.html) | `google/gemma-3-4b-it` | 4.30B | — | SlidingWindow | 12.18 GiB | 8.80 GiB | 7.22 GiB | 128k | RTX 3060 |
+| [Gemma 2 9B IT](https://llmscale.app/models/gemma-2-9b.html) | `google/gemma-2-9b-it` | 9.24B | — | SlidingWindow | 23.28 GiB | 15.53 GiB | 11.90 GiB | 8k | RTX 3060 |
+| [Gemma 4 12B IT](https://llmscale.app/models/gemma-4-12b.html) | `google/gemma-4-12B-it` | 11.96B | — | SlidingWindow | 27.51 GiB | 17.31 GiB | 12.53 GiB | 256k | NVIDIA T4 |
+| [Gemma 3 12B IT](https://llmscale.app/models/gemma-3-12b.html) | `google/gemma-3-12b-it` | 12.19B | — | SlidingWindow | 28.35 GiB | 17.93 GiB | 13.05 GiB | 128k | NVIDIA T4 |
+| [Gemma 4 26B A4B IT](https://llmscale.app/models/gemma-4-26b-a4b.html) | `google/gemma-4-26B-A4B-it` | 25.81B | 4.40B | MoE, SlidingWindow | 52.71 GiB | 29.36 GiB | 18.42 GiB | 256k | Apple M4 |
+| [Gemma 2 27B IT](https://llmscale.app/models/gemma-2-27b.html) | `google/gemma-2-27b-it` | 27.20B | — | SlidingWindow | 57.03 GiB | 32.80 GiB | 21.44 GiB | 8k | Apple M4 |
+| [Gemma 3 27B IT](https://llmscale.app/models/gemma-3-27b.html) | `google/gemma-3-27b-it` | 27.43B | — | SlidingWindow | 57.80 GiB | 33.56 GiB | 22.20 GiB | 128k | Apple M4 |
+| [Gemma 4 31B IT](https://llmscale.app/models/gemma-4-31b.html) | `google/gemma-4-31B-it` | 31.27B | — | SlidingWindow | 66.48 GiB | 38.66 GiB | 25.63 GiB | 256k | RTX 5090 |
+| [GLM-5.3](https://llmscale.app/models/glm-5.3.html) | `zai-org/GLM-5.3` | 753.33B | 41.69B | MoE, MLA, SparseAttn | 1389.9 GiB | 699.3 GiB | 375.1 GiB | 1024k | Apple M3 Ultra (512GB) |
+| [Kimi K3](https://llmscale.app/models/kimi-k3.html) | `moonshotai/Kimi-K3` | 2.78T | 100.22B | MoE, MLA, HybridState | 5184.8 GiB | 2598.0 GiB | 1460.5 GiB | 1024k | Multi-GPU |
+| [Llama 3.2 1B Instruct](https://llmscale.app/models/llama-3.2-1b.html) | `meta-llama/Llama-3.2-1B-Instruct` | 1.24B | — | GQA | 5.24 GiB | 4.34 GiB | 3.91 GiB | 128k | RTX 3060 |
+| [Llama 3.2 3B Instruct](https://llmscale.app/models/llama-3.2-3b.html) | `meta-llama/Llama-3.2-3B-Instruct` | 3.21B | — | GQA | 9.92 GiB | 7.29 GiB | 6.06 GiB | 128k | RTX 3060 |
+| [Llama 3.1 8B Instruct](https://llmscale.app/models/llama-3.1-8b.html) | `meta-llama/Llama-3.1-8B-Instruct` | 8.03B | — | GQA | 19.30 GiB | 12.80 GiB | 9.75 GiB | 128k | RTX 3060 |
+| [Llama 3.3 70B Instruct](https://llmscale.app/models/llama-3.3-70b.html) | `meta-llama/Llama-3.3-70B-Instruct` | 70.55B | — | GQA | 139.3 GiB | 75.50 GiB | 45.62 GiB | 128k | AMD Ryzen AI Max+ 395 (64GB) |
+| [Llama 3.1 70B Instruct](https://llmscale.app/models/llama-3.1-70b.html) | `meta-llama/Llama-3.1-70B-Instruct` | 70.55B | — | GQA | 139.3 GiB | 75.51 GiB | 45.62 GiB | 128k | AMD Ryzen AI Max+ 395 (64GB) |
+| [Llama 4 Scout 17B-16E Instruct](https://llmscale.app/models/llama-4-scout.html) | `meta-llama/Llama-4-Scout-17B-16E-Instruct` | 108.64B | 17.00B | MoE | 207.2 GiB | 108.0 GiB | 61.46 GiB | 10240k | AMD MI210 |
+| [Llama 3.1 405B Instruct](https://llmscale.app/models/llama-3.1-405b.html) | `meta-llama/Llama-3.1-405B-Instruct` | 405.85B | — | GQA | 769.1 GiB | 395.1 GiB | 219.7 GiB | 128k | AMD MI325X |
+| [Mistral 7B Instruct v0.3](https://llmscale.app/models/mistral-7b-v0.3.html) | `mistralai/Mistral-7B-Instruct-v0.3` | 7.25B | — | GQA | 16.99 GiB | 10.49 GiB | 7.44 GiB | 32k | RTX 3060 |
+| [Mistral Nemo 12B Instruct](https://llmscale.app/models/mistral-nemo-12b.html) | `mistralai/Mistral-Nemo-Instruct-2407` | 12.25B | — | GQA | 26.95 GiB | 16.79 GiB | 12.03 GiB | 128k | NVIDIA T4 |
+| [Mixtral 8x7B Instruct](https://llmscale.app/models/mixtral-8x7b.html) | `mistralai/Mixtral-8x7B-Instruct-v0.1` | 46.70B | 12.90B | MoE | 91.05 GiB | 47.80 GiB | 27.53 GiB | 32k | RTX 5090 |
+| [Mixtral 8x22B Instruct](https://llmscale.app/models/mixtral-8x22b.html) | `mistralai/Mixtral-8x22B-Instruct-v0.1` | 140.60B | 39.00B | MoE | 267.1 GiB | 136.5 GiB | 75.30 GiB | 64k | A100 80GB |
+| [gpt-oss 20B](https://llmscale.app/models/gpt-oss-20b.html) | `openai/gpt-oss-20b` | 20.91B | 3.60B | MoE, SlidingWindow | 42.44 GiB | 24.04 GiB | 16.30 GiB | 128k | Apple M4 |
+| [gpt-oss 120B](https://llmscale.app/models/gpt-oss-120b.html) | `openai/gpt-oss-120b` | 116.83B | 5.10B | MoE, SlidingWindow | 221.4 GiB | 113.6 GiB | 64.51 GiB | 128k | A100 80GB |
+| [Phi-3 mini 4k](https://llmscale.app/models/phi-3-mini.html) | `microsoft/Phi-3-mini-4k-instruct` | 3.82B | — | MHA | 11.07 GiB | 7.70 GiB | 6.11 GiB | 4k | RTX 3060 |
+| [Qwen2.5 0.5B Instruct](https://llmscale.app/models/qwen2.5-0.5b.html) | `Qwen/Qwen2.5-0.5B-Instruct` | 494.0M | — | GQA | 3.83 GiB | 3.49 GiB | 3.34 GiB | 32k | RTX 3060 |
+| [Qwen2.5 Coder 7B](https://llmscale.app/models/qwen2.5-coder-7b.html) | `Qwen/Qwen2.5-Coder-7B-Instruct` | 7.62B | — | GQA | 17.98 GiB | 11.91 GiB | 9.06 GiB | 32k | RTX 3060 |
+| [Qwen2.5 7B Instruct](https://llmscale.app/models/qwen2.5-7b.html) | `Qwen/Qwen2.5-7B-Instruct` | 7.62B | — | GQA | 17.98 GiB | 11.91 GiB | 9.06 GiB | 32k | RTX 3060 |
+| [Qwen3 8B](https://llmscale.app/models/qwen3-8b.html) | `Qwen/Qwen3-8B` | 8.19B | — | GQA | 19.31 GiB | 12.84 GiB | 9.81 GiB | 40k | RTX 3060 |
+| [Qwen3.5 9B](https://llmscale.app/models/qwen3.5-9b.html) | `Qwen/Qwen3.5-9B` | 9.65B | 9.42B | HybridState | 22.72 GiB | 15.84 GiB | 12.62 GiB | 256k | NVIDIA T4 |
+| [Qwen2.5 14B Instruct](https://llmscale.app/models/qwen2.5-14b.html) | `Qwen/Qwen2.5-14B-Instruct` | 14.77B | — | GQA | 33.17 GiB | 20.86 GiB | 15.10 GiB | 32k | RTX 4060 Ti 16GB |
+| [Qwen3.8 27B](https://llmscale.app/models/qwen3.8-27b.html) | `Qwen/Qwen3.8-27B` | 27.78B | 27.39B | HybridState | 57.06 GiB | 33.92 GiB | 23.07 GiB | 256k | Apple M4 |
+| [Qwen3 30B A3B](https://llmscale.app/models/qwen3-30b-a3b.html) | `Qwen/Qwen3-30B-A3B` | 30.53B | 3.30B | MoE | 60.81 GiB | 32.95 GiB | 19.89 GiB | 40k | Apple M4 |
+| [Qwen3 Coder 30B A3B](https://llmscale.app/models/qwen3-coder-30b-a3b.html) | `Qwen/Qwen3-Coder-30B-A3B-Instruct` | 30.53B | 3.30B | MoE | 60.81 GiB | 32.95 GiB | 19.89 GiB | 256k | Apple M4 |
+| [Qwen2.5 32B Instruct](https://llmscale.app/models/qwen2.5-32b.html) | `Qwen/Qwen2.5-32B-Instruct` | 32.76B | — | GQA | 67.34 GiB | 38.28 GiB | 24.66 GiB | 32k | RTX 5090 |
+| [Qwen3 32B](https://llmscale.app/models/qwen3-32b.html) | `Qwen/Qwen3-32B` | 32.76B | — | GQA | 66.24 GiB | 37.17 GiB | 23.55 GiB | 40k | RTX 3090 / Ti |
+| [Qwen3.6 35B A3B](https://llmscale.app/models/qwen3.6-35b-a3b.html) | `Qwen/Qwen3.6-35B-A3B` | 35.95B | 3.89B | MoE, HybridState | 70.56 GiB | 38.82 GiB | 23.94 GiB | 256k | RTX A5000 |
+| [Qwen2.5 72B Instruct](https://llmscale.app/models/qwen2.5-72b.html) | `Qwen/Qwen2.5-72B-Instruct` | 72.70B | — | GQA | 143.9 GiB | 78.53 GiB | 47.88 GiB | 32k | Apple M4 Max (64GB) |
+| [Qwen3.8 Flash Next](https://llmscale.app/models/qwen3.8-flash-next.html) | `Qwen/Qwen3.8-Flash-Next` | 180.00B | 7.76B | MoE, HybridState, HostLookup | 240.5 GiB | 124.2 GiB | 69.64 GiB | 256k | A100 80GB |
 
 ## Pre-computed Featured GPU Table (models fitting out of 42 bundled models at 8k context)
 
 | GPU | Tier | Memory | vLLM budget | Bandwidth | Fits BF16 | Fits FP8 | Fits INT4 |
 |---|---|---:|---:|---:|---:|---:|---:|
-| [RTX 3060](https://llmscale.app/gpus/rtx3060-12.html) | consumer | 12.00 GiB | 12.00 GiB | 360 GB/s | 5 | 9 | 11 |
-| [RTX 4060 Ti 16GB](https://llmscale.app/gpus/rtx4060ti-16.html) | consumer | 16.00 GiB | 16.00 GiB | 288 GB/s | 6 | 12 | 17 |
-| [NVIDIA L4](https://llmscale.app/gpus/l4-24.html) | workstation | 24.00 GiB | 22.00 GiB | 300 GB/s | 11 | 17 | 21 |
-| [RTX 3090 / Ti](https://llmscale.app/gpus/rtx3090-24.html) | consumer | 24.00 GiB | 23.60 GiB | 936 GB/s | 12 | 17 | 24 |
-| [RTX 4090](https://llmscale.app/gpus/rtx4090-24.html) | consumer | 24.00 GiB | 23.65 GiB | 1008 GB/s | 12 | 17 | 24 |
-| [AMD RX 7900 XTX](https://llmscale.app/gpus/rx7900xtx-24.html) | consumer | 24.00 GiB | 24.00 GiB | 960 GB/s | 12 | 17 | 24 |
+| [RTX 3060](https://llmscale.app/gpus/rtx3060-12.html) | consumer | 12.00 GiB | 12.00 GiB | 360 GB/s | 5 | 9 | 12 |
+| [RTX 4060 Ti 16GB](https://llmscale.app/gpus/rtx4060ti-16.html) | consumer | 16.00 GiB | 16.00 GiB | 288 GB/s | 6 | 13 | 17 |
+| [NVIDIA L4](https://llmscale.app/gpus/l4-24.html) | workstation | 24.00 GiB | 22.00 GiB | 300 GB/s | 11 | 17 | 22 |
+| [RTX 3090 / Ti](https://llmscale.app/gpus/rtx3090-24.html) | consumer | 24.00 GiB | 23.60 GiB | 936 GB/s | 13 | 17 | 25 |
+| [RTX 4090](https://llmscale.app/gpus/rtx4090-24.html) | consumer | 24.00 GiB | 23.65 GiB | 1008 GB/s | 13 | 17 | 25 |
+| [AMD RX 7900 XTX](https://llmscale.app/gpus/rx7900xtx-24.html) | consumer | 24.00 GiB | 24.00 GiB | 960 GB/s | 13 | 17 | 24 |
 | [RTX 5090](https://llmscale.app/gpus/rtx5090-32.html) | consumer | 32.00 GiB | 31.38 GiB | 1792 GB/s | 16 | 19 | 29 |
 | [AMD Ryzen AI Max+ 395 (64GB)](https://llmscale.app/gpus/amd-strixhalo-64.html) | apu | 64.00 GiB | 44.16 GiB | 256 GB/s | 18 | 28 | 31 |
 | [NVIDIA L40S](https://llmscale.app/gpus/l40s-48.html) | workstation | 48.00 GiB | 44.36 GiB | 864 GB/s | 18 | 28 | 29 |
 | [RTX 6000 Ada](https://llmscale.app/gpus/rtx6000ada-48.html) | workstation | 48.00 GiB | 47.49 GiB | 960 GB/s | 18 | 28 | 31 |
 | [RTX A6000](https://llmscale.app/gpus/a6000-48.html) | workstation | 48.00 GiB | 47.53 GiB | 768 GB/s | 18 | 28 | 31 |
-| [RTX PRO 5000 Blackwell (72GB)](https://llmscale.app/gpus/rtxpro5000-72.html) | workstation | 72.00 GiB | 72.00 GiB | 1344 GB/s | 26 | 29 | 35 |
+| [RTX PRO 5000 Blackwell (72GB)](https://llmscale.app/gpus/rtxpro5000-72.html) | workstation | 72.00 GiB | 72.00 GiB | 1344 GB/s | 26 | 29 | 33 |
 | [A100 80GB](https://llmscale.app/gpus/a100-80.html) | datacenter | 80.00 GiB | 79.15 GiB | 2039 GB/s | 28 | 32 | 36 |
-| [H100 SXM 80GB](https://llmscale.app/gpus/h100-80.html) | datacenter | 80.00 GiB | 79.15 GiB | 3350 GB/s | 28 | 31 | 35 |
+| [H100 SXM 80GB](https://llmscale.app/gpus/h100-80.html) | datacenter | 80.00 GiB | 79.15 GiB | 3350 GB/s | 28 | 32 | 35 |
 | [AMD Ryzen AI Max+ 395 (128GB)](https://llmscale.app/gpus/amd-strixhalo-128.html) | apu | 128.0 GiB | 88.32 GiB | 256 GB/s | 28 | 32 | 35 |
-| [RTX PRO 6000 Blackwell](https://llmscale.app/gpus/rtxpro6000-96.html) | datacenter | 96.00 GiB | 94.97 GiB | 1792 GB/s | 29 | 32 | 36 |
+| [RTX PRO 6000 Blackwell](https://llmscale.app/gpus/rtxpro6000-96.html) | datacenter | 96.00 GiB | 94.97 GiB | 1792 GB/s | 28 | 32 | 36 |
 | [Apple M4 Max (128GB)](https://llmscale.app/gpus/apple-m4max-128.html) | apple | 128.0 GiB | 96.00 GiB | 546 GB/s | 29 | 32 | 36 |
 | [NVIDIA DGX Spark (GB10)](https://llmscale.app/gpus/nv-dgxspark-128.html) | apu | 128.0 GiB | 111.9 GiB | 273 GB/s | 29 | 33 | 36 |
-| [H200 141GB](https://llmscale.app/gpus/h200-141.html) | datacenter | 141.0 GiB | 139.8 GiB | 4800 GB/s | 29 | 35 | 36 |
+| [H200 141GB](https://llmscale.app/gpus/h200-141.html) | datacenter | 141.0 GiB | 139.8 GiB | 4800 GB/s | 31 | 35 | 36 |
 | [B200 180GB](https://llmscale.app/gpus/b200-192.html) | datacenter | 180.0 GiB | 178.3 GiB | 7700 GB/s | 32 | 36 | 37 |
 | [Apple M3 Ultra (256GB)](https://llmscale.app/gpus/apple-m3ultra-256.html) | apple | 256.0 GiB | 192.0 GiB | 819 GB/s | 32 | 36 | 37 |
 | [B300 (Blackwell Ultra) 270GB](https://llmscale.app/gpus/b300-288.html) | datacenter | 270.0 GiB | 267.7 GiB | 7700 GB/s | 35 | 36 | 38 |

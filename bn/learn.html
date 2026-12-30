@@ -68,7 +68,7 @@
       name="twitter:description"
       content="বাস্তব মডেল ও GPU সংখ্যা দিয়ে জানুন LLM কীভাবে চলে: এম্বেডিং, GQA/MLA KV ক্যাশ, MoE রাউটিং, প্রিফিল বনাম ডিকোড, স্যাম্পলিং ও কোয়ান্টাইজেশন।"
     />
-    <script type="module" crossorigin src="/assets/main-5E21YcpN.js"></script>
+    <script type="module" crossorigin src="/assets/main-CWMY9-Q8.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/main-DqhHATpK.css">
     <!-- prerender: language alternates and structured data -->
     <link rel="alternate" hreflang="en" href="https://llmscale.app/learn.html" />
@@ -90,7 +90,7 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="LLMScale: আপনার LLM-এর আসলে কতটা VRAM দরকার? ওয়েট, KV ক্যাশ ও কনটেক্সট, আপনার GPU-এর বিপরীতে হিসাব করা।">
     <meta name="twitter:image:alt" content="LLMScale: আপনার LLM-এর আসলে কতটা VRAM দরকার? ওয়েট, KV ক্যাশ ও কনটেক্সট, আপনার GPU-এর বিপরীতে হিসাব করা।">
-    <link rel="modulepreload" crossorigin href="/assets/dict-bn-CsLDn3am.js" />
+    <link rel="modulepreload" crossorigin href="/assets/dict-bn-DhOmvzrb.js" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"LLMScale","item":"https://llmscale.app/bn/"},{"@type":"ListItem","position":2,"name":"ইন্টারঅ্যাকটিভ LLM ইনফারেন্স ল্যাব","item":"https://llmscale.app/bn/learn.html"}]}</script>
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"LLMScale ইন্টারঅ্যাকটিভ LLM ইনফারেন্স ল্যাব","url":"https://llmscale.app/bn/learn.html","description":"বাস্তব মডেল ও GPU ডেটাসহ ইন্টারঅ্যাকটিভ LLM ইনফারেন্স ল্যাব: এম্বেডিং, GQA/MLA KV ক্যাশ, MoE, প্রিফিল বনাম ডিকোড ও কোয়ান্টাইজেশন।","applicationCategory":"DeveloperApplication","operatingSystem":"Any — runs entirely in the browser","browserRequirements":"Requires JavaScript","inLanguage":"bn","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"LLMScale","url":"https://llmscale.app/"},"sameAs":["https://github.com/tahircengiz/LLMScale","https://huggingface.co/spaces/tacengiz/LLMScale-VRAM-Calculator"],"author":{"@type":"Person","name":"Tahir Ali Cengiz","url":"https://github.com/tahircengiz","sameAs":["https://github.com/tahircengiz","https://tr.linkedin.com/in/tahircengiz"]},"dateModified":"2026-12-28T22:24:29+03:00"}</script>
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"bn","mainEntity":[{"@type":"Question","name":"কম এক্সপার্ট সক্রিয় হলে MoE মডেলের সব এক্সপার্টের জন্য VRAM লাগে কেন?","acceptedAnswer":{"@type":"Answer","text":"প্রতি টোকেন ও প্রতি লেয়ারে রাউটিং বদলায়, তাই সার্ভিং ইঞ্জিন সব এক্সপার্ট GPU মেমরিতে রাখে। সক্রিয় প্যারামিটার এক অনুরোধের ডিকোড রিড নির্ধারণ করে, আর ব্যাচ বাড়লে প্রায় সব এক্সপার্টই ব্যবহৃত হয়।"}},{"@type":"Question","name":"ইউনিফায়েড-মেমরি মেশিনে ডিকোড প্রিফিলের চেয়ে এত ধীর কেন?","acceptedAnswer":{"@type":"Answer","text":"ডিকোড প্রতিটি নতুন টোকেনের জন্য সক্রিয় ওজন ও KV ক্যাশ পুনরায় পড়ে, তাই গতি পিক TFLOPS-এর চেয়ে মেমরি ব্যান্ডউইথের ওপর নির্ভর করে। ইউনিফায়েড মেমরিতে ক্ষমতা বেশি হলেও HBM3-এর তুলনায় LPDDR ব্যান্ডউইথ কম।"}},{"@type":"Question","name":"INT4 কোয়ান্টাইজেশন কি KV ক্যাশও ছোট করে?","acceptedAnswer":{"@type":"Answer","text":"না। ওজন কোয়ান্টাইজেশন কেবল সংরক্ষিত মডেল ওজন কমায় (গ্রুপ স্কেলসহ প্রায় ৪.২৫ বিট), আর KV ক্যাশ আলাদাভাবে FP8 চালু না করলে নিজের FP16/BF16 প্রিসিশনেই থাকে।"}}]}</script>
